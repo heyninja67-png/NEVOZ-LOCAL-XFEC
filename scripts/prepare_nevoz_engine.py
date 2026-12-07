@@ -371,10 +371,13 @@ fn download_arch_fs_parallel(
         let _ = sender.send(SetupMessage::Progress(format!(
             "Parallel download unavailable ({error}); switching to resumable download..."
         )));
-        for (path, _, _) in &chunks {
-            let _ = fs::remove_file(path);
+        let fallback = download_arch_fs(url, destination, sender);
+        if fallback.is_ok() {
+            for (path, _, _) in &chunks {
+                let _ = fs::remove_file(path);
+            }
         }
-        return download_arch_fs(url, destination, sender);
+        return fallback;
     }
 
     let output = File::create(destination)
@@ -417,7 +420,7 @@ fn content_range_total(response: &reqwest::blocking::Response) -> Option<u64> {
     value.rsplit('/').next()?.parse().ok()
 }
 
-/// Downloads in 256 KiB blocks and resumes partial files when the server supports HTTP Range.
+/// Downloads through one HTTP stream with a 1 MiB buffer and resumes partial files.
 fn download_arch_fs(
     url: &str,
     destination: &Path,
