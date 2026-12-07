@@ -144,21 +144,21 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         }
         val side = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(13), dp(14), dp(12))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             background = round(0xdd102944.toInt(), 20, 0x557ba8ca)
         }
         workingArea.addView(side, LinearLayout.LayoutParams(dp(276), -1))
 
         side.addView(text("WINDOWS 10", 17f, WHITE, true),
-            LinearLayout.LayoutParams(-1, dp(25)))
+            LinearLayout.LayoutParams(-1, dp(22)))
         side.addView(text("Prepare sua máquina virtual", 9f, MUTED, false),
-            LinearLayout.LayoutParams(-1, dp(20)))
+            LinearLayout.LayoutParams(-1, dp(16)))
 
         status = text("Tudo pronto para começar", 9f, CYAN, true).apply {
             setPadding(dp(9), dp(6), dp(9), dp(6))
             background = round(0x332a9bc5, 9, 0x6655b5d9)
         }
-        val statusParams = LinearLayout.LayoutParams(-1, dp(31))
+        val statusParams = LinearLayout.LayoutParams(-1, dp(25))
         statusParams.topMargin = dp(9)
         side.addView(status, statusParams)
 
@@ -167,7 +167,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             8.5f, MUTED, false
         )
         details.setLineSpacing(dp(2).toFloat(), 1f)
-        val detailParams = LinearLayout.LayoutParams(-1, dp(43))
+        val detailParams = LinearLayout.LayoutParams(-1, dp(30))
         detailParams.topMargin = dp(6)
         side.addView(details, detailParams)
 
@@ -178,7 +178,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         }
         side.addView(progress, LinearLayout.LayoutParams(-1, dp(4)))
 
-        side.addView(sectionLabel("CONFIGURAÇÃO"), LinearLayout.LayoutParams(-1, dp(24)))
+        side.addView(sectionLabel("CONFIGURAÇÃO"), LinearLayout.LayoutParams(-1, dp(18)))
         installQemu = Button(this)
         chooseIso = Button(this)
         makeDisk = Button(this)
@@ -188,24 +188,24 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
 
         val divider = View(this).apply { setBackgroundColor(0x337ca4c6) }
         val dividerParams = LinearLayout.LayoutParams(-1, dp(1))
-        dividerParams.topMargin = dp(8)
-        dividerParams.bottomMargin = dp(8)
+        dividerParams.topMargin = dp(4)
+        dividerParams.bottomMargin = dp(4)
         side.addView(divider, dividerParams)
 
         installWindowsAction = actionButton("INSTALAR WINDOWS", true)
         installWindows = installWindowsAction
-        val installParams = LinearLayout.LayoutParams(-1, dp(39))
+        val installParams = LinearLayout.LayoutParams(-1, dp(32))
         side.addView(installWindowsAction, installParams)
         openWindowsAction = actionButton("INICIAR WINDOWS", false)
         openWindows = openWindowsAction
-        val openParams = LinearLayout.LayoutParams(-1, dp(36))
+        val openParams = LinearLayout.LayoutParams(-1, dp(30))
         openParams.topMargin = dp(6)
         side.addView(openWindowsAction, openParams)
 
         val foot = text("Windows x64 emulado • desempenho depende do aparelho", 7f, 0xff91abc3.toInt(), false)
         foot.gravity = Gravity.CENTER
-        val footParams = LinearLayout.LayoutParams(-1, dp(25))
-        footParams.topMargin = dp(5)
+        val footParams = LinearLayout.LayoutParams(-1, dp(18))
+        footParams.topMargin = dp(2)
         side.addView(foot, footParams)
 
         displayPanel = FrameLayout(this).apply {
@@ -368,7 +368,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                          action: String, target: Button) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(9), dp(5), dp(9), dp(5))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
             background = round(0x66304e6c, 12, 0x446b92b5)
         }
         val row = LinearLayout(this).apply {
@@ -387,17 +387,17 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         labels.addView(text(title, 9.5f, WHITE, true))
         labels.addView(text(subtitle, 7f, MUTED, false))
         row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(row, LinearLayout.LayoutParams(-1, dp(28)))
+        card.addView(row, LinearLayout.LayoutParams(-1, dp(24)))
         target.text = action
         target.textSize = 7f
         target.minHeight = dp(25)
         target.setPadding(dp(5), 0, dp(5), 0)
         target.background = round(0x99385f80.toInt(), 8, 0x667aa5c7)
-        val actionParams = LinearLayout.LayoutParams(-1, dp(23))
-        actionParams.topMargin = dp(5)
+        val actionParams = LinearLayout.LayoutParams(-1, dp(20))
+        actionParams.topMargin = dp(3)
         card.addView(target, actionParams)
-        val params = LinearLayout.LayoutParams(-1, dp(60))
-        params.topMargin = dp(5)
+        val params = LinearLayout.LayoutParams(-1, dp(52))
+        params.topMargin = dp(3)
         parent.addView(card, params)
     }
 
