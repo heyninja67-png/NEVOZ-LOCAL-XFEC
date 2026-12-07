@@ -88,8 +88,14 @@ public final class MainActivity extends Activity {
     }
 
     private String readDistro() {
-        String value = preferences.getString("linux_distro", "arch");
-        return "debian".equals(value) ? "debian" : "arch";
+        String value = preferences.getString("linux_distro", null);
+        if ("arch".equals(value) || "debian".equals(value)) return value;
+
+        // New installations default to Debian's smaller ARM64 base archive.
+        // Existing Arch users keep their original rootfs as the selected desktop.
+        String initial = isInstalled("arch") ? "arch" : "debian";
+        preferences.edit().putString("linux_distro", initial).apply();
+        return initial;
     }
 
     private File getSelectedRoot() {
