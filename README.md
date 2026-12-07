@@ -33,7 +33,11 @@ O controlador verifica se `/dev/kvm` existe e está acessível antes de escolher
 
 A tela de controle agora usa uma arte original do NEVOZ como fundo de espera, escondida assim que chega o primeiro quadro real do VNC. Ela não é uma captura falsa do Windows. O app aguarda a porta VNC local ficar disponível antes de confirmar que o QEMU iniciou e oferece um painel de diagnóstico com o modo de aceleração e as últimas mensagens do log.
 
-O Windows não é incluído no NEVOZ. O atalho no app abre a página da Microsoft para obter a mídia; depois, selecione o arquivo ISO salvo. Não é obrigatório inserir a chave durante a instalação: quando a opção aparecer, escolha “Não tenho uma chave do produto”. Para ativar, é necessária uma licença digital ou chave válida. O suporte regular do Windows 10 terminou em 14 de outubro de 2025; considere os riscos de segurança antes de usá-lo.
+A ISO do Windows não é embutida nem redistribuída dentro do APK. Para evitar que cada pessoa tenha que procurar e importar manualmente um arquivo, o NEVOZ abre a página oficial de ISO da Microsoft dentro do próprio app; quando o site oferece o link direto, o Android baixa o arquivo e o NEVOZ importa a imagem automaticamente, mostrando o progresso real. Se o WebView não receber o link de download, ainda existe a opção de abrir a página no navegador ou selecionar uma ISO já baixada. A ISO e o disco virtual ocupam vários gigabytes no armazenamento do aparelho. Não é obrigatório inserir a chave durante a instalação: quando a opção aparecer, escolha “Não tenho uma chave do produto”. Para ativar, é necessária uma licença digital ou chave válida. O suporte regular do Windows 10 terminou em 14 de outubro de 2025; considere os riscos de segurança antes de usá-lo.
+
+### Mobox e aplicativos Windows
+
+O item **APPS WINDOWS** abre o guia oficial do Mobox e explica a diferença entre os motores. Mobox roda programas Windows usando Wine e Box64 dentro do Termux; precisa de Termux-X11 e Input Bridge para controles por toque. Ele não é um acelerador do QEMU e ainda não está integrado como motor interno do NEVOZ. A compatibilidade e a velocidade dependem muito da GPU e do driver gráfico. O projeto Mobox diz que VirGL pode funcionar em vários celulares, mas recomenda Snapdragon com Adreno para melhor desempenho e compatibilidade com Turnip/DXVK.
 
 ### Quando o aparelho não oferece KVM
 
@@ -45,7 +49,7 @@ Quando o objetivo é apenas abrir programas Windows, uma rota diferente é usar 
 
 O terceiro card inicia uma máquina QEMU x86_64 e instala o **Windows 10 completo** a partir da ISO x64 selecionada pelo usuário. O arquivo ISO é a mídia de instalação real do Windows; o NEVOZ não cria uma interface que imita o Windows, nem transforma Arch ou Debian em Windows. O conteúdo do Windows é gravado no disco virtual RAW de 40 GB e pode ser iniciado novamente pelo botão **Abrir pelo disco**.
 
-O Windows não vem embutido no APK. Na primeira configuração, baixe a mídia pela página oficial da Microsoft e selecione a ISO x64. Assim, a edição e os componentes instalados dependem da ISO escolhida. O licenciamento e a ativação continuam sendo responsabilidade do usuário.
+O Windows não vem embutido no APK. Na configuração, escolha **Baixar pelo NEVOZ** para abrir a página oficial da Microsoft dentro do app. Depois de selecionar edição e idioma no site, o NEVOZ tenta receber o download oficial, acompanhar a transferência e importar a ISO para o armazenamento privado. Como os links da Microsoft são gerados dinamicamente e têm validade limitada, existe um caminho alternativo para abrir a página no navegador ou importar um arquivo ISO que já esteja salvo. O licenciamento e a ativação continuam sendo responsabilidade do usuário.
 
 A tela da máquina virtual inclui a ação **INSTALAR FIREFOX 64-BIT**. Quando o Windows estiver iniciado e conectado à internet, ela executa no próprio Windows o download oficial da Mozilla para Windows x64 e inicia a instalação silenciosa. O Windows também costuma incluir Microsoft Edge, que pode ser usado para navegar e baixar outros programas. A instalação do Firefox depende da rede da máquina virtual estar funcionando.
 
