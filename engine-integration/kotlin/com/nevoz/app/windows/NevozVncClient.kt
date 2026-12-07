@@ -269,11 +269,12 @@ class NevozVncClient(
         sendKey(0xffe3, false)
     }
 
-    fun sendCharacter(char: Char) {
-        val code = char.code
-        if (code in 32..126 || code in 160..255) {
-            sendKey(code, true)
-            sendKey(code, false)
-        }
+    fun sendCharacter(char: Char) = sendCharacter(char.code)
+
+    fun sendCharacter(codePoint: Int) {
+        if (codePoint !in 32..0x10ffff || codePoint in 127..159) return
+        val keySym = if (codePoint <= 0xff) codePoint else 0x01000000 or codePoint
+        sendKey(keySym, true)
+        sendKey(keySym, false)
     }
 }
