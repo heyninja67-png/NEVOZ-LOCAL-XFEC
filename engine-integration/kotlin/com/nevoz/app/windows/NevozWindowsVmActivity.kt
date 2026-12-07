@@ -143,7 +143,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             "Instale o Windows completo pela ISO x64 selecionada. Depois, instale o Firefox 64-bit dentro dele.",
             8f, MUTED, false
         )
-        details.setLineSpacing(dp(2), 1f)
+        details.setLineSpacing(dp(2).toFloat(), 1f)
         side.addView(details, LinearLayout.LayoutParams(-1, dp(38)))
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
@@ -173,7 +173,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             "O Firefox é instalado dentro do Windows usando a internet da máquina virtual.",
             7.5f, 0xffffd69b.toInt(), false
         )
-        vmNote.setLineSpacing(dp(2), 1f)
+        vmNote.setLineSpacing(dp(2).toFloat(), 1f)
         val noteParams = LinearLayout.LayoutParams(-1, dp(30))
         noteParams.topMargin = dp(3)
         side.addView(vmNote, noteParams)
