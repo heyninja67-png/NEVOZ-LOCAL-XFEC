@@ -180,6 +180,9 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         side.addView(progress, LinearLayout.LayoutParams(-1, dp(4)))
 
         side.addView(sectionLabel("CONFIGURAÇÃO"), LinearLayout.LayoutParams(-1, dp(24)))
+        installQemu = Button(this)
+        chooseIso = Button(this)
+        makeDisk = Button(this)
         stepCard(side, "01", "Motor QEMU", "Preparar o emulador do PC", "INSTALAR MOTOR", installQemu)
         stepCard(side, "02", "ISO do Windows", "Selecionar sua imagem original", "ESCOLHER ISO", chooseIso)
         stepCard(side, "03", "Disco virtual", "Espaço reservado de 40 GB", "CRIAR DISCO", makeDisk)
@@ -191,9 +194,11 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         side.addView(divider, dividerParams)
 
         installWindowsAction = actionButton("INSTALAR WINDOWS", true)
+        installWindows = installWindowsAction
         val installParams = LinearLayout.LayoutParams(-1, dp(39))
         side.addView(installWindowsAction, installParams)
         openWindowsAction = actionButton("INICIAR WINDOWS", false)
+        openWindows = openWindowsAction
         val openParams = LinearLayout.LayoutParams(-1, dp(36))
         openParams.topMargin = dp(6)
         side.addView(openWindowsAction, openParams)
@@ -291,7 +296,9 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         rightMouse = smallButton("◉  CLIQUE DIREITO")
         ctrlAltDel = smallButton("CTRL + ALT + DEL")
         stopWindows = smallButton("⏻  DESLIGAR")
-        listOf(keyboardToggle, rightMouse, ctrlAltDel, stopWindows).forEachIndexed { index, item ->
+        firefoxButton = smallButton("FIREFOX")
+        firefoxButton.visibility = View.GONE
+        listOf(keyboardToggle, rightMouse, ctrlAltDel, firefoxButton, stopWindows).forEachIndexed { index, item ->
             val p = LinearLayout.LayoutParams(-2, -1)
             if (index > 0) p.leftMargin = dp(6)
             controlPanel.addView(item, p)
@@ -351,10 +358,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         makeDisk.setOnClickListener { createDisk() }
         installWindowsAction.setOnClickListener { startVm(true) }
         openWindowsAction.setOnClickListener { startVm(false) }
-        firefoxButton = actionButton("INSTALAR FIREFOX", false).apply {
-            visibility = View.GONE
-            setOnClickListener { installFirefox() }
-        }
+        firefoxButton.setOnClickListener { installFirefox() }
     }
 
     private fun sectionLabel(value: String): TextView = text(value, 7.5f, 0xff7f9db8.toInt(), true).apply {
