@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1200" viewBox="0 0 1800 1200">
+<defs>
+ <linearGradient id="ocean" x1="250" y1="0" x2="1360" y2="1200" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#A9E8FA"/><stop offset=".26" stop-color="#57B8E6"/><stop offset=".56" stop-color="#147DBB"/><stop offset="1" stop-color="#062C60"/>
+ </linearGradient>
+ <radialGradient id="sky" cx="0" cy="0" r="1" gradientTransform="matrix(800 280 -260 740 440 150)" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#D9F7FF" stop-opacity=".92"/><stop offset="1" stop-color="#8ADAF2" stop-opacity="0"/>
+ </radialGradient>
+ <radialGradient id="deep" cx="0" cy="0" r="1" gradientTransform="matrix(800 300 -260 700 1280 1000)" gradientUnits="userSpaceOnUse">
+  <stop stop-color="#001C4C" stop-opacity=".88"/><stop offset="1" stop-color="#001C4C" stop-opacity="0"/>
+ </radialGradient>
+ <radialGradient id="drop" cx="0" cy="0" r="1" gradientTransform="matrix(-.5 1.4 -1.4 -.5 .30 .10)" gradientUnits="objectBoundingBox">
+  <stop stop-color="#F2FDFF" stop-opacity=".96"/><stop offset=".28" stop-color="#BCEFFF" stop-opacity=".82"/><stop offset=".56" stop-color="#3A9DCB" stop-opacity=".66"/><stop offset=".78" stop-color="#07518D" stop-opacity=".85"/><stop offset="1" stop-color="#D8F8FF" stop-opacity=".88"/>
+ </radialGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+  <stop stop-color="#F4FFFF" stop-opacity=".96"/><stop offset=".34" stop-color="#72D8F5" stop-opacity=".5"/><stop offset=".72" stop-color="#064F8B" stop-opacity=".1"/><stop offset="1" stop-color="#D4F8FF" stop-opacity=".8"/>
+ </linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="20"/></filter>
+ <filter id="soft"><feGaussianBlur stdDeviation="5"/></filter>
+ <filter id="glow"><feGaussianBlur stdDeviation="2.2"/></filter>
+ <g id="bead">
+  <ellipse cx="0" cy="0" rx="28" ry="37" fill="url(#drop)" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M-17 -17C-12 -28 2 -31 13 -25" fill="none" stroke="#F5FFFF" stroke-width="5" stroke-linecap="round" opacity=".86"/>
+  <path d="M-19 13C-13 25 3 31 16 20" fill="none" stroke="#002F62" stroke-width="5" stroke-linecap="round" opacity=".33"/>
+  <ellipse cx="-8" cy="-8" rx="8" ry="13" fill="#F4FFFF" opacity=".36" filter="url(#soft)"/>
+ </g>
+ <g id="tiny">
+  <ellipse rx="10" ry="15" fill="url(#drop)" stroke="#E6FBFF" stroke-opacity=".8" stroke-width="1.4"/>
+  <path d="M-5 -7Q0 -13 5 -7" fill="none" stroke="#FFF" stroke-width="2.4" stroke-linecap="round"/>
+ </g>
+</defs>
+<rect width="1800" height="1200" fill="url(#ocean)"/>
+<rect width="1800" height="1200" fill="url(#sky)"/>
+<rect width="1800" height="1200" fill="url(#deep)"/>
+<path d="M-100 870C270 760 350 1000 730 895S1320 790 1920 980V1250H-100Z" fill="#002B64" opacity=".25" filter="url(#blur)"/>
+<path d="M-80 420C220 330 380 505 630 426S1090 330 1870 478" fill="none" stroke="#E0F9FF" stroke-opacity=".17" stroke-width="55" filter="url(#blur)"/>
+<g opacity=".5" fill="#D8F7FF">
+ <circle cx="75" cy="172" r="4"/><circle cx="230" cy="72" r="3"/><circle cx="429" cy="307" r="4"/><circle cx="638" cy="118" r="3"/><circle cx="832" cy="245" r="4"/><circle cx="1045" cy="90" r="3"/><circle cx="1270" cy="290" r="4"/><circle cx="1490" cy="156" r="4"/><circle cx="1704" cy="320" r="3"/>
+</g>
+<g opacity=".88">
+ <use href="#bead" transform="translate(92 135) scale(.7) rotate(-18)"/><use href="#bead" transform="translate(240 254) scale(1.14) rotate(12)"/>
+ <use href="#bead" transform="translate(392 98) scale(.64) rotate(-14)"/><use href="#bead" transform="translate(544 360) scale(.82) rotate(18)"/>
+ <use href="#bead" transform="translate(704 176) scale(1.38) rotate(-10)"/><use href="#bead" transform="translate(856 324) scale(.68) rotate(22)"/>
+ <use href="#bead" transform="translate(1007 128) scale(.96) rotate(-12)"/><use href="#bead" transform="translate(1160 358) scale(1.28) rotate(16)"/>
+ <use href="#bead" transform="translate(1325 176) scale(.76) rotate(-21)"/><use href="#bead" transform="translate(1483 360) scale(1.1) rotate(10)"/>
+ <use href="#bead" transform="translate(1662 160) scale(.72) rotate(-15)"/>
+ <use href="#bead" transform="translate(65 520) scale(1.24) rotate(12)"/><use href="#bead" transform="translate(238 675) scale(.72) rotate(-8)"/>
+ <use href="#bead" transform="translate(392 520) scale(1.52) rotate(17)"/><use href="#bead" transform="translate(558 730) scale(.92) rotate(-14)"/>
+ <use href="#bead" transform="translate(738 548) scale(1.1) rotate(7)"/><use href="#bead" transform="translate(892 780) scale(1.54) rotate(-19)"/>
+ <use href="#bead" transform="translate(1067 565) scale(.83) rotate(12)"/><use href="#bead" transform="translate(1235 740) scale(1.25) rotate(-13)"/>
+ <use href="#bead" transform="translate(1400 555) scale(.92) rotate(17)"/><use href="#bead" transform="translate(1582 770) scale(1.38) rotate(-8)"/>
+ <use href="#bead" transform="translate(1742 530) scale(.76) rotate(13)"/>
+ <use href="#bead" transform="translate(128 964) scale(.82) rotate(-14)"/><use href="#bead" transform="translate(326 1082) scale(1.28) rotate(14)"/>
+ <use href="#bead" transform="translate(560 950) scale(.68) rotate(-5)"/><use href="#bead" transform="translate(760 1080) scale(1.04) rotate(18)"/>
+ <use href="#bead" transform="translate(990 970) scale(.78) rotate(-15)"/><use href="#bead" transform="translate(1190 1086) scale(1.38) rotate(11)"/>
+ <use href="#bead" transform="translate(1440 952) scale(.8) rotate(-20)"/><use href="#bead" transform="translate(1688 1080) scale(1.16) rotate(12)"/>
+</g>
+<g opacity=".55">
+ <use href="#tiny" transform="translate(162 350) scale(.6)"/><use href="#tiny" transform="translate(318 420) scale(.42)"/>
+ <use href="#tiny" transform="translate(490 214) scale(.44)"/><use href="#tiny" transform="translate(620 590) scale(.58)"/>
+ <use href="#tiny" transform="translate(810 440) scale(.42)"/><use href="#tiny" transform="translate(940 200) scale(.5)"/>
+ <use href="#tiny" transform="translate(1100 460) scale(.52)"/><use href="#tiny" transform="translate(1270 610) scale(.44)"/>
+ <use href="#tiny" transform="translate(1450 240) scale(.55)"/><use href="#tiny" transform="translate(1622 430) scale(.5)"/>
+ <use href="#tiny" transform="translate(210 850) scale(.52)"/><use href="#tiny" transform="translate(455 850) scale(.42)"/>
+ <use href="#tiny" transform="translate(675 890) scale(.54)"/><use href="#tiny" transform="translate(930 880) scale(.42)"/>
+ <use href="#tiny" transform="translate(1130 900) scale(.54)"/><use href="#tiny" transform="translate(1360 850) scale(.47)"/>
+ <use href="#tiny" transform="translate(1570 900) scale(.58)"/><use href="#tiny" transform="translate(1780 850) scale(.4)"/>
+</g>
+<g fill="none" stroke="#E4FBFF" stroke-opacity=".14">
+ <path d="M180 0Q200 300 186 630" stroke-width="7"/><path d="M680 0Q660 270 700 580" stroke-width="5"/>
+ <path d="M1300 0Q1265 290 1310 560" stroke-width="7"/><path d="M1670 0Q1630 210 1680 440" stroke-width="4"/>
+</g>
+</svg>
