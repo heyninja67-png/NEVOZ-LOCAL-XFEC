@@ -130,8 +130,13 @@ jobs:
           test -f engine/assets/setup-progress.html
           grep -q 'DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
           grep -q 'default_distro_install' engine/src/core/config.rs
+          grep -q 'Acquire::Queue-Mode' engine/src/core/config.rs
+          grep -q 'apt-get install -y --no-install-recommends' engine/src/core/config.rs
           grep -q 'linux_distro' engine/src/android/utils/settings.rs
           grep -q 'create_dir_all(fs_root.parent().unwrap())' engine/src/android/proot/setup.rs
+          grep -q 'Debian 13 Trixie ARM64' engine/src/android/java/com/nevoz/app/MainActivity.java
+          ! grep -q 'ScrollView' engine/src/android/java/com/nevoz/app/MainActivity.java
+          ! grep -q 'Canvas' engine/src/android/java/com/nevoz/app/MainActivity.java
           grep -q 'ParallelDownloads = 6' engine/src/android/proot/setup.rs
           grep -q '6 parallel connections' engine/src/android/proot/setup.rs
           grep -q 'Arch Linux ARM64' engine/assets/setup-progress.html
