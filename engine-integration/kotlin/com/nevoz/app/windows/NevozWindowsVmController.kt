@@ -13,10 +13,11 @@ class NevozWindowsVmController(context: Context) {
     private val legacyIsoFile = File(root, "windows10.iso")
     private val appDownloads = app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
     val isoFile = when {
-        legacyIsoFile.isFile -> legacyIsoFile
+        legacyIsoFile.isFile && legacyIsoFile.length() >= 1024L * 1024L * 1024L -> legacyIsoFile
         appDownloads != null -> File(appDownloads, "NEVOZ-Windows10-x64.iso")
         else -> File(root, "NEVOZ-Windows10-x64.iso")
     }
+    val isoFileIsLegacy: Boolean = isoFile == legacyIsoFile
     val usesDownloadManager: Boolean = appDownloads != null && isoFile.parentFile?.canonicalPath == appDownloads.canonicalPath
     val isoStateFile = File(root, "windows10.iso.state.json")
 
