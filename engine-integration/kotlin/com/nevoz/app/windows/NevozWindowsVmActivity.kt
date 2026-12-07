@@ -857,8 +857,11 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         } else ""
         val uri = try { Uri.parse(url) } catch (_: Exception) { null }
         val host = uri?.host?.lowercase().orEmpty()
-        if (uri == null || uri.scheme != "https" ||
-            !(host.endsWith("microsoft.com") || host.endsWith("windows.com"))) {
+        val isMicrosoftHost = host == "microsoft.com" ||
+            host.endsWith(".microsoft.com") ||
+            host == "windows.com" ||
+            host.endsWith(".windows.com")
+        if (uri == null || uri.scheme != "https" || !isMicrosoftHost) {
             toast("O endereço de download não parece ser da Microsoft. Abra o site oficial e tente novamente.")
             return
         }
@@ -880,6 +883,10 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             userAgent?.takeIf { it.isNotBlank() }?.let {
                 request.addRequestHeader("User-Agent", it)
             }
+            android.webkit.CookieManager.getInstance().getCookie(url)
+                ?.takeIf { it.isNotBlank() }
+                ?.let { request.addRequestHeader("Cookie", it) }
+            request.addRequestHeader("Referer", "https://www.microsoft.com/")
             isoDownloadId = manager.enqueue(request)
             showSetupOverlay(1, "Baixando Windows 10 da Microsoft",
                 "Download oficial iniciado. O NEVOZ acompanhará o progresso e importará a ISO automaticamente.")
