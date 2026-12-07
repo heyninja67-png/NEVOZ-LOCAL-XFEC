@@ -33,6 +33,23 @@ class NevozWindowsVmController(context: Context) {
 
     fun freeBytes(): Long = StatFs(root.absolutePath).availableBytes
 
+    fun hasKvmAcceleration(): Boolean {
+        val device = File("/dev/kvm")
+        return device.exists() && device.canRead() && device.canWrite()
+    }
+
+    fun acceleratorLabel(): String =
+        if (hasKvmAcceleration()) "KVM • hardware" else "TCG • software lento"
+
+    fun readLogTail(maxChars: Int = 4500): String {
+        return try {
+            if (!logFile.isFile) "O QEMU ainda não criou o arquivo de log."
+            else logFile.readText().takeLast(maxChars).ifBlank { "O arquivo de log está vazio." }
+        } catch (error: Exception) {
+            "Não foi possível ler o log: ${error.message ?: "erro desconhecido"}"
+        }
+    }
+
     fun copyWindowsIso(uri: Uri, progress: (Int) -> Unit): Result<File> {
         return try {
             val resolver = app.contentResolver
@@ -125,10 +142,6 @@ class NevozWindowsVmController(context: Context) {
                 binary.absolutePath,
                 "-name", "NEVOZ Windows 10",
                 "-machine", "pc",
-                // Prefer hardware acceleration only when Android exposes accessible KVM.
-                // Stock Android normally falls back to multi-threaded TCG.
-                "-accel", "kvm",
-                "-accel", "tcg,thread=multi,tb-size=256",
                 "-cpu", "qemu64",
                 "-L", File(installer.usrDir, "share/qemu").absolutePath,
                 "-m", guestMemoryMiB().toString(),
@@ -145,6 +158,12 @@ class NevozWindowsVmController(context: Context) {
                 "-rtc", "base=localtime,clock=host",
                 "-no-reboot"
             )
+            val acceleration = if (hasKvmAcceleration()) {
+                listOf("-accel", "kvm", "-accel", "tcg,thread=multi,tb-size=128")
+            } else {
+                listOf("-accel", "tcg,thread=multi,tb-size=128")
+            }
+            args.addAll(args.indexOf("-cpu"), acceleration)
             if (bootInstaller) {
                 args.addAll(listOf("-cdrom", isoFile.absolutePath))
             }
@@ -158,11 +177,43 @@ class NevozWindowsVmController(context: Context) {
             builder.environment()["TMPDIR"] = File(root, "tmp").apply { mkdirs() }.absolutePath
             val process = builder.start()
             activeProcess.set(process)
+            val ready = waitForVnc(process, 20_000)
+            if (!ready) {
+                val log = readLogTail(1800)
+                stopWindows()
+                throw IllegalStateException(
+                    if (!process.isAlive) "O QEMU encerrou antes de abrir a tela VNC.\n\n$log"
+                    else "O QEMU iniciou, mas não abriu a tela VNC na porta 5901.\n\n$log"
+                )
+            }
             Result.success(Unit)
         } catch (error: Exception) {
+            stopWindows()
             Log.e("NEVOZ-WINDOWS", "QEMU launch failed", error)
             Result.failure(error)
         }
+    }
+
+    private fun waitForVnc(process: Process, timeoutMs: Long): Boolean {
+        val deadline = android.os.SystemClock.elapsedRealtime() + timeoutMs
+        while (android.os.SystemClock.elapsedRealtime() < deadline) {
+            if (!process.isAlive) return false
+            try {
+                java.net.Socket().use { socket ->
+                    socket.connect(
+                        java.net.InetSocketAddress(VNC_HOST, VNC_PORT),
+                        350
+                    )
+                }
+                return true
+            } catch (_: Exception) {
+                try { Thread.sleep(250) } catch (_: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return false
+                }
+            }
+        }
+        return false
     }
 
     @Synchronized
