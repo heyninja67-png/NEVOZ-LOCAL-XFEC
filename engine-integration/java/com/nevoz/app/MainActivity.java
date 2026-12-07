@@ -24,27 +24,29 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.InputStream;
 import java.io.File;
+import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
-    private static final int BG = Color.rgb(5, 10, 20);
-    private static final int SURFACE = Color.rgb(13, 24, 42);
-    private static final int SURFACE_LIGHT = Color.rgb(20, 37, 60);
-    private static final int TEXT = Color.rgb(241, 247, 255);
-    private static final int MUTED = Color.rgb(151, 171, 194);
-    private static final int CYAN = Color.rgb(80, 213, 238);
-    private static final int GREEN = Color.rgb(94, 221, 174);
-    private static final int BORDER = Color.rgb(43, 67, 93);
+    private static final int DARK = Color.rgb(5, 18, 37);
+    private static final int WHITE = Color.rgb(246, 251, 255);
+    private static final int MUTED = Color.rgb(190, 211, 229);
+    private static final int BLUE = Color.rgb(68, 190, 247);
+    private static final int CYAN = Color.rgb(119, 226, 246);
+    private static final int GREEN = Color.rgb(105, 226, 180);
+    private static final int EDGE = Color.rgb(115, 194, 232);
 
     private SharedPreferences preferences;
     private String selectedDistro;
-    private TextView selectedLabel;
-    private TextView stateLabel;
-    private TextView storageLabel;
-    private TextView memoryLabel;
+    private boolean compact;
+    private TextView selectedName;
+    private TextView selectedState;
+    private TextView storageValue;
+    private TextView memoryValue;
+    private TextView archState;
+    private TextView debianState;
     private Button launchButton;
     private LinearLayout archCard;
     private LinearLayout debianCard;
@@ -55,15 +57,17 @@ public final class MainActivity extends Activity {
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         preferences = getSharedPreferences("nevoz.native", MODE_PRIVATE);
         selectedDistro = readDistro();
-        enableImmersiveMode();
-        buildDashboard();
-        refreshDashboard();
+        compact = getResources().getDisplayMetrics().heightPixels
+                / getResources().getDisplayMetrics().density < 310f;
+        enableFullscreen();
+        buildHome();
+        refreshHome();
     }
 
-    private void enableImmersiveMode() {
+    private void enableFullscreen() {
         Window window = getWindow();
-        window.setStatusBarColor(BG);
-        window.setNavigationBarColor(BG);
+        window.setStatusBarColor(DARK);
+        window.setNavigationBarColor(DARK);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         window.getDecorView().setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_FULLSCREEN
@@ -77,33 +81,23 @@ public final class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) enableImmersiveMode();
+        if (hasFocus) enableFullscreen();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         selectedDistro = readDistro();
-        refreshDashboard();
+        refreshHome();
     }
 
     private String readDistro() {
         String value = preferences.getString("linux_distro", null);
         if ("arch".equals(value) || "debian".equals(value)) return value;
-
-        // New installations default to Debian's smaller ARM64 base archive.
-        // Existing Arch users keep their original rootfs as the selected desktop.
+        // Retain an existing Arch rootfs when upgrading; Debian is the default for new installs.
         String initial = hasRootfs("arch") ? "arch" : "debian";
         preferences.edit().putString("linux_distro", initial).apply();
         return initial;
-    }
-
-    private File getSelectedRoot() {
-        if ("debian".equals(selectedDistro)) {
-            return new File(new File(getFilesDir(), "linux"), "debian");
-        }
-        // Keep the original Arch location so existing Arch installations survive updates.
-        return new File(getFilesDir(), "arch");
     }
 
     private File distroRoot(String distro) {
@@ -124,251 +118,231 @@ public final class MainActivity extends Activity {
                 && new File(root, "usr/bin/labwc").isFile();
     }
 
-    private void buildDashboard() {
+    private void buildHome() {
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
+        root.setBackgroundColor(DARK);
 
-        LinearLayout shell = new LinearLayout(this);
-        shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setPadding(dp(14), dp(7), dp(14), dp(7));
-        root.addView(shell, new FrameLayout.LayoutParams(-1, -1));
+        ImageView wallpaper = assetImage("nevoz-waterwall.png");
+        wallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        root.addView(wallpaper, new FrameLayout.LayoutParams(-1, -1));
 
-        // Brand bar.
+        View shade = new View(this);
+        shade.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x40204461, 0x70203655, 0xD0061935}));
+        root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        int side = compact ? 12 : 19;
+        page.setPadding(dp(side), dp(compact ? 5 : 8), dp(side), dp(compact ? 5 : 8));
+        root.addView(page, new FrameLayout.LayoutParams(-1, -1));
+
+        // Minimal brand strip.
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        shell.addView(header, new LinearLayout.LayoutParams(-1, dp(38)));
+        page.addView(header, new LinearLayout.LayoutParams(-1, dp(compact ? 30 : 36)));
 
-        ImageView logo = assetImage("nevoz-icon.png");
-        header.addView(logo, new LinearLayout.LayoutParams(dp(34), dp(34)));
-
-        LinearLayout brand = new LinearLayout(this);
-        brand.setOrientation(LinearLayout.VERTICAL);
-        brand.setPadding(dp(9), 0, 0, 0);
-        brand.addView(label("NEVOZ", 15, TEXT, true));
-        brand.addView(label("LOCAL DESKTOP", 7, CYAN, true));
-        header.addView(brand);
+        ImageView wordmark = assetImage("nevoz-wordmark.png");
+        wordmark.setScaleType(ImageView.ScaleType.FIT_START);
+        header.addView(wordmark, new LinearLayout.LayoutParams(dp(compact ? 92 : 116),
+                dp(compact ? 26 : 32)));
 
         View spacer = new View(this);
         header.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
-        TextView localChip = chip("●  EXECUÇÃO NO APARELHO", GREEN,
-                Color.rgb(10, 40, 38), Color.rgb(35, 100, 86));
-        header.addView(localChip);
-        TextView info = label("ⓘ", 18, MUTED, true);
+        TextView library = text("BIBLIOTECA", 8, WHITE, true);
+        library.setLetterSpacing(0.12f);
+        library.setPadding(dp(10), dp(6), dp(10), dp(6));
+        library.setBackground(glass(0x55344D6A, 30, 0x887CA8C9));
+        header.addView(library);
+        TextView info = text("ⓘ", 18, WHITE, true);
         info.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(dp(36), dp(34));
-        infoParams.leftMargin = dp(6);
+        LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(dp(36), dp(32));
+        infoParams.leftMargin = dp(4);
         header.addView(info, infoParams);
         info.setOnClickListener(v -> showInfo());
 
-        // Main area is fixed-height and never scrolls.
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams contentParams = new LinearLayout.LayoutParams(-1, 0, 1);
-        contentParams.topMargin = dp(5);
-        contentParams.bottomMargin = dp(7);
-        shell.addView(content, contentParams);
+        // Title is deliberately short. The system cards are the focal point.
+        LinearLayout intro = new LinearLayout(this);
+        intro.setOrientation(LinearLayout.VERTICAL);
+        intro.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams introParams = new LinearLayout.LayoutParams(-1, dp(compact ? 34 : 45));
+        page.addView(intro, introParams);
+        TextView heading = text("Escolha seu sistema", compact ? 17 : 21, WHITE, true);
+        intro.addView(heading);
+        TextView subheading = text("Seu próximo desktop começa aqui.", 8.5f, MUTED, false);
+        intro.addView(subheading);
 
-        LinearLayout left = new LinearLayout(this);
-        left.setOrientation(LinearLayout.VERTICAL);
-        left.setPadding(dp(15), dp(11), dp(14), dp(10));
-        left.setBackground(roundRect(SURFACE, 19, BORDER));
-        content.addView(left, new LinearLayout.LayoutParams(0, -1, 0.84f));
+        LinearLayout cards = new LinearLayout(this);
+        cards.setOrientation(LinearLayout.HORIZONTAL);
+        cards.setGravity(Gravity.FILL);
+        LinearLayout.LayoutParams cardsParams = new LinearLayout.LayoutParams(-1, 0, 1);
+        cardsParams.topMargin = dp(compact ? 3 : 6);
+        cardsParams.bottomMargin = dp(compact ? 5 : 8);
+        page.addView(cards, cardsParams);
 
-        LinearLayout right = new LinearLayout(this);
-        right.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams rightParams = new LinearLayout.LayoutParams(0, -1, 1.45f);
-        rightParams.leftMargin = dp(9);
-        content.addView(right, rightParams);
-
-        // Editorial left column.
-        left.addView(chip("SEU AMBIENTE  ·  SEU CONTROLE", CYAN,
-                Color.rgb(11, 39, 59), Color.rgb(38, 90, 122)));
-        addGap(left, 10);
-        left.addView(label("Seu Linux.\nSeu jeito de trabalhar.", 23, TEXT, true));
-        addGap(left, 6);
-        TextView intro = label("Desktops Linux ARM64 executados localmente, sem nuvem e sem root.",
-                10, MUTED, false);
-        intro.setLineSpacing(dp(2), 1f);
-        left.addView(intro);
-
-        addGap(left, 12);
-        TextView selectedEyebrow = label("SISTEMA SELECIONADO", 7, MUTED, true);
-        left.addView(selectedEyebrow);
-        selectedLabel = label("Arch Linux ARM64", 13, TEXT, true);
-        LinearLayout.LayoutParams selectedParams = new LinearLayout.LayoutParams(-1, dp(25));
-        selectedParams.topMargin = dp(3);
-        left.addView(selectedLabel, selectedParams);
-
-        launchButton = primaryButton("INSTALAR E ABRIR", this::launchDesktop);
-        LinearLayout.LayoutParams launchParams = new LinearLayout.LayoutParams(-1, dp(43));
-        launchParams.topMargin = dp(8);
-        left.addView(launchButton, launchParams);
-
-        addGap(left, 7);
-        stateLabel = label("●  PRIMEIRA INSTALAÇÃO", 8, CYAN, true);
-        left.addView(stateLabel);
-
-        View flexible = new View(this);
-        left.addView(flexible, new LinearLayout.LayoutParams(1, 0, 1));
-
-        LinearLayout badges = new LinearLayout(this);
-        badges.setGravity(Gravity.CENTER_VERTICAL);
-        left.addView(badges);
-        badges.addView(smallPill("SEM ROOT"));
-        badges.addView(smallPill("ARM64"));
-        badges.addView(smallPill("PRIVADO"));
-
-        // The main visual is a real image asset, not a Canvas mockup.
-        FrameLayout hero = new FrameLayout(this);
-        hero.setBackground(roundRect(SURFACE_LIGHT, 19, BORDER));
-        hero.setClipToOutline(true);
-        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, 0, 1);
-        right.addView(hero, heroParams);
-
-        ImageView artwork = assetImage("nevoz-hero.png");
-        artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        hero.addView(artwork, new FrameLayout.LayoutParams(-1, -1));
-
-        LinearLayout heroCaption = new LinearLayout(this);
-        heroCaption.setOrientation(LinearLayout.VERTICAL);
-        heroCaption.setPadding(dp(12), dp(8), dp(12), dp(8));
-        heroCaption.setBackground(roundRect(Color.rgb(5, 18, 34), 13,
-                Color.rgb(44, 102, 135)));
-        FrameLayout.LayoutParams captionParams = new FrameLayout.LayoutParams(
-                -2, -2, Gravity.BOTTOM | Gravity.LEFT);
-        captionParams.leftMargin = dp(12);
-        captionParams.bottomMargin = dp(10);
-        hero.addView(heroCaption, captionParams);
-        heroCaption.addView(label("NEVOZ WORKSPACE", 8, CYAN, true));
-        heroCaption.addView(label("Um desktop completo na tela do seu celular.", 9, TEXT, true));
-
-        // Distro selector with separate logos and preserved installations.
-        LinearLayout selectorHeader = new LinearLayout(this);
-        selectorHeader.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams selectorHeaderParams = new LinearLayout.LayoutParams(-1, dp(26));
-        selectorHeaderParams.topMargin = dp(5);
-        right.addView(selectorHeader, selectorHeaderParams);
-        selectorHeader.addView(label("ESCOLHA SUA DISTRIBUIÇÃO", 8, MUTED, true),
-                new LinearLayout.LayoutParams(0, -2, 1));
-        selectorHeader.addView(chip("2 SISTEMAS ARM64", CYAN,
-                Color.rgb(10, 34, 52), Color.rgb(30, 82, 111)));
-
-        LinearLayout distroRow = new LinearLayout(this);
-        distroRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams distroParams = new LinearLayout.LayoutParams(-1, dp(84));
-        distroParams.topMargin = dp(3);
-        right.addView(distroRow, distroParams);
-
-        archCard = buildDistroCard("arch", "Arch Linux", "ARM64  ·  Rolling",
-                "archlinux.png");
-        distroRow.addView(archCard, new LinearLayout.LayoutParams(0, -1, 1));
-        debianCard = buildDistroCard("debian", "Debian 13", "Trixie  ·  Stable",
-                "debian.png");
+        archCard = buildSystemCard("arch", "Arch Linux", "Rolling release",
+                "archlinux.png", BLUE);
+        cards.addView(archCard, new LinearLayout.LayoutParams(0, -1, 1));
+        debianCard = buildSystemCard("debian", "Debian 13", "Trixie · Stable",
+                "debian.png", Color.rgb(229, 54, 112));
         LinearLayout.LayoutParams debianParams = new LinearLayout.LayoutParams(0, -1, 1);
-        debianParams.leftMargin = dp(7);
-        distroRow.addView(debianCard, debianParams);
+        debianParams.leftMargin = dp(8);
+        cards.addView(debianCard, debianParams);
+        LinearLayout windowsCard = buildWindowsCard();
+        LinearLayout.LayoutParams windowsParams = new LinearLayout.LayoutParams(0, -1, 1);
+        windowsParams.leftMargin = dp(8);
+        cards.addView(windowsCard, windowsParams);
 
-        // Footer stays visible even on short landscape displays.
-        LinearLayout footer = new LinearLayout(this);
-        footer.setGravity(Gravity.CENTER_VERTICAL);
-        footer.setPadding(dp(12), dp(3), dp(12), dp(3));
-        footer.setBackground(roundRect(Color.rgb(9, 17, 31), 12, BORDER));
-        shell.addView(footer, new LinearLayout.LayoutParams(-1, dp(34)));
+        // Compact selected-system dock.
+        LinearLayout dock = new LinearLayout(this);
+        dock.setGravity(Gravity.CENTER_VERTICAL);
+        dock.setPadding(dp(12), dp(4), dp(8), dp(4));
+        dock.setBackground(glass(0xD90B1C33, 15, 0x9978BCE1));
+        page.addView(dock, new LinearLayout.LayoutParams(-1, dp(compact ? 42 : 50)));
 
-        LinearLayout footerSystem = metric("AMBIENTE", "Arch + Debian");
-        footer.addView(footerSystem, new LinearLayout.LayoutParams(0, -1, 1));
-        memoryLabel = label("-- GB RAM", 8, TEXT, true);
-        footer.addView(memoryLabel, new LinearLayout.LayoutParams(0, -1, 0.8f));
-        storageLabel = label("-- GB LIVRES", 8, TEXT, true);
-        footer.addView(storageLabel, new LinearLayout.LayoutParams(0, -1, 0.9f));
-        TextView windows = label("WINDOWS 10  ·  EM ESTUDO", 7, MUTED, true);
-        footer.addView(windows, new LinearLayout.LayoutParams(0, -1, 1));
-        windows.setOnClickListener(v -> showWindowsInfo());
+        LinearLayout summary = new LinearLayout(this);
+        summary.setOrientation(LinearLayout.VERTICAL);
+        summary.setGravity(Gravity.CENTER_VERTICAL);
+        dock.addView(summary, new LinearLayout.LayoutParams(0, -1, 1.2f));
+        selectedName = text("Arch Linux", 11, WHITE, true);
+        summary.addView(selectedName);
+        selectedState = text("Pronto para abrir", 7.5f, MUTED, false);
+        summary.addView(selectedState);
+
+        LinearLayout device = new LinearLayout(this);
+        device.setGravity(Gravity.CENTER_VERTICAL);
+        device.setOrientation(LinearLayout.VERTICAL);
+        dock.addView(device, new LinearLayout.LayoutParams(0, -1, 0.92f));
+        memoryValue = text("-- GB RAM", 7.5f, WHITE, true);
+        device.addView(memoryValue);
+        storageValue = text("-- GB livres", 7.5f, MUTED, false);
+        device.addView(storageValue);
+
+        launchButton = primaryButton("ABRIR", this::launchDesktop);
+        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
+                dp(compact ? 132 : 158), dp(compact ? 32 : 38));
+        buttonParams.leftMargin = dp(8);
+        dock.addView(launchButton, buttonParams);
 
         setContentView(root);
     }
 
-    private LinearLayout buildDistroCard(String id, String title, String detail, String iconName) {
+    private LinearLayout buildSystemCard(String id, String title, String detail,
+                                         String iconAsset, int accent) {
         LinearLayout card = new LinearLayout(this);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setPadding(dp(10), dp(7), dp(8), dp(7));
-        card.setBackground(roundRect(SURFACE, 14, BORDER));
-        card.setOnClickListener(v -> selectDistro(id));
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(compact ? 10 : 14), dp(compact ? 9 : 13),
+                dp(compact ? 9 : 12), dp(compact ? 8 : 11));
+        card.setBackground(glass(0xB809213D, 17, 0x995B88B2));
+        card.setOnClickListener(v -> selectSystem(id));
 
-        ImageView icon = assetImage(iconName);
-        // Brand colors keep the monochrome Simple Icons marks visible on dark cards.
-        icon.setColorFilter("debian".equals(id)
-                ? Color.rgb(215, 10, 83)
-                : Color.rgb(23, 147, 209));
-        LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(34), dp(34));
-        iconParams.rightMargin = dp(8);
-        card.addView(icon, iconParams);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(top, new LinearLayout.LayoutParams(-1, dp(compact ? 20 : 24)));
+        ImageView icon = assetImage(iconAsset);
+        icon.setColorFilter(accent);
+        top.addView(icon, new LinearLayout.LayoutParams(dp(compact ? 24 : 30),
+                dp(compact ? 24 : 30)));
+        View spacer = new View(this);
+        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
+        TextView arrow = text("›", 20, 0xFFD8F1FF, false);
+        arrow.setGravity(Gravity.CENTER);
+        top.addView(arrow, new LinearLayout.LayoutParams(dp(20), dp(22)));
 
-        LinearLayout text = new LinearLayout(this);
-        text.setOrientation(LinearLayout.VERTICAL);
-        text.addView(label(title, 11, TEXT, true));
-        addGap(text, 2);
-        text.addView(label(detail, 7.5f, MUTED, true));
-        TextView state = label(isInstalled(id) ? "● INSTALADO" : "● DISPONÍVEL",
-                7, isInstalled(id) ? GREEN : CYAN, true);
-        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(
-                -1, dp(14));
+        View flexible = new View(this);
+        card.addView(flexible, new LinearLayout.LayoutParams(1, 0, 1));
+
+        TextView name = text(title, compact ? 13 : 16, WHITE, true);
+        card.addView(name);
+        TextView sub = text(detail, 8, 0xFFBED4E8, false);
+        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, dp(18));
+        subParams.topMargin = dp(2);
+        card.addView(sub, subParams);
+
+        TextView state = text(isInstalled(id) ? "INSTALADO" : "SELECIONAR",
+                7, isInstalled(id) ? GREEN : 0xFFDAF4FF, true);
+        state.setLetterSpacing(0.09f);
+        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(18));
         stateParams.topMargin = dp(3);
-        text.addView(state, stateParams);
-        card.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
+        card.addView(state, stateParams);
         card.setTag(state);
         return card;
     }
 
-    private void selectDistro(String distro) {
-        selectedDistro = "debian".equals(distro) ? "debian" : "arch";
-        preferences.edit().putString("linux_distro", selectedDistro).apply();
-        refreshDashboard();
+    private LinearLayout buildWindowsCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(compact ? 10 : 14), dp(compact ? 9 : 13),
+                dp(compact ? 9 : 12), dp(compact ? 8 : 11));
+        card.setBackground(glass(0xA8091B35, 17, 0x777A98B6));
+        card.setOnClickListener(v -> showWindowsInfo());
+
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(top, new LinearLayout.LayoutParams(-1, dp(compact ? 20 : 24)));
+        ImageView icon = assetImage("windows10.png");
+        top.addView(icon, new LinearLayout.LayoutParams(dp(compact ? 25 : 31),
+                dp(compact ? 25 : 31)));
+        View spacer = new View(this);
+        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
+        top.addView(text("›", 20, 0xFFD8F1FF, false));
+
+        View flexible = new View(this);
+        card.addView(flexible, new LinearLayout.LayoutParams(1, 0, 1));
+        card.addView(text("Windows 10", compact ? 13 : 16, WHITE, true));
+        TextView state = text("EM DESENVOLVIMENTO", 7, 0xFFFFD89B, true);
+        state.setLetterSpacing(0.05f);
+        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(18));
+        stateParams.topMargin = dp(5);
+        card.addView(state, stateParams);
+        return card;
     }
 
-    private void refreshDashboard() {
-        if (selectedLabel == null) return;
+    private void selectSystem(String distro) {
+        selectedDistro = "debian".equals(distro) ? "debian" : "arch";
+        preferences.edit().putString("linux_distro", selectedDistro).apply();
+        refreshHome();
+    }
+
+    private void refreshHome() {
+        if (selectedName == null) return;
         selectedDistro = readDistro();
         boolean installed = isInstalled(selectedDistro);
-        boolean rootfsReady = hasRootfs(selectedDistro);
-        selectedLabel.setText("debian".equals(selectedDistro)
-                ? "Debian 13 Trixie ARM64"
-                : "Arch Linux ARM64");
-        stateLabel.setText(installed ? "●  JÁ INSTALADO NESTE CELULAR"
-                : rootfsReady ? "●  CONTINUAR INSTALAÇÃO" : "●  PRONTO PARA INSTALAR");
-        stateLabel.setTextColor(installed ? GREEN : CYAN);
-        launchButton.setText(installed
-                ? ("debian".equals(selectedDistro) ? "ABRIR DEBIAN" : "ABRIR ARCH LINUX")
-                : rootfsReady ? "CONTINUAR INSTALAÇÃO"
-                : ("debian".equals(selectedDistro) ? "INSTALAR DEBIAN E ABRIR" : "INSTALAR ARCH E ABRIR"));
+        boolean partial = hasRootfs(selectedDistro);
 
-        applyDistroCardState(archCard, "arch");
-        applyDistroCardState(debianCard, "debian");
+        String displayName = "debian".equals(selectedDistro) ? "Debian 13 Trixie" : "Arch Linux";
+        selectedName.setText(displayName);
+        selectedState.setText(installed ? "Pronto para abrir"
+                : partial ? "Continuar instalação" : "Nova instalação");
+        launchButton.setText(installed
+                ? ("debian".equals(selectedDistro) ? "ABRIR DEBIAN" : "ABRIR ARCH")
+                : partial ? "CONTINUAR" : ("debian".equals(selectedDistro)
+                    ? "INSTALAR DEBIAN" : "INSTALAR ARCH"));
+
+        updateCard(archCard, "arch");
+        updateCard(debianCard, "debian");
 
         ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
         if (manager != null) manager.getMemoryInfo(info);
         long free = new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes();
-
-        memoryLabel.setText(String.format(Locale.US, "%.1f GB RAM",
-                info.totalMem / 1073741824.0));
-        storageLabel.setText(String.format(Locale.US, "%.1f GB LIVRES",
-                free / 1073741824.0));
+        memoryValue.setText(String.format(Locale.US, "%.1f GB RAM", info.totalMem / 1073741824.0));
+        storageValue.setText(String.format(Locale.US, "%.1f GB livres", free / 1073741824.0));
     }
 
-    private void applyDistroCardState(LinearLayout card, String id) {
+    private void updateCard(LinearLayout card, String distro) {
         if (card == null) return;
-        boolean selected = selectedDistro.equals(id);
-        boolean installed = isInstalled(id);
-        card.setBackground(roundRect(
-                selected ? Color.rgb(15, 47, 67) : SURFACE,
-                14,
-                selected ? CYAN : BORDER));
+        boolean selected = selectedDistro.equals(distro);
+        boolean installed = isInstalled(distro);
+        card.setBackground(glass(
+                selected ? 0xDD0B3456 : 0xB809213D,
+                17,
+                selected ? 0xFFE2F7FF : 0x995B88B2));
         TextView state = (TextView) card.getTag();
         if (state != null) {
-            state.setText(installed ? "● INSTALADO" : "● DISPONÍVEL");
-            state.setTextColor(installed ? GREEN : (selected ? CYAN : MUTED));
+            state.setText(installed ? "INSTALADO" : selected ? "SELECIONADO" : "SELECIONAR");
+            state.setTextColor(installed ? GREEN : selected ? CYAN : 0xFFBED4E8);
         }
     }
 
@@ -385,9 +359,9 @@ public final class MainActivity extends Activity {
         long free = new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes();
         if (!hasRootfs(selectedDistro) && free < 4L * 1024L * 1024L * 1024L) {
             new AlertDialog.Builder(this)
-                    .setTitle("Espaço insuficiente")
+                    .setTitle("Pouco espaço")
                     .setMessage(String.format(Locale.US,
-                            "A primeira instalação do desktop precisa de pelo menos 4 GB livres. Há %.1f GB disponíveis.",
+                            "Libere pelo menos 4 GB. Há %.1f GB disponíveis.",
                             free / 1073741824.0))
                     .setPositiveButton("OK", null).show();
             return;
@@ -396,26 +370,22 @@ public final class MainActivity extends Activity {
         try {
             startActivity(new Intent(this, NativeActivity.class));
         } catch (Exception error) {
-            Toast.makeText(this, "Não foi possível abrir o ambiente Linux: "
-                    + error.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Falha ao abrir o desktop: " + error.getMessage(),
+                    Toast.LENGTH_LONG).show();
         }
     }
 
     private void showInfo() {
         new AlertDialog.Builder(this)
-                .setTitle("NEVOZ Local Desktop")
-                .setMessage("O NEVOZ executa o sistema no próprio celular, sem servidor remoto e sem root. "
-                        + "Arch Linux ARM64 e Debian 13 Trixie ARM64 têm ambientes separados. "
-                        + "A instalação inicial baixa o rootfs e instala os componentes XFCE; depois disso, "
-                        + "os arquivos permanecem no armazenamento privado do aplicativo.")
-                .setPositiveButton("Fechar", null).show();
+                .setTitle("NEVOZ")
+                .setMessage("Arch Linux e Debian 13 com XFCE, executados neste aparelho.")
+                .setPositiveButton("OK", null).show();
     }
 
     private void showWindowsInfo() {
         new AlertDialog.Builder(this)
-                .setTitle("Windows 10 em estudo")
-                .setMessage("O Windows ainda não está disponível. O motor atual foi feito para Linux ARM64 em PRoot; "
-                        + "Windows exige outra camada de virtualização, que não está integrada nesta versão.")
+                .setTitle("Windows 10")
+                .setMessage("Windows 10 ainda não está disponível para instalação. Esta opção será ativada quando houver um motor compatível e requisitos que funcionem bem neste aparelho.")
                 .setPositiveButton("Entendi", null).show();
     }
 
@@ -433,48 +403,20 @@ public final class MainActivity extends Activity {
     private Button primaryButton(String title, Runnable action) {
         Button button = new Button(this);
         button.setText(title);
-        button.setTextSize(9);
+        button.setTextSize(8.5f);
         button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         button.setAllCaps(false);
-        button.setTextColor(Color.rgb(4, 22, 31));
-        button.setPadding(dp(9), 0, dp(9), 0);
-        button.setMinHeight(dp(40));
-        button.setBackground(gradient(
-                new int[]{Color.rgb(125, 238, 241), Color.rgb(62, 185, 224)},
-                12, Color.rgb(151, 246, 248)));
+        button.setTextColor(Color.rgb(5, 27, 44));
+        button.setPadding(dp(8), 0, dp(8), 0);
+        button.setMinHeight(dp(32));
+        button.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{Color.rgb(163, 243, 250), Color.rgb(89, 199, 245)}));
         button.setOnClickListener(v -> action.run());
         return button;
     }
 
-    private TextView chip(String value, int color, int background, int stroke) {
-        TextView view = label(value, 7, color, true);
-        view.setGravity(Gravity.CENTER);
-        view.setPadding(dp(8), dp(5), dp(8), dp(5));
-        view.setBackground(roundRect(background, 30, stroke));
-        return view;
-    }
-
-    private TextView smallPill(String value) {
-        TextView pill = label(value, 6, Color.rgb(182, 212, 231), true);
-        pill.setGravity(Gravity.CENTER);
-        pill.setPadding(dp(5), dp(4), dp(5), dp(4));
-        pill.setBackground(roundRect(Color.rgb(17, 34, 55), 7, BORDER));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, dp(20));
-        params.rightMargin = dp(5);
-        pill.setLayoutParams(params);
-        return pill;
-    }
-
-    private LinearLayout metric(String heading, String value) {
-        LinearLayout box = new LinearLayout(this);
-        box.setGravity(Gravity.CENTER_VERTICAL);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.addView(label(heading, 6, CYAN, true));
-        box.addView(label(value, 8, TEXT, true));
-        return box;
-    }
-
-    private TextView label(String value, float size, int color, boolean bold) {
+    private TextView text(String value, float size, int color, boolean bold) {
         TextView view = new TextView(this);
         view.setText(value);
         view.setTextSize(size);
@@ -485,32 +427,20 @@ public final class MainActivity extends Activity {
         return view;
     }
 
-    private void addGap(LinearLayout parent, int value) {
-        parent.addView(new View(this), new LinearLayout.LayoutParams(1, dp(value)));
-    }
-
-    private GradientDrawable roundRect(int color, int radius, int stroke) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(dp(radius));
-        if (stroke != color) drawable.setStroke(dp(1), stroke);
-        return drawable;
-    }
-
-    private GradientDrawable gradient(int[] colors, int radius, int stroke) {
+    private GradientDrawable glass(int fill, int radius, int stroke) {
         GradientDrawable drawable = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT, colors);
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{adjustAlpha(fill, 1f), adjustAlpha(fill, 0.93f)});
         drawable.setCornerRadius(dp(radius));
         drawable.setStroke(dp(1), stroke);
         return drawable;
     }
 
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
+    private int adjustAlpha(int color, float factor) {
+        return (color & 0x00FFFFFF) | (((int) (Color.alpha(color) * factor)) << 24);
     }
 
-    @Override
-    public void onBackPressed() {
-        super.onBackPressed();
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 }
