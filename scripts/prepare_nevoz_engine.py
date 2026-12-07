@@ -2,8 +2,8 @@
 """Rebrand and integrate the pinned Local Desktop Android engine into NEVOZ.
 
 The engine source is fetched by GitHub Actions at a fixed upstream commit.
-This script copies NEVOZ's existing WebView UI, adds a small Java bridge and
-configures the upstream NativeActivity as the local XFCE desktop renderer.
+This script packages the NEVOZ native Android launcher, its brand assets and the
+upstream NativeActivity used to render the local XFCE desktop.
 """
 from __future__ import annotations
 
@@ -19,8 +19,7 @@ except ImportError as exc:  # pragma: no cover - CI installs PyYAML
     raise SystemExit("PyYAML is required. Install it with: python -m pip install pyyaml") from exc
 
 UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
-UI_FILES = ("index.html", "styles.css", "app.js", "manifest.webmanifest")
-UI_IMAGES = ("nevoz-cloud-server.png", "nevoz-hero.png")
+UI_IMAGES = ("nevoz-hero.png",)
 
 PROGRESS_HTML = r'''<!doctype html>
 <html lang="pt-BR">
@@ -30,9 +29,9 @@ PROGRESS_HTML = r'''<!doctype html>
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080d1b;color:#edf5ff;font:14px system-ui,Arial,sans-serif;display:grid;place-items:center;padding:22px}
 .card{width:min(680px,100%);border:1px solid #20344f;border-radius:24px;background:linear-gradient(145deg,#13233a,#0d1729);padding:clamp(22px,5vw,42px);box-shadow:0 28px 80px #0008}
-.brand{display:flex;gap:12px;align-items:center;font-weight:900;letter-spacing:3px;color:#71dff6}.mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#1b6a91,#172d51);display:grid;place-items:center;font-size:22px}
+.brand{display:flex;gap:12px;align-items:center;font-weight:900;letter-spacing:3px;color:#71dff6}.mark{width:48px;height:48px;object-fit:contain;padding:4px;border-radius:14px;background:#0a1527;border:1px solid #294968}
 h1{font-size:clamp(25px,5vw,38px);line-height:1.1;margin:30px 0 10px}p{color:#9eb0c9;line-height:1.65}.progress{height:11px;border-radius:20px;background:#243852;overflow:hidden;margin:26px 0 10px}.fill{height:100%;width:0;background:linear-gradient(90deg,#52c8eb,#71d9a0);transition:width .25s}.meta{display:flex;justify-content:space-between;color:#92a7c2;font-size:12px}.message{margin-top:22px;padding:16px;border-radius:13px;background:#091426;border:1px solid #1d3451;min-height:72px;white-space:pre-wrap;line-height:1.55}.log{margin-top:16px;max-height:190px;overflow:auto;font:11px/1.55 ui-monospace,monospace;color:#8da5c1;white-space:pre-wrap}.warn{color:#ffd18a}.error{color:#ff8791}.foot{margin-top:20px;font-size:11px;color:#6e83a0}
-</style></head><body><main class="card"><div class="brand"><span class="mark">N</span><span>NEVOZ <small style="display:block;font-size:9px;letter-spacing:2px;color:#7891ad">LOCAL DESKTOP</small></span></div>
+</style></head><body><main class="card"><div class="brand"><img class="mark" src="nevoz-icon.png" alt="Logo NEVOZ"><span>NEVOZ <small style="display:block;font-size:9px;letter-spacing:2px;color:#7891ad">LOCAL DESKTOP</small></span></div>
 <h1>Preparando seu Linux XFCE</h1><p>Na primeira abertura, o NEVOZ baixa o sistema base ARM64 e instala o ambiente gráfico. Mantenha a internet ligada e não feche o aplicativo durante a instalação.</p>
 <div class="progress"><div class="fill" id="fill"></div></div><div class="meta"><span id="status">Conectando ao instalador…</span><b id="percent">0%</b></div><div class="message" id="message">Iniciando o ambiente local…</div><div class="log" id="log"></div><div class="foot">O Linux usa o processador, a memória, a bateria e o armazenamento deste celular. O primeiro início pode levar mais tempo.</div></main>
 <script>
@@ -47,21 +46,16 @@ UNSUPPORTED_HTML = r'''<!doctype html><html lang="pt-BR"><head><meta charset="ut
 
 
 def copy_ui(root: Path, engine: Path) -> None:
+    # The main launcher is native Android. Only the first-install progress page
+    # remains HTML because the pinned upstream installer reports progress over WebSocket.
     ui = root / "app/src/main/assets"
     assets = engine / "assets"
-    images = assets / "assets"
     assets.mkdir(parents=True, exist_ok=True)
-    images.mkdir(parents=True, exist_ok=True)
-    for filename in UI_FILES:
-        source = ui / filename
-        if not source.is_file():
-            raise FileNotFoundError(f"UI asset missing: {source}")
-        shutil.copy2(source, assets / filename)
-    for filename in UI_IMAGES:
-        source = ui / "assets" / filename
-        if source.is_file():
-            shutil.copy2(source, images / filename)
     shutil.copy2(root / "assets/nevoz-icon.png", assets / "nevoz-icon.png")
+    hero = ui / "assets" / "nevoz-hero.png"
+    if not hero.is_file():
+        raise FileNotFoundError(f"NEVOZ hero image missing: {hero}")
+    shutil.copy2(hero, assets / "nevoz-hero.png")
     (assets / "setup-progress.html").write_text(PROGRESS_HTML, encoding="utf-8")
     (assets / "unsupported.html").write_text(UNSUPPORTED_HTML, encoding="utf-8")
 
@@ -71,12 +65,18 @@ def configure_manifest(engine: Path) -> None:
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     android = config.setdefault("android", {})
     android["gradle"] = True
-    android["assets"] = list(dict.fromkeys(list(android.get("assets", [])) + [
-        "assets/index.html", "assets/styles.css", "assets/app.js", "assets/manifest.webmanifest",
-        "assets/assets/nevoz-cloud-server.png", "assets/assets/nevoz-hero.png",
+    # Do not package the retired WebView launcher. The native Activity owns the app UI.
+    android["assets"] = [
+        item for item in android.get("assets", [])
+        if Path(str(item)).name not in {
+            "index.html", "styles.css", "app.js", "manifest.webmanifest",
+            "nevoz-cloud-server.png", "nevoz-hero.png", "setup-progress.html", "unsupported.html",
+        }
+    ]
+    android["assets"] = list(dict.fromkeys(android["assets"] + [
+        "assets/nevoz-icon.png", "assets/nevoz-hero.png",
+        "assets/setup-progress.html", "assets/unsupported.html",
     ]))
-    android["assets"] = [x for x in android["assets"] if Path(str(x)).name not in {"setup-progress.html", "unsupported.html"}]
-    android["assets"].extend(["assets/setup-progress.html", "assets/unsupported.html"])
 
     manifest = android.setdefault("manifest", {})
     manifest["package"] = "com.nevoz.app"
@@ -130,6 +130,206 @@ def configure_manifest(engine: Path) -> None:
     path.write_text(yaml.safe_dump(config, sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
 
 
+def patch_fast_arch_download(engine: Path) -> None:
+    """Use larger buffered writes and resume interrupted rootfs downloads."""
+    path = engine / "src/android/proot/setup.rs"
+    source = path.read_text(encoding="utf-8")
+    source = source.replace("fs::{self, File},", "fs::{self, File, OpenOptions},")
+    source = source.replace("io::{ErrorKind, Read, Write},", "io::{BufWriter, ErrorKind, Read, Write},")
+    source = source.replace("time::{SystemTime, UNIX_EPOCH},", "time::{Duration, SystemTime, UNIX_EPOCH},")
+    if "fn download_arch_fs(" not in source:
+        insertion = r'''
+fn content_range_start(response: &reqwest::blocking::Response) -> Option<u64> {
+    let value = response.headers().get(reqwest::header::CONTENT_RANGE)?.to_str().ok()?;
+    let range = value.strip_prefix("bytes ")?;
+    range.split_once('/')?.0.split_once('-')?.0.parse().ok()
+}
+
+fn content_range_total(response: &reqwest::blocking::Response) -> Option<u64> {
+    let value = response.headers().get(reqwest::header::CONTENT_RANGE)?.to_str().ok()?;
+    value.rsplit('/').next()?.parse().ok()
+}
+
+/// Downloads in 256 KiB blocks and resumes partial files when the server supports HTTP Range.
+fn download_arch_fs(
+    url: &str,
+    destination: &Path,
+    sender: &Sender<SetupMessage>,
+) -> Result<(), String> {
+    const MAX_ATTEMPTS: u32 = 5;
+    const BUFFER_SIZE: usize = 256 * 1024;
+    const REPORT_INTERVAL: u64 = 8 * 1024 * 1024;
+
+    let client = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(30))
+        .timeout(Duration::from_secs(6 * 60 * 60))
+        .tcp_nodelay(true)
+        .build()
+        .map_err(|error| format!("Could not create HTTP client: {error}"))?;
+
+    let mut attempt = 0;
+    loop {
+        attempt += 1;
+        let existing = fs::metadata(destination).map(|metadata| metadata.len()).unwrap_or(0);
+        let mut request = client.get(url);
+        if existing > 0 {
+            request = request.header(reqwest::header::RANGE, format!("bytes={existing}-"));
+        }
+
+        let mut response = match request.send() {
+            Ok(response) => response,
+            Err(error) => {
+                if attempt >= MAX_ATTEMPTS {
+                    return Err(format!("Download failed after {attempt} attempts: {error}"));
+                }
+                let _ = sender.send(SetupMessage::Progress(format!(
+                    "Connection interrupted. Resuming download (attempt {attempt}/{MAX_ATTEMPTS})..."
+                )));
+                thread::sleep(Duration::from_secs(u64::from(attempt) * 2));
+                continue;
+            }
+        };
+
+        let status = response.status();
+        if status.as_u16() == 416 {
+            if existing > 0 && content_range_total(&response) == Some(existing) {
+                let _ = sender.send(SetupMessage::Progress(
+                    "Root filesystem archive already downloaded. Verifying archive...".to_string()
+                ));
+                return Ok(());
+            }
+            let _ = fs::remove_file(destination);
+            if attempt >= MAX_ATTEMPTS {
+                return Err("The download server rejected the resume request (HTTP 416).".to_string());
+            }
+            continue;
+        }
+
+        if !status.is_success() {
+            let message = format!("Download server returned HTTP {status}");
+            if attempt >= MAX_ATTEMPTS {
+                return Err(message);
+            }
+            let _ = sender.send(SetupMessage::Progress(format!(
+                "{message}. Retrying ({attempt}/{MAX_ATTEMPTS})..."
+            )));
+            thread::sleep(Duration::from_secs(u64::from(attempt) * 2));
+            continue;
+        }
+
+        let resumed = existing > 0 && status.as_u16() == 206;
+        if resumed && content_range_start(&response) != Some(existing) {
+            let _ = fs::remove_file(destination);
+            if attempt >= MAX_ATTEMPTS {
+                return Err("The server returned an invalid byte range while resuming.".to_string());
+            }
+            continue;
+        }
+
+        let base = if resumed { existing } else { 0 };
+        let content_length = response.content_length().unwrap_or(0);
+        let total_size = content_range_total(&response)
+            .unwrap_or_else(|| if resumed { base + content_length } else { content_length });
+
+        let file = OpenOptions::new()
+            .create(true)
+            .write(true)
+            .append(resumed)
+            .truncate(!resumed)
+            .open(destination)
+            .map_err(|error| format!("Could not create download file: {error}"))?;
+        let mut writer = BufWriter::with_capacity(BUFFER_SIZE, file);
+        let mut buffer = vec![0u8; BUFFER_SIZE];
+        let mut downloaded = base;
+        let mut last_percent = u8::MAX;
+        let mut next_report = base + REPORT_INTERVAL;
+        let mut read_error: Option<String> = None;
+
+        loop {
+            match response.read(&mut buffer) {
+                Ok(0) => break,
+                Ok(count) => {
+                    writer.write_all(&buffer[..count])
+                        .map_err(|error| format!("Could not write archive: {error}"))?;
+                    downloaded += count as u64;
+
+                    if total_size > 0 {
+                        let percent = ((downloaded.saturating_mul(100) / total_size).min(100)) as u8;
+                        if percent != last_percent {
+                            let downloaded_mb = downloaded as f64 / 1024.0 / 1024.0;
+                            let total_mb = total_size as f64 / 1024.0 / 1024.0;
+                            let _ = sender.send(SetupMessage::Progress(format!(
+                                "Downloading Arch Linux ARM64: {percent}% ({downloaded_mb:.1} / {total_mb:.1} MB)"
+                            )));
+                            last_percent = percent;
+                        }
+                    } else if downloaded >= next_report {
+                        let downloaded_mb = downloaded as f64 / 1024.0 / 1024.0;
+                        let _ = sender.send(SetupMessage::Progress(format!(
+                            "Downloading Arch Linux ARM64: {downloaded_mb:.0} MB received"
+                        )));
+                        next_report = downloaded + REPORT_INTERVAL;
+                    }
+                }
+                Err(error) => {
+                    read_error = Some(error.to_string());
+                    break;
+                }
+            }
+        }
+
+        writer.flush().map_err(|error| format!("Could not flush archive to storage: {error}"))?;
+        drop(writer);
+
+        if let Some(error) = read_error {
+            if attempt >= MAX_ATTEMPTS {
+                return Err(format!("Download interrupted after {attempt} attempts: {error}"));
+            }
+            let _ = sender.send(SetupMessage::Progress(format!(
+                "Download interrupted; keeping received data and resuming ({attempt}/{MAX_ATTEMPTS})..."
+            )));
+            thread::sleep(Duration::from_secs(u64::from(attempt) * 2));
+            continue;
+        }
+
+        if total_size > 0 && downloaded != total_size {
+            if attempt >= MAX_ATTEMPTS {
+                return Err(format!(
+                    "Incomplete download: received {downloaded} of {total_size} bytes."
+                ));
+            }
+            let _ = sender.send(SetupMessage::Progress(format!(
+                "Download incomplete ({downloaded}/{total_size} bytes). Resuming..."
+            )));
+            thread::sleep(Duration::from_secs(u64::from(attempt) * 2));
+            continue;
+        }
+
+        let _ = sender.send(SetupMessage::Progress(
+            "Arch Linux ARM64 download finished. Extracting files...".to_string()
+        ));
+        return Ok(());
+    }
+}
+'''
+    marker = 'const GUEST_MESA_ASSET: &str = "guest-mesa.tar.xz";'
+    if source.count(marker) != 1:
+        raise RuntimeError("Could not safely locate the rootfs download insertion point")
+    source = source.replace(marker, marker + "\n" + insertion, 1)
+
+    start_marker = "                    let response = reqwest::blocking::get(ARCH_FS_ARCHIVE)"
+    end_marker = "\n                }\n\n                mpsc_sender"
+    start = source.find(start_marker)
+    end = source.find(end_marker, start + 1)
+    if start < 0 or end < 0:
+        raise RuntimeError("Could not safely locate the original Arch Linux download block")
+    source = source[:start] + (
+        '                    download_arch_fs(ARCH_FS_ARCHIVE, &temp_file, &mpsc_sender)\n'
+        '                        .expect("Failed to download Arch Linux FS after resumable retries");'
+    ) + source[end:]
+    path.write_text(source, encoding="utf-8")
+
+
 def disable_telemetry(engine: Path) -> None:
     config_path = engine / "src/core/config.rs"
     text = config_path.read_text(encoding="utf-8")
@@ -178,6 +378,7 @@ def main() -> int:
         raise SystemExit("Engine checkout is incomplete: " + ", ".join(missing))
     copy_ui(root, engine)
     configure_manifest(engine)
+    patch_fast_arch_download(engine)
     disable_telemetry(engine)
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
