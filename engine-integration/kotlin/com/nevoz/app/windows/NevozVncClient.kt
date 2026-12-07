@@ -32,7 +32,7 @@ class NevozVncClient(
     @Volatile private var output: DataOutputStream? = null
     @Volatile private var frameWidth = 1024
     @Volatile private var frameHeight = 768
-    @Volatile private var firstFrame = true
+    @Volatile private var frameBitmap: Bitmap? = null
 
     fun connect() {
         if (!running.compareAndSet(false, true)) return
@@ -99,6 +99,7 @@ class NevozVncClient(
             val nameLength = source.readInt().coerceIn(0, 8192)
             val desktopName = ByteArray(nameLength)
             source.readFully(desktopName)
+            frameBitmap = Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888)
 
             setPixelFormat()
             setEncodings()
@@ -183,32 +184,28 @@ class NevozVncClient(
                 0 -> {
                     if (width == 0 || height == 0 ||
                         width > 4096 || height > 4096 ||
-                        width.toLong() * height.toLong() > 12_000_000L) {
+                        width.toLong() * height.toLong() > 12_000_000L ||
+                        x + width > frameWidth || y + height > frameHeight) {
                         throw IllegalStateException("Tamanho de quadro VNC inválido")
                     }
-                    if (x == 0 && y == 0 && width == frameWidth && height == frameHeight) {
-                        val bytes = ByteArray(width * height * 4)
-                        source.readFully(bytes)
-                        val pixels = IntArray(width * height)
-                        var p = 0
-                        var i = 0
-                        while (i < pixels.size) {
-                            val blue = bytes[p].toInt() and 0xff
-                            val green = bytes[p + 1].toInt() and 0xff
-                            val red = bytes[p + 2].toInt() and 0xff
-                            pixels[i] = Color.rgb(red, green, blue)
-                            p += 4
-                            i++
-                        }
-                        latest = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
-                            it.setPixels(pixels, 0, width, 0, 0, width, height)
-                        }
-                    } else {
-                        // QEMU currently sends full raw frames; consume unknown partial rectangles.
-                        val bytes = ByteArray(width * height * 4)
-                        source.readFully(bytes)
-                        Log.d("NEVOZ-VNC", "Partial raw rectangle received")
+                    val bytes = ByteArray(width * height * 4)
+                    source.readFully(bytes)
+                    val pixels = IntArray(width * height)
+                    var p = 0
+                    var i = 0
+                    while (i < pixels.size) {
+                        val blue = bytes[p].toInt() and 0xff
+                        val green = bytes[p + 1].toInt() and 0xff
+                        val red = bytes[p + 2].toInt() and 0xff
+                        pixels[i] = Color.rgb(red, green, blue)
+                        p += 4
+                        i++
                     }
+                    val bitmap = frameBitmap ?: Bitmap.createBitmap(
+                        frameWidth, frameHeight, Bitmap.Config.ARGB_8888
+                    ).also { frameBitmap = it }
+                    bitmap.setPixels(pixels, 0, width, x, y, width, height)
+                    latest = bitmap
                 }
                 -223 -> {
                     frameWidth = width.coerceIn(1, 4096)
@@ -216,6 +213,9 @@ class NevozVncClient(
                     if (frameWidth.toLong() * frameHeight.toLong() > 12_000_000L) {
                         throw IllegalStateException("Resolução VNC muito grande")
                     }
+                    frameBitmap = Bitmap.createBitmap(
+                        frameWidth, frameHeight, Bitmap.Config.ARGB_8888
+                    )
                 }
                 else -> throw IllegalStateException("Codificação de quadro não suportada: " + encoding)
             }
