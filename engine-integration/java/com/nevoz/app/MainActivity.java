@@ -385,7 +385,7 @@ public final class MainActivity extends Activity {
     private void showWindowsInfo() {
         new AlertDialog.Builder(this)
                 .setTitle("Windows 10")
-                .setMessage("Este é o Windows 10 x64 completo iniciado a partir da ISO selecionada e instalado no disco virtual de 40 GB; não é uma tela que imita o Windows. O QEMU emula o PC x64 no Android ARM64 e tenta KVM quando disponível, com TCG multi-thread como alternativa. O Firefox 64-bit pode ser instalado dentro do Windows pela ação da tela da máquina virtual. Durante a instalação do Windows, você pode escolher “Não tenho uma chave do produto” e ativar depois com uma licença.")
+                .setMessage("O NEVOZ inicia uma máquina QEMU x86_64 e instala o Windows 10 real a partir da ISO selecionada no disco virtual de 40 GB. A aceleração KVM só é usada quando o Android disponibiliza /dev/kvm com permissão; sem ela, o sistema usa TCG por software e pode ficar extremamente lento, especialmente em aparelhos com 4 GB de RAM. A tela mostra o estado da conexão e permite abrir o diagnóstico do QEMU. O Firefox 64-bit é instalado dentro do Windows após o primeiro boot pelo disco. Para executar apenas programas Windows sem instalar o sistema inteiro, existe a alternativa Wine/Box64, mas ela não é um Windows 10 completo.")
                 .setPositiveButton("Entendi", null).show();
     }
 
