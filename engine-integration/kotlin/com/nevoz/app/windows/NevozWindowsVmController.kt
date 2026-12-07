@@ -55,6 +55,9 @@ class NevozWindowsVmController(context: Context) {
         else "Disco RAW existente · preservado"
 
     fun hasKvmAcceleration(): Boolean {
+        // qemu-system-x86_64 cannot use ARM KVM to accelerate an x86_64 guest.
+        val hostArch = System.getProperty("os.arch").orEmpty().lowercase()
+        if (!hostArch.startsWith("x86")) return false
         val device = File("/dev/kvm")
         return device.exists() && device.canRead() && device.canWrite()
     }
@@ -123,24 +126,30 @@ class NevozWindowsVmController(context: Context) {
         }
     }
 
+    private data class VmProfile(
+        val memoryMiB: Int,
+        val cpuCount: Int,
+        val translationCacheMiB: Int,
+        val tcgThreadMode: String
+    )
+
     /**
-     * Keep the VM conservative on 4 GB phones. Larger devices can give Windows
-     * more RAM without starving Android and the NEVOZ front end.
+     * Keep enough RAM and CPU available for Android on 4 GB phones.
+     * Windows x64 remains memory-hungry and TCG is software emulation, so the
+     * low-memory profile deliberately favors stability over speed.
      */
-    private fun guestMemoryMiB(): Int {
+    private fun vmProfile(): VmProfile {
         val manager = app.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
         val info = android.app.ActivityManager.MemoryInfo()
         manager?.getMemoryInfo(info)
         return when {
-            info.totalMem >= 8L * 1024L * 1024L * 1024L -> 3072
-            info.totalMem >= 6L * 1024L * 1024L * 1024L -> 2560
-            else -> 2048
+            info.totalMem >= 8L * 1024L * 1024L * 1024L ->
+                VmProfile(memoryMiB = 3072, cpuCount = 2, translationCacheMiB = 64, tcgThreadMode = "multi")
+            info.totalMem >= 6L * 1024L * 1024L * 1024L ->
+                VmProfile(memoryMiB = 2560, cpuCount = 2, translationCacheMiB = 48, tcgThreadMode = "multi")
+            else ->
+                VmProfile(memoryMiB = 2048, cpuCount = 1, translationCacheMiB = 32, tcgThreadMode = "single")
         }
-    }
-
-    private fun guestCpuCount(): Int {
-        val cores = Runtime.getRuntime().availableProcessors()
-        return if (cores >= 8 && guestMemoryMiB() >= 2560) 4 else 2
     }
 
     @Synchronized
@@ -153,6 +162,12 @@ class NevozWindowsVmController(context: Context) {
 
             val binary = installer.qemuBinary()
             if (!binary.isFile) throw IllegalStateException("Executável QEMU não encontrado")
+            val profile = vmProfile()
+            Log.i(
+                "NEVOZ-WINDOWS",
+                "Perfil QEMU: ${profile.memoryMiB} MiB RAM, ${profile.cpuCount} vCPU, " +
+                    "TCG ${profile.tcgThreadMode}, cache ${profile.translationCacheMiB} MiB"
+            )
             val args = mutableListOf(
                 installer.linkerPath(),
                 binary.absolutePath,
@@ -160,8 +175,8 @@ class NevozWindowsVmController(context: Context) {
                 "-machine", "pc",
                 "-cpu", "qemu64",
                 "-L", File(installer.usrDir, "share/qemu").absolutePath,
-                "-m", guestMemoryMiB().toString(),
-                "-smp", guestCpuCount().toString(),
+                "-m", profile.memoryMiB.toString(),
+                "-smp", profile.cpuCount.toString(),
                 "-vga", "std",
                 "-display", "none",
                 "-vnc", VNC_HOST + ":1",
@@ -174,10 +189,11 @@ class NevozWindowsVmController(context: Context) {
                 "-rtc", "base=localtime,clock=host",
                 "-no-reboot"
             )
+            val tcg = "tcg,thread=${profile.tcgThreadMode},tb-size=${profile.translationCacheMiB}"
             val acceleration = if (hasKvmAcceleration()) {
-                listOf("-accel", "kvm", "-accel", "tcg,thread=multi,tb-size=128")
+                listOf("-accel", "kvm", "-accel", tcg)
             } else {
-                listOf("-accel", "tcg,thread=multi,tb-size=128")
+                listOf("-accel", tcg)
             }
             args.addAll(args.indexOf("-cpu"), acceleration)
             if (bootInstaller) {
