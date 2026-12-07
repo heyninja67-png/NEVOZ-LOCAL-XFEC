@@ -291,14 +291,17 @@ class NevozQemuInstaller(context: Context) {
             else -> throw IllegalStateException("Formato de arquivo QEMU não suportado: " + archiveName)
         }
 
+        val rootCanonical = usrDir.canonicalFile
+        val rootPrefix = rootCanonical.absolutePath + File.separator
         TarArchiveInputStream(BufferedInputStream(decompressed)).use { tar ->
             while (true) {
                 val entry: TarArchiveEntry = tar.nextTarEntry ?: break
                 val relative = mapPath(entry.name) ?: continue
-                if (relative.split('/').any { it == ".." } || relative.startsWith("/")) {
+                val target = File(rootCanonical, relative).canonicalFile
+                if (target.absolutePath != rootCanonical.absolutePath &&
+                    !target.absolutePath.startsWith(rootPrefix)) {
                     throw SecurityException("Caminho inválido no pacote QEMU")
                 }
-                val target = File(usrDir, relative)
                 when {
                     entry.isDirectory -> target.mkdirs()
                     entry.isSymbolicLink -> createLink(target, entry.linkName)
