@@ -60,6 +60,13 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private lateinit var details: TextView
     private lateinit var machineInfo: TextView
     private lateinit var progress: ProgressBar
+    private lateinit var setupOverlay: FrameLayout
+    private lateinit var setupPercent: TextView
+    private lateinit var setupHeading: TextView
+    private lateinit var setupMessage: TextView
+    private lateinit var setupProgress: ProgressBar
+    private lateinit var setupSteps: List<TextView>
+    private var setupStage: Int = 0
     private lateinit var installQemu: Button
     private lateinit var chooseIso: Button
     private lateinit var makeDisk: Button
@@ -184,7 +191,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         installQemu = Button(this)
         chooseIso = Button(this)
         makeDisk = Button(this)
-        stepCard(side, "01", "Motor QEMU", "Preparar o emulador do PC", "INSTALAR MOTOR", installQemu)
+        stepCard(side, "01", "Motor QEMU", "Preparar o emulador do PC", "BAIXAR QEMU", installQemu)
         stepCard(side, "02", "ISO do Windows", "Selecionar sua imagem original", "ESCOLHER ISO", chooseIso)
         stepCard(side, "03", "Disco virtual", "Espaço reservado de 40 GB", "CRIAR DISCO", makeDisk)
 
@@ -369,7 +376,11 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             }
         }
 
-        setContentView(page)
+        setupOverlay = buildSetupOverlay()
+        val rootView = FrameLayout(this)
+        rootView.addView(page, FrameLayout.LayoutParams(-1, -1))
+        rootView.addView(setupOverlay, FrameLayout.LayoutParams(-1, -1))
+        setContentView(rootView)
 
         installQemu.setOnClickListener { installQemu() }
         chooseIso.setOnClickListener { showIsoOptions() }
@@ -377,6 +388,179 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         installWindowsAction.setOnClickListener { startVm(true) }
         openWindowsAction.setOnClickListener { startVm(false) }
         firefoxButton.setOnClickListener { installFirefox() }
+    }
+
+    private fun buildSetupOverlay(): FrameLayout {
+        val overlay = FrameLayout(this).apply {
+            visibility = View.GONE
+            background = round(0xff061326.toInt(), 0, 0xff244c70.toInt())
+        }
+        val art = assetImage("windows-ambient.png").apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "Arte de preparação NEVOZ Windows"
+        }
+        overlay.addView(art, FrameLayout.LayoutParams(-1, -1))
+        val shade = View(this).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xd9071428.toInt(), 0x94071329.toInt(), 0xf0061021.toInt())
+            )
+        }
+        overlay.addView(shade, FrameLayout.LayoutParams(-1, -1))
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(28), dp(18), dp(28), dp(20))
+        }
+        overlay.addView(content, FrameLayout.LayoutParams(-1, -1))
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val logo = assetImage("nevoz-wordmark.png").apply {
+            contentDescription = "NEVOZ"
+        }
+        header.addView(logo, LinearLayout.LayoutParams(dp(126), dp(38)))
+        header.addView(text("WINDOWS 10  /  INSTALAÇÃO", 9f, MUTED, true),
+            LinearLayout.LayoutParams(0, dp(32), 1f))
+        val live = text("NEVOZ SETUP", 8f, CYAN, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(13), dp(7), dp(13), dp(7))
+            background = round(0x3328bce2, 30, 0x8856d7f0.toInt())
+        }
+        header.addView(live, LinearLayout.LayoutParams(-2, dp(30)))
+        content.addView(header, LinearLayout.LayoutParams(-1, dp(44)))
+
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val intro = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), dp(22), dp(8))
+        }
+        intro.addView(text("SEU PC. SUA EXPERIÊNCIA.", 8f, CYAN, true),
+            LinearLayout.LayoutParams(-1, dp(22)))
+        intro.addView(text("Preparando seu\nWindows.", 27f, WHITE, true),
+            LinearLayout.LayoutParams(-1, dp(78)))
+        val introText = text(
+            "O NEVOZ está preparando a máquina virtual e organizando os arquivos necessários.",
+            10f, 0xffc0d2e8.toInt(), false
+        )
+        introText.setLineSpacing(dp(3).toFloat(), 1f)
+        val introParams = LinearLayout.LayoutParams(-1, dp(52))
+        introParams.topMargin = dp(5)
+        intro.addView(introText, introParams)
+        val note = text("A ISO do Windows é obtida na Microsoft. O NEVOZ acompanha a importação e a instalação local.", 8f, 0xff9eb9d4.toInt(), false)
+        note.setLineSpacing(dp(2).toFloat(), 1f)
+        val noteParams = LinearLayout.LayoutParams(-1, dp(42))
+        noteParams.topMargin = dp(12)
+        intro.addView(note, noteParams)
+        body.addView(intro, LinearLayout.LayoutParams(0, -1, 0.88f))
+
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(17), dp(20), dp(16))
+            background = round(0xe90b1d34.toInt(), 20, 0x8865a2ce.toInt())
+            elevation = dp(12).toFloat()
+        }
+        panel.addView(text("PROGRESSO DA PREPARAÇÃO", 8f, CYAN, true),
+            LinearLayout.LayoutParams(-1, dp(20)))
+        setupPercent = text("…", 37f, WHITE, true).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            letterSpacing = -0.04f
+        }
+        val percentParams = LinearLayout.LayoutParams(-1, dp(52))
+        percentParams.topMargin = dp(2)
+        panel.addView(setupPercent, percentParams)
+        setupProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            progressTintList = android.content.res.ColorStateList.valueOf(0xff55d7f2.toInt())
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(0xff55d7f2.toInt())
+        }
+        val progressParams = LinearLayout.LayoutParams(-1, dp(7))
+        progressParams.topMargin = dp(3)
+        panel.addView(setupProgress, progressParams)
+        setupHeading = text("Preparando o QEMU…", 15f, WHITE, true)
+        val headingParams = LinearLayout.LayoutParams(-1, dp(29))
+        headingParams.topMargin = dp(13)
+        panel.addView(setupHeading, headingParams)
+        setupMessage = text("Aguarde enquanto o NEVOZ prepara o ambiente.", 9f, MUTED, false)
+        setupMessage.setLineSpacing(dp(2).toFloat(), 1f)
+        val messageParams = LinearLayout.LayoutParams(-1, dp(38))
+        panel.addView(setupMessage, messageParams)
+        val logButton = actionButton("VER DIAGNÓSTICO", false).apply {
+            textSize = 8f
+            setOnClickListener { showDiagnostics() }
+        }
+        val logParams = LinearLayout.LayoutParams(-1, dp(32))
+        logParams.topMargin = dp(8)
+        panel.addView(logButton, logParams)
+        body.addView(panel, LinearLayout.LayoutParams(0, -1, 1.12f))
+        content.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        val steps = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val labels = listOf("01  QEMU", "02  ISO", "03  DISCO", "04  WINDOWS")
+        setupSteps = labels.mapIndexed { index, label ->
+            text(label, 8f, MUTED, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(7), dp(5), dp(7))
+                background = round(0x33253d58, 10, 0x66506c8a.toInt())
+                val lp = LinearLayout.LayoutParams(0, dp(34), 1f)
+                if (index > 0) lp.leftMargin = dp(7)
+                steps.addView(this, lp)
+            }
+        }
+        val stepParams = LinearLayout.LayoutParams(-1, dp(36))
+        stepParams.topMargin = dp(12)
+        content.addView(steps, stepParams)
+
+        val footer = text(
+            "Mantenha o NEVOZ aberto. O progresso mostrado corresponde às etapas executadas pelo aplicativo.",
+            7.5f, 0xff9bb4cf.toInt(), false
+        ).apply { gravity = Gravity.CENTER }
+        val footerParams = LinearLayout.LayoutParams(-1, dp(20))
+        footerParams.topMargin = dp(4)
+        content.addView(footer, footerParams)
+        return overlay
+    }
+
+    private fun showSetupOverlay(
+        stage: Int,
+        heading: String,
+        message: String,
+        value: Int? = null
+    ) {
+        setupStage = stage.coerceIn(0, 3)
+        setupOverlay.visibility = View.VISIBLE
+        setupHeading.text = heading
+        setupMessage.text = message
+        setupProgress.isIndeterminate = value == null
+        if (value == null) {
+            setupPercent.text = "…"
+        } else {
+            setupProgress.progress = value.coerceIn(0, 100)
+            setupPercent.text = "${value.coerceIn(0, 100)}%"
+        }
+        setupSteps.forEachIndexed { index, item ->
+            val active = index == setupStage
+            val complete = index < setupStage
+            item.setTextColor(if (active) CYAN else if (complete) GREEN else MUTED)
+            item.background = round(
+                if (active) 0x4435b9e0 else if (complete) 0x3328b98a else 0x2228405a,
+                10,
+                if (active) 0xaa56d7f0.toInt() else if (complete) 0x8867deb1.toInt() else 0x66506c8a.toInt()
+            )
+        }
+    }
+
+    private fun hideSetupOverlay() {
+        setupOverlay.visibility = View.GONE
     }
 
     private fun sectionLabel(value: String): TextView = text(value, 7.5f, 0xff7f9db8.toInt(), true).apply {
