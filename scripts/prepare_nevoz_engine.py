@@ -145,6 +145,16 @@ def configure_manifest(engine: Path) -> None:
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     android = config.setdefault("android", {})
     android["gradle"] = True
+    # QEMU's ARM64 package installer uses a safe Debian archive extractor and XZ decoder.
+    dependencies = list(android.get("dependencies", []))
+    for dependency in (
+        "org.apache.commons:commons-compress:1.26.0",
+        "org.tukaani:xz:1.9",
+        "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1",
+    ):
+        if dependency not in dependencies:
+            dependencies.append(dependency)
+    android["dependencies"] = dependencies
     # Do not package the retired WebView launcher. The native Activity owns the app UI.
     android["assets"] = [
         item for item in android.get("assets", [])
@@ -193,16 +203,30 @@ def configure_manifest(engine: Path) -> None:
         "hardware_accelerated": True,
         "meta_data": [{"name": "android.app.lib_name", "value": "localdesktop"}],
     }
+    windows_activity = {
+        "name": "com.nevoz.app.windows.NevozWindowsVmActivity",
+        "label": "NEVOZ Windows 10",
+        "config_changes": config_changes,
+        "launch_mode": "singleTop",
+        "orientation": "landscape",
+        "window_soft_input_mode": "adjustResize",
+        "exported": False,
+        "hardware_accelerated": True,
+    }
     previous = application.get("activities", [])
     keep = []
     for activity in previous:
         if not isinstance(activity, dict):
             continue
         name = activity.get("name")
-        if name in {"com.nevoz.app.MainActivity", "android.app.NativeActivity"}:
+        if name in {
+            "com.nevoz.app.MainActivity",
+            "android.app.NativeActivity",
+            "com.nevoz.app.windows.NevozWindowsVmActivity",
+        }:
             continue
         keep.append(activity)
-    application["activities"] = [main_activity, native_activity] + keep
+    application["activities"] = [main_activity, native_activity, windows_activity] + keep
 
     permission_names = {p.get("name") for p in manifest.get("uses_permission", []) if isinstance(p, dict)}
     for name in ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.POST_NOTIFICATIONS"):
@@ -994,6 +1018,12 @@ def add_java_bridge(root: Path, engine: Path) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(root / "engine-integration/java/com/nevoz/app/MainActivity.java", destination)
 
+    # QEMU, its Windows VM manager, and the embedded VNC display are Kotlin sources.
+    kotlin_source = root / "engine-integration/kotlin"
+    kotlin_destination = engine / "src/android/kotlin"
+    if kotlin_source.is_dir():
+        shutil.copytree(kotlin_source, kotlin_destination, dirs_exist_ok=True)
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -1014,7 +1044,7 @@ def main() -> int:
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
     print("Launcher: com.nevoz.app.MainActivity | Linux desktop: android.app.NativeActivity")
-    print("Guests: Arch Linux ARM64 or Debian Trixie ARM64 + XFCE + Firefox; NEVOZ visuals ready")
+    print("Guests: Arch Linux ARM64, Debian Trixie ARM64 and separate Windows 10 QEMU TCG VM")
     return 0
 
 
