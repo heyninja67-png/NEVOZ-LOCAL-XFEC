@@ -18,22 +18,34 @@ Esta versão integra um desktop Linux ARM64 local ao NEVOZ com **interface princ
 - Os arquivos do Linux são guardados no armazenamento privado do aplicativo. Apagar os dados/desinstalar o NEVOZ também apaga esse ambiente.
 - O workflow baixa o motor upstream num commit fixo, aplica a integração NEVOZ e compila o APK ARM64.
 
-## Windows 10: cartão experimental, não instalador ativo
+## Windows 10 por QEMU TCG — terceiro ambiente independente
 
-O painel mostra Windows 10 como um terceiro card, marcado como em desenvolvimento, mas não inicia uma VM nesta versão. O motor NEVOZ atual executa Arch Linux ARM64 em PRoot, sem root. Um exemplo de Windows 10 ARM64 em Android com aceleração QEMU/KVM exige kernel com KVM, `/dev/kvm` e acesso privilegiado; esses requisitos não são garantidos em Android comum. Projetos que tentam iniciar Windows por QEMU sem virtualização apontam consumo elevado de memória, armazenamento e desempenho reduzido; um projeto atual de Windows em Android recomenda 8 GB de RAM e cerca de 35 GB livres. Por isso, não é correto prometer uma VM de Windows 10 utilizável num celular com 4 GB. O cartão é informativo e mostra os requisitos, sem iniciar uma instalação falsa. Veja as fontes na seção de referências.
+O Windows 10 agora tem uma tela própria no terceiro card da interface. O ambiente usa QEMU ARM64 para executar um convidado x86_64 por emulação **TCG (software)**. Não depende do rootfs do Arch nem do Debian, e seus arquivos ficam isolados em `files/windows10/`.
 
-## Distribuições disponíveis
+- **Motor:** QEMU para Android ARM64, baixado sob demanda dos pacotes oficiais do Termux. O APK não carrega o QEMU nem uma imagem do Windows.
+- **Mídia:** selecione uma ISO x64 do Windows 10 que você tenha direito de usar. O NEVOZ copia essa ISO para o armazenamento privado do app; uma licença/chave válida do Windows continua sendo responsabilidade do usuário.
+- **Disco:** o aplicativo cria um disco virtual RAW com capacidade de 40 GB. O arquivo é separado dos diretórios `files/arch` e `files/linux/debian`; o espaço físico utilizado cresce conforme o Windows grava dados.
+- **Memória:** a configuração inicial reserva 2 GB de RAM e 2 vCPUs para o convidado. Não abra o Windows ao mesmo tempo que o desktop Linux em aparelhos com pouca memória.
+- **Primeiro boot:** use **Instalar pela ISO**. Quando o instalador terminar e o QEMU parar no reinício, toque em **Abrir pelo disco** para iniciar o Windows instalado.
+- **Controles:** a tela usa VNC local do próprio QEMU com toque, mouse, teclado e Ctrl+Alt+Del.
+
+O TCG não é aceleração KVM: cada instrução x86_64 é traduzida por software no processador ARM64 do telefone. Por isso, o Windows pode ser muito lento, aquecer o aparelho e consumir bastante bateria. Em um telefone com 4 GB de RAM, os 2 GB destinados ao convidado deixam pouca memória para o Android. Esta opção é experimental e o desempenho não é garantido.
+
+O Windows não é incluído no NEVOZ. A ISO e a licença devem ser obtidas pelo usuário junto à Microsoft ou ao fornecedor autorizado.
+
+## Ambientes disponíveis
 
 - **Arch Linux ARM64** — instalação original preservada para quem já a possui.
 - **Debian 13 Trixie ARM64** — opção adicional com rootfs menor e XFCE instalado por APT.
+- **Windows 10 x86_64** — terceira opção separada, executada por QEMU TCG.
 
-A primeira tela permite escolher entre as duas. **Debian 13 Trixie é o padrão para instalações novas**, porque seu arquivo-base ARM64 é menor. Se o aplicativo detectar um Arch já instalado de uma versão anterior, ele mantém o Arch selecionado. Cada distribuição tem seu próprio diretório; trocar de opção não apaga os arquivos do outro sistema. Alpine não aparece como opção instalável porque o repositório estável ARM64 verificado não oferece a versão de `labwc` exigida por este ambiente gráfico.
+A primeira tela permite escolher Arch ou Debian; o terceiro card abre a configuração do Windows 10. **Debian 13 Trixie é o padrão para instalações novas**, porque seu arquivo-base ARM64 é menor. Se o aplicativo detectar um Arch já instalado de uma versão anterior, ele mantém o Arch selecionado. Cada distribuição tem seu próprio diretório; trocar de opção não apaga os arquivos do outro sistema. Alpine não aparece como opção instalável porque o repositório estável ARM64 verificado não oferece a versão de `labwc` exigida por este ambiente gráfico.
 
 ## Importante: isto não é Cloud PC
 
 **Navegador:** Firefox foi adicionado à checagem e à instalação do Arch; Firefox ESR foi adicionado ao Debian. A checagem de dependências é repetida ao iniciar o desktop; por isso, um Arch que já tenha XFCE instalado, mas esteja sem Firefox, deve solicitar o pacote ausente na próxima abertura. Isso exige internet e pode adicionar um download considerável.
 
-Os dois sistemas rodam localmente no Android por PRoot, não em uma VM remota ou servidor. CPU, RAM, armazenamento e bateria são recursos do próprio telefone.
+Arch e Debian rodam localmente no Android por PRoot. O Windows 10 usa QEMU TCG no próprio telefone, não uma VM remota ou servidor. CPU, RAM, armazenamento e bateria são recursos do aparelho.
 
 Nenhuma pessoa recebe acesso remoto ao telefone por causa desta integração.
 
@@ -41,9 +53,9 @@ Nenhuma pessoa recebe acesso remoto ao telefone por causa desta integração.
 
 - Android 7.0 (API 24) ou superior.
 - Processador ARM64 (`arm64-v8a`). APK exclusivamente ARM64.
-- Pelo menos **4 GB livres** para a primeira instalação do sistema base e dos componentes; espaço adicional pode ser necessário conforme os aplicativos instalados.
+- Pelo menos **4 GB livres** para a primeira instalação do sistema base Linux e seus componentes; espaço adicional pode ser necessário. Para Windows, considere também o tamanho da ISO selecionada, o crescimento do disco virtual de 40 GB e os pacotes QEMU.
 - Internet na primeira inicialização e durante atualizações do Linux. Após instalado, o desktop básico pode abrir sem baixar novamente o root filesystem.
-- Um aparelho com 4 GB de RAM pode ter desempenho limitado. O Android, os aplicativos em segundo plano e o XFCE compartilham a mesma memória. Feche aplicativos que não estiver usando; mantenha o aparelho ventilado e conectado à energia durante a instalação quando possível.
+- Um aparelho com 4 GB de RAM pode ter desempenho limitado. O Android, os aplicativos em segundo plano e o XFCE compartilham a mesma memória. O Windows reserva 2 GB para o convidado e pode deixar o Android com pouca memória livre. Feche aplicativos que não estiver usando; mantenha o aparelho ventilado e conectado à energia durante a instalação quando possível.
 - Em Android 12 ou superior, o limitador de processos filhos em segundo plano pode encerrar processos Linux. Se o desktop fechar sozinho, consulte as opções do desenvolvedor do Android; em vários aparelhos Android 14+ existe a opção **Desativar restrições de processos filhos**. A disponibilidade e o nome podem variar por fabricante.
 - Não há garantia de funcionamento ou desempenho em todos os modelos. O APK precisa ser instalado e testado em aparelho físico ARM64.
 
