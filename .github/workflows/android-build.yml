@@ -114,7 +114,9 @@ jobs:
           print("Android activities validated:", ", ".join(names))
           PY
           test -f engine/src/android/java/com/nevoz/app/MainActivity.java
-          test -f engine/assets/index.html
+          test -f engine/assets/nevoz-icon.png
+          test -f engine/assets/nevoz-hero.png
+          test -f engine/assets/setup-progress.html
           grep -q 'SENTRY_DSN: &str = ""' engine/src/core/config.rs
 
       - name: Install patched xbuild
