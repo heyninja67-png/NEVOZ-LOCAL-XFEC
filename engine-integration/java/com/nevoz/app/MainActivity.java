@@ -5,6 +5,7 @@ import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.NativeActivity;
 import android.content.Intent;
+import android.content.ComponentName;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.graphics.Color;
@@ -497,19 +498,99 @@ public final class MainActivity extends Activity {
 
     private void showCompatibilityInfo() {
         new AlertDialog.Builder(this)
-                .setTitle("Aplicativos Windows")
-                .setMessage("O PC Virtual do NEVOZ usa QEMU para tentar iniciar um Windows 10 completo. Mobox é outra tecnologia: roda aplicativos Windows pelo Termux usando Wine e Box64, e exige Termux-X11 e Input Bridge para controles por toque. Ainda não está integrado ao motor QEMU do NEVOZ. A compatibilidade gráfica varia bastante em aparelhos com GPU Mali.")
-                .setPositiveButton("ABRIR GUIA MOBOX", (dialog, which) -> {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_VIEW,
-                                android.net.Uri.parse("https://github.com/LukasKurzy/mobox")));
-                    } catch (Exception error) {
-                        Toast.makeText(this, "Não foi possível abrir o guia Mobox.",
-                                Toast.LENGTH_LONG).show();
+                .setTitle("APPS WINDOWS  /  MOBOX")
+                .setMessage("Execute aplicativos Windows pelo Mobox usando Wine e Box64 no Termux. O NEVOZ pode enviar os comandos para o Termux depois que você autorizar o acesso. São necessários Termux, Termux:X11 e Input Bridge para controles por toque. O PC Virtual Windows 10 continua sendo um motor separado, executado por QEMU.")
+                .setItems(new String[]{
+                        "PREPARAR MOBOX NO TERMUX",
+                        "INICIAR MOBOX",
+                        "BAIXAR TERMOX:X11",
+                        "BAIXAR INPUT BRIDGE",
+                        "GUIA OFICIAL MOBOX"
+                }, (dialog, which) -> {
+                    switch (which) {
+                        case 0:
+                            confirmMoboxInstall();
+                            break;
+                        case 1:
+                            runMoboxInTermux(false);
+                            break;
+                        case 2:
+                            openExternalUrl("https://github.com/termux/termux-x11/releases/tag/nightly");
+                            break;
+                        case 3:
+                            openExternalUrl("https://raw.githubusercontent.com/olegos2/mobox/main/components/inputbridge.apk");
+                            break;
+                        case 4:
+                            openExternalUrl("https://github.com/LukasKurzy/mobox");
+                            break;
+                        default:
+                            break;
                     }
                 })
                 .setNegativeButton("FECHAR", null)
                 .show();
+    }
+
+    private void confirmMoboxInstall() {
+        new AlertDialog.Builder(this)
+                .setTitle("Preparar Mobox")
+                .setMessage("O NEVOZ vai abrir o Termux e executar o instalador publicado pelo projeto Mobox. O script é de terceiros e será executado dentro do seu Termux. Antes, conceda ao NEVOZ a permissão “Executar comandos no Termux” e ative allow-external-apps=true em ~/.termux/termux.properties. O Termux também precisa estar instalado.")
+                .setPositiveButton("EXECUTAR NO TERMUX", (dialog, which) -> runMoboxInTermux(true))
+                .setNeutralButton("ABRIR GUIA", (dialog, which) -> openExternalUrl("https://github.com/LukasKurzy/mobox"))
+                .setNegativeButton("CANCELAR", null)
+                .show();
+    }
+
+    private void runMoboxInTermux(boolean install) {
+        String command = install
+                ? "pkg update -y && pkg install -y curl wget && curl -fLsS --retry 3 -o \"$HOME/nevoz-mobox-install\" https://raw.githubusercontent.com/olegos2/mobox/main/install && . \"$HOME/nevoz-mobox-install\""
+                : "if command -v mobox >/dev/null 2>&1; then mobox; else echo 'Mobox ainda não está instalado. Volte ao NEVOZ e escolha PREPARAR MOBOX.'; fi";
+        Intent intent = new Intent("com.termux.RUN_COMMAND");
+        intent.setComponent(new ComponentName("com.termux", "com.termux.app.RunCommandService"));
+        intent.putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash");
+        intent.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[]{"-lc", command});
+        intent.putExtra("com.termux.RUN_COMMAND_WORKDIR", "/data/data/com.termux/files/home");
+        intent.putExtra("com.termux.RUN_COMMAND_BACKGROUND", false);
+        try {
+            startService(intent);
+            Toast.makeText(this,
+                    install ? "Instalador enviado ao Termux." : "Comando Mobox enviado ao Termux.",
+                    Toast.LENGTH_LONG).show();
+        } catch (SecurityException error) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Permissão do Termux necessária")
+                    .setMessage("No Android, abra Configurações → Apps → NEVOZ → Permissões → Permissões adicionais e permita “Executar comandos no Termux”. No Termux, edite ~/.termux/termux.properties, adicione allow-external-apps=true e reinicie o Termux. Depois tente novamente.")
+                    .setPositiveButton("ABRIR TERMOX", (dialog, which) -> openTermux())
+                    .setNegativeButton("FECHAR", null)
+                    .show();
+        } catch (Exception error) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Termux não encontrado")
+                    .setMessage("Instale o Termux e abra-o uma vez antes de preparar o Mobox. Use a mesma origem de assinatura para Termux e seus complementos.")
+                    .setPositiveButton("BAIXAR TERMOX", (dialog, which) ->
+                            openExternalUrl("https://f-droid.org/packages/com.termux/"))
+                    .setNegativeButton("FECHAR", null)
+                    .show();
+        }
+    }
+
+    private void openTermux() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_MAIN);
+            intent.addCategory(Intent.CATEGORY_LAUNCHER);
+            intent.setComponent(new ComponentName("com.termux", "com.termux.app.TermuxActivity"));
+            startActivity(intent);
+        } catch (Exception error) {
+            openExternalUrl("https://f-droid.org/packages/com.termux/");
+        }
+    }
+
+    private void openExternalUrl(String url) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)));
+        } catch (Exception error) {
+            Toast.makeText(this, "Não foi possível abrir o link.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private void showWindowsInfo() {
