@@ -154,6 +154,9 @@ jobs:
           grep -q 'MÁQUINA VIRTUAL' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'INSTALAR WINDOWS' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'download.mozilla.org/?product=firefox-latest&os=win64' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'windows-ambient.png' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'waitForVnc' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          grep -q 'hasKvmAcceleration' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           grep -q 'Firefox 64-bit' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'WINDOWS 10 · ISO x64' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'software-download/windows10' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
@@ -164,6 +167,8 @@ jobs:
           test -f engine/assets/archlinux.png
           test -f engine/assets/debian.png
           test -f engine/assets/windows10.png
+          test -f assets/visuals/windows-ambient.svg
+          test -f engine/assets/windows-ambient.png
           test -f engine/assets/setup-progress.html
           grep -q 'DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
           grep -q 'firefox-esr' engine/src/core/config.rs
