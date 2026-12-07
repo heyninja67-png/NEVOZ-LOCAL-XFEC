@@ -145,13 +145,13 @@ jobs:
           grep -q 'commons-compress:1.26.0' engine/manifest.yaml
           grep -q 'tukaani:xz:1.9' engine/manifest.yaml
           grep -q 'kotlinx-coroutines-android:1.8.1' engine/manifest.yaml
-          grep -q 'tcg,thread=multi,tb-size=256' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          grep -q 'tcg,thread=multi,tb-size=128' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           grep -q '"-accel", "kvm"' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           grep -q 'VNC_PORT = 5901' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           grep -q 'windows10' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           grep -q 'INSTALAR FIREFOX' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'Seu espaço Windows' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
-          grep -q 'MÁQUINA VIRTUAL' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'WINDOWS 10  ·  x64  ·  QEMU' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'INSTALAR WINDOWS' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'download.mozilla.org/?product=firefox-latest&os=win64' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'windows-ambient.png' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
