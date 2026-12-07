@@ -24,7 +24,7 @@ class NevozQemuInstaller(context: Context) {
     companion object {
         private const val TAG = "NEVOZ-QEMU"
         private const val REPO = "https://packages.termux.dev/apt/termux-main"
-        private const val INDEX_URL = "$" + "REPO/dists/stable/main/binary-aarch64/Packages.gz"
+        private const val INDEX_URL = REPO + "/dists/stable/main/binary-aarch64/Packages.gz"
         private const val TERMUX_PREFIX = "data/data/com.termux/files/usr/"
     }
 
