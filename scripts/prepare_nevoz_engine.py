@@ -24,22 +24,59 @@ UI_IMAGES = ("nevoz-hero.png",)
 PROGRESS_HTML = r'''<!doctype html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><title>NEVOZ · Preparando Linux</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="color-scheme" content="dark"><title>NEVOZ · Instalação</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#080d1b;color:#edf5ff;font:14px system-ui,Arial,sans-serif;display:grid;place-items:center;padding:22px}
-.card{width:min(680px,100%);border:1px solid #20344f;border-radius:24px;background:linear-gradient(145deg,#13233a,#0d1729);padding:clamp(22px,5vw,42px);box-shadow:0 28px 80px #0008}
-.brand{display:flex;gap:12px;align-items:center;font-weight:900;letter-spacing:3px;color:#71dff6}.mark{width:48px;height:48px;object-fit:contain;padding:4px;border-radius:14px;background:#0a1527;border:1px solid #294968}
-h1{font-size:clamp(25px,5vw,38px);line-height:1.1;margin:30px 0 10px}p{color:#9eb0c9;line-height:1.65}.progress{height:11px;border-radius:20px;background:#243852;overflow:hidden;margin:26px 0 10px}.fill{height:100%;width:0;background:linear-gradient(90deg,#52c8eb,#71d9a0);transition:width .25s}.meta{display:flex;justify-content:space-between;color:#92a7c2;font-size:12px}.message{margin-top:22px;padding:16px;border-radius:13px;background:#091426;border:1px solid #1d3451;min-height:72px;white-space:pre-wrap;line-height:1.55}.log{margin-top:16px;max-height:190px;overflow:auto;font:11px/1.55 ui-monospace,monospace;color:#8da5c1;white-space:pre-wrap}.warn{color:#ffd18a}.error{color:#ff8791}.foot{margin-top:20px;font-size:11px;color:#6e83a0}
-</style></head><body><main class="card"><div class="brand"><img class="mark" src="nevoz-icon.png" alt="Logo NEVOZ"><span>NEVOZ <small style="display:block;font-size:9px;letter-spacing:2px;color:#7891ad">LOCAL DESKTOP</small></span></div>
-<h1>Preparando seu Linux XFCE</h1><p>Na primeira abertura, o NEVOZ baixa o sistema base ARM64 e instala o ambiente gráfico. Mantenha a internet ligada e não feche o aplicativo durante a instalação.</p>
-<div class="progress"><div class="fill" id="fill"></div></div><div class="meta"><span id="status">Conectando ao instalador…</span><b id="percent">0%</b></div><div class="message" id="message">Iniciando o ambiente local…</div><div class="log" id="log"></div><div class="foot">O Linux usa o processador, a memória, a bateria e o armazenamento deste celular. O primeiro início pode levar mais tempo.</div></main>
+:root{color-scheme:dark}*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{background:radial-gradient(ellipse at 12% 8%,#123f5b 0%,transparent 48%),radial-gradient(ellipse at 90% 92%,#172451 0%,transparent 42%),#060c19;color:#eef7ff;font:13px system-ui,Arial,sans-serif;padding:10px}
+.shell{height:100%;width:100%;display:grid;grid-template-columns:minmax(190px,.8fr) minmax(260px,1.2fr);gap:10px}
+.brand,.work{border:1px solid #254766;border-radius:17px;background:linear-gradient(145deg,#122a43eF,#0c1729f5);box-shadow:0 16px 40px #0006;min-height:0}
+.brand{display:flex;flex-direction:column;justify-content:center;padding:clamp(14px,3vw,28px);position:relative;overflow:hidden}
+.brand:after{content:"";position:absolute;width:190px;height:190px;border-radius:50%;border:1px solid #45c5e533;right:-90px;top:-90px;box-shadow:0 0 0 18px #45c5e511,0 0 0 38px #45c5e509}
+.logo{width:54px;height:54px;object-fit:contain;background:#071323;border:1px solid #2a5572;border-radius:15px;padding:5px}
+.name{font-weight:900;letter-spacing:3px;color:#7ae6f5;margin-top:12px;font-size:13px}
+h1{font-size:clamp(18px,3vw,29px);line-height:1.08;margin:8px 0}
+.note{color:#9eb5ce;line-height:1.45;font-size:11px;max-width:34ch}
+.tag{display:inline-flex;align-items:center;width:max-content;margin-top:14px;padding:6px 9px;border-radius:20px;background:#0c3b3a;border:1px solid #226e60;color:#8af1c9;font-size:9px;font-weight:800}
+.work{padding:clamp(13px,2.6vw,24px);display:flex;flex-direction:column;justify-content:center;gap:12px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kicker{font-size:9px;letter-spacing:1.5px;font-weight:800;color:#6edaf2}
+.step{color:#a7bfd7;font-size:10px}
+.state{font-size:clamp(14px,2.5vw,19px);font-weight:800;margin-top:3px}
+.message{font-size:11px;color:#a9bdd4;line-height:1.45;min-height:32px;max-height:58px;overflow:hidden}
+.bar{height:10px;border-radius:20px;background:#1c304a;border:1px solid #2c4869;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#36acd8,#7ce9d4);box-shadow:0 0 18px #4acbe888;transition:width .25s}
+.stats{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#9eb5ce}
+.stats b{font-size:16px;color:#eafaff}
+.log{height:46px;overflow:hidden;border-top:1px solid #29415c;padding-top:7px;font:9px/1.5 ui-monospace,monospace;color:#6e8ba9}
+.footer{font-size:9px;line-height:1.4;color:#748ca8}
+@media(max-height:300px){body{padding:6px}.shell{gap:6px}.brand,.work{border-radius:12px}.work{gap:7px;padding:10px}.logo{width:38px;height:38px}.name{margin-top:6px}.tag{margin-top:7px}.message{min-height:24px;max-height:34px}.log{height:30px}}
+</style></head>
+<body><main class="shell">
+<section class="brand">
+<img class="logo" src="nevoz-icon.png" alt="NEVOZ">
+<div class="name">NEVOZ · LOCAL DESKTOP</div>
+<h1>Preparando seu Linux.</h1>
+<div class="note">O ambiente Arch Linux ARM64 + XFCE está sendo preparado neste aparelho. Não feche o aplicativo.</div>
+<div class="tag">● INSTALAÇÃO NO DISPOSITIVO</div>
+</section>
+<section class="work">
+<div class="top"><span class="kicker">CONFIGURAÇÃO DO AMBIENTE</span><span class="step" id="status">CONECTANDO…</span></div>
+<div class="state" id="headline">Iniciando o instalador</div>
+<div class="message" id="message">Conectando ao serviço local de instalação…</div>
+<div class="bar"><div class="fill" id="fill"></div></div>
+<div class="stats"><span id="detail">Aguardando dados do instalador</span><b id="percent">0%</b></div>
+<div class="log" id="log">O progresso aparecerá aqui.</div>
+<div class="footer">A primeira instalação pode demorar conforme a conexão e o armazenamento. Depois, o sistema fica salvo e não precisa ser baixado novamente.</div>
+</section>
+</main>
 <script>
-(()=>{const q=new URLSearchParams(location.search),port=q.get('port'),fill=document.getElementById('fill'),percent=document.getElementById('percent'),status=document.getElementById('status'),message=document.getElementById('message'),log=document.getElementById('log');
-if(!port){message.textContent='Não foi possível localizar a porta de progresso do instalador.';return;}
-let ws;try{ws=new WebSocket('ws://127.0.0.1:'+port,'rust-websocket')}catch(e){message.textContent='Falha ao conectar ao instalador: '+e;return;}
-ws.onmessage=e=>{try{const d=JSON.parse(e.data);const p=Math.max(0,Math.min(100,Number(d.progress)||0));fill.style.width=p+'%';percent.textContent=p+'%';status.textContent=d.isError?'A instalação encontrou um erro':(p===100?'Preparação concluída':'Instalando o ambiente Linux');message.textContent=d.message||'Processando…';if(d.isError){message.classList.add('error')}else{message.classList.remove('error')}const row=document.createElement('div');row.textContent=new Date().toLocaleTimeString('pt-BR')+'  '+(d.message||'');row.className=d.isError?'error':'';log.prepend(row);while(log.children.length>35)log.lastChild.remove();if(p===100&&!d.isError){status.textContent='Pronto para reiniciar o desktop';message.textContent='Instalação concluída. Volte ao NEVOZ e toque em “Abrir Linux” novamente para iniciar o desktop XFCE.';}}catch(_){message.textContent='Resposta inválida recebida do instalador.'}};
-ws.onerror=()=>{status.textContent='Falha de comunicação';message.textContent='Não foi possível receber o progresso. Verifique a conexão e tente abrir o desktop novamente.'};ws.onclose=()=>{if(Number(percent.textContent.replace('%',''))<100)status.textContent='Instalador desconectado';};})();
+(()=>{const q=new URLSearchParams(location.search),port=q.get('port');const fill=document.getElementById('fill'),percent=document.getElementById('percent'),status=document.getElementById('status'),message=document.getElementById('message'),log=document.getElementById('log'),headline=document.getElementById('headline'),detail=document.getElementById('detail');
+if(!port){message.textContent='Não foi possível localizar a porta do instalador.';status.textContent='ERRO';return;}
+let ws;try{ws=new WebSocket('ws://127.0.0.1:'+port,'rust-websocket')}catch(e){message.textContent='Falha ao conectar: '+e;status.textContent='ERRO';return;}
+ws.onmessage=e=>{try{const d=JSON.parse(e.data),p=Math.max(0,Math.min(100,Number(d.progress)||0));fill.style.width=p+'%';percent.textContent=p+'%';status.textContent=d.isError?'ATENÇÃO':(p===100?'CONCLUÍDO':'EM ANDAMENTO');headline.textContent=d.isError?'A instalação encontrou um problema':(p===100?'Ambiente preparado':'Instalando o ambiente Linux');message.textContent=d.message||'Processando…';detail.textContent=d.message||'Processando';log.textContent=(new Date().toLocaleTimeString('pt-BR')+'  '+(d.message||''));if(d.isError){log.style.color='#ff969d';}else{log.style.color='#6e8ba9';}}catch(_){message.textContent='Resposta inválida recebida do instalador.'}};
+ws.onerror=()=>{status.textContent='SEM CONEXÃO';message.textContent='Não foi possível receber o progresso. Verifique a conexão e tente novamente.'};ws.onclose=()=>{if(Number(percent.textContent.replace('%',''))<100)status.textContent='PAUSADO';};})();
 </script></body></html>'''
 
 UNSUPPORTED_HTML = r'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEVOZ · Compatibilidade</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d1b;color:#edf5ff;font:15px system-ui;padding:24px}.card{max-width:560px;padding:30px;border:1px solid #29405f;border-radius:20px;background:#111e32}h1{margin:0 0 12px}p{color:#9eb0c9;line-height:1.65}</style></head><body><main class="card"><h1>Este aparelho não é compatível</h1><p>O NEVOZ Linux local requer Android 7 ou superior e arquitetura ARM64 (arm64-v8a). Nenhum arquivo do sistema foi instalado.</p></main></body></html>'''
