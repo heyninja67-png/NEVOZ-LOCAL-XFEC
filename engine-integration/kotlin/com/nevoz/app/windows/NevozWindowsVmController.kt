@@ -89,6 +89,27 @@ class NevozWindowsVmController(context: Context) {
         }
     }
 
+
+    /**
+     * Keep the VM conservative on 4 GB phones. Larger devices can give Windows
+     * more RAM without starving Android and the NEVOZ front end.
+     */
+    private fun guestMemoryMiB(): Int {
+        val manager = app.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        val info = android.app.ActivityManager.MemoryInfo()
+        manager?.getMemoryInfo(info)
+        return when {
+            info.totalMem >= 8L * 1024L * 1024L * 1024L -> 3072
+            info.totalMem >= 6L * 1024L * 1024L * 1024L -> 2560
+            else -> 2048
+        }
+    }
+
+    private fun guestCpuCount(): Int {
+        val cores = Runtime.getRuntime().availableProcessors()
+        return if (cores >= 8 && guestMemoryMiB() >= 2560) 4 else 2
+    }
+
     @Synchronized
     fun startWindows(bootInstaller: Boolean): Result<Unit> {
         return try {
@@ -103,11 +124,15 @@ class NevozWindowsVmController(context: Context) {
                 installer.linkerPath(),
                 binary.absolutePath,
                 "-name", "NEVOZ Windows 10",
-                "-machine", "pc,accel=tcg",
+                "-machine", "pc",
+                // Prefer hardware acceleration only when Android exposes accessible KVM.
+                // Stock Android normally falls back to multi-threaded TCG.
+                "-accel", "kvm",
+                "-accel", "tcg,thread=multi,tb-size=256",
                 "-cpu", "qemu64",
                 "-L", File(installer.usrDir, "share/qemu").absolutePath,
-                "-m", "2048",
-                "-smp", "2",
+                "-m", guestMemoryMiB().toString(),
+                "-smp", guestCpuCount().toString(),
                 "-vga", "std",
                 "-display", "none",
                 "-vnc", VNC_HOST + ":1",
