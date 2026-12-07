@@ -5,7 +5,7 @@ Esta versão integra um desktop Linux ARM64 local ao NEVOZ com **interface princ
 ## O que foi integrado
 
 - O fundo de gotas azuis é uma arte vetorial original inspirada na referência enviada. A imagem de referência continha marca d’água Dreamstime e não foi redistribuída no APK.
-- O wordmark NEVOZ usa contornos vetoriais gerados a partir da fonte Melon Squishy fornecida no ZIP; o arquivo OTF não é incluído no repositório nem no APK.
+- O wordmark NEVOZ usa contornos vetoriais gerados a partir da fonte Melon Squishy fornecida no ZIP; o arquivo OTF não é incluído no repositório nem no APK. A licença informada no ZIP é para uso pessoal; consulte `THIRD_PARTY/MELON-SQUISHY-NOTICE.md` antes de distribuir comercialmente.
 - O NEVOZ abre em um painel Android **nativo**, horizontal e em tela cheia, com fundo original de gotas azuis, wordmark Melon Squishy e cards de sistema inspirados na biblioteca de consoles.
 - A logo original NEVOZ é usada na tela principal, no progresso da instalação e no ícone do aplicativo.
 - O botão **Instalar e abrir** inicia o instalador; **Abrir meu Linux** inicia uma instalação já concluída.
@@ -31,7 +31,7 @@ A primeira tela permite escolher entre as duas. **Debian 13 Trixie é o padrão 
 
 ## Importante: isto não é Cloud PC
 
-**Navegador:** Firefox foi adicionado à checagem e à instalação do Arch; Firefox ESR foi adicionado ao Debian. Ao abrir novamente um Arch já instalado com esta versão, o instalador deve detectar o navegador ausente e instalar o pacote. Isso exige internet e pode adicionar um download considerável.
+**Navegador:** Firefox foi adicionado à checagem e à instalação do Arch; Firefox ESR foi adicionado ao Debian. A checagem de dependências é repetida ao iniciar o desktop; por isso, um Arch que já tenha XFCE instalado, mas esteja sem Firefox, deve solicitar o pacote ausente na próxima abertura. Isso exige internet e pode adicionar um download considerável.
 
 Os dois sistemas rodam localmente no Android por PRoot, não em uma VM remota ou servidor. CPU, RAM, armazenamento e bateria são recursos do próprio telefone.
 
