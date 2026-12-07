@@ -73,6 +73,9 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private lateinit var input: EditText
     private lateinit var displayPanel: FrameLayout
     private lateinit var controlPanel: LinearLayout
+    private lateinit var placeholder: FrameLayout
+    private lateinit var installWindowsAction: Button
+    private lateinit var openWindowsAction: Button
     private lateinit var page: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -104,139 +107,223 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private fun buildScreen() {
         page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(8), dp(5), dp(8), dp(5))
-            setBackgroundColor(BG)
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xff071326.toInt(), 0xff0b1e39.toInt(), 0xff102b49.toInt())
+            )
         }
 
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text("NEVOZ", 17f, CYAN, true), LinearLayout.LayoutParams(dp(82), dp(26)))
-        header.addView(text("WINDOWS 10  /  QEMU", 8f, MUTED, true),
-            LinearLayout.LayoutParams(0, dp(26), 1f))
-        val back = button("VOLTAR")
+        val brand = text("NEVOZ", 21f, CYAN, true).apply {
+            letterSpacing = 0.04f
+        }
+        header.addView(brand, LinearLayout.LayoutParams(dp(112), dp(38)))
+        header.addView(text("ESPAÇO WINDOWS", 9f, MUTED, true),
+            LinearLayout.LayoutParams(0, dp(34), 1f))
+        val statePill = text("●  PRONTO PARA CONFIGURAR", 8f, GREEN, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(7), dp(12), dp(7))
+            background = round(0x222bd49a, 30, 0x6659d7ae)
+        }
+        header.addView(statePill, LinearLayout.LayoutParams(-2, dp(30)))
+        val back = button("VOLTAR").apply {
+            textSize = 9f
+            setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0)
+        }
+        val backParams = LinearLayout.LayoutParams(dp(86), dp(34))
+        backParams.leftMargin = dp(10)
+        header.addView(back, backParams)
         back.setOnClickListener { finish() }
-        header.addView(back, LinearLayout.LayoutParams(dp(70), dp(28)))
-        page.addView(header)
-
-        val info = text(
-            "Windows 10 x64 · ISO real · disco virtual de 40 GB",
-            8.5f, WHITE, true
-        )
-        val infoParams = LinearLayout.LayoutParams(-1, dp(20))
-        page.addView(info, infoParams)
+        page.addView(header, LinearLayout.LayoutParams(-1, dp(42)))
 
         val workingArea = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
         }
         val side = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(7), dp(6), dp(7), dp(5))
-            background = round(PANEL, 16, 0xff385a7b.toInt())
+            setPadding(dp(14), dp(13), dp(14), dp(12))
+            background = round(0xdd102944.toInt(), 20, 0x557ba8ca)
         }
-        workingArea.addView(side, LinearLayout.LayoutParams(dp(210), -1))
+        workingArea.addView(side, LinearLayout.LayoutParams(dp(276), -1))
 
-        status = text("Preparando Windows…", 10f, CYAN, true)
-        side.addView(status, LinearLayout.LayoutParams(-1, dp(21)))
+        side.addView(text("WINDOWS 10", 17f, WHITE, true),
+            LinearLayout.LayoutParams(-1, dp(25)))
+        side.addView(text("Prepare sua máquina virtual", 9f, MUTED, false),
+            LinearLayout.LayoutParams(-1, dp(20)))
+
+        status = text("Tudo pronto para começar", 9f, CYAN, true).apply {
+            setPadding(dp(9), dp(6), dp(9), dp(6))
+            background = round(0x332a9bc5, 9, 0x6655b5d9)
+        }
+        val statusParams = LinearLayout.LayoutParams(-1, dp(31))
+        statusParams.topMargin = dp(9)
+        side.addView(status, statusParams)
+
         details = text(
-            "Instale o Windows completo pela ISO x64 selecionada. Depois, instale o Firefox 64-bit dentro dele.",
-            8f, MUTED, false
+            "Configure os três itens abaixo. Depois, instale o Windows pela sua ISO original.",
+            8.5f, MUTED, false
         )
         details.setLineSpacing(dp(2).toFloat(), 1f)
-        side.addView(details, LinearLayout.LayoutParams(-1, dp(38)))
+        val detailParams = LinearLayout.LayoutParams(-1, dp(43))
+        detailParams.topMargin = dp(6)
+        side.addView(details, detailParams)
 
-        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
-        progress.max = 100
-        progress.progress = 0
-        progress.visibility = View.GONE
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+            max = 100
+            progress = 0
+            visibility = View.GONE
+        }
         side.addView(progress, LinearLayout.LayoutParams(-1, dp(4)))
 
-        installQemu = button("1  BAIXAR QEMU")
-        chooseIso = button("2  ISO DO WINDOWS 10")
-        makeDisk = button("3  CRIAR DISCO 40 GB")
-        installWindows = button("4  INSTALAR PELA ISO")
-        openWindows = button("ABRIR PELO DISCO")
-        firefoxButton = button("INSTALAR FIREFOX 64-BIT")
-        listOf(installQemu, chooseIso, makeDisk, installWindows, openWindows, firefoxButton).forEach { b ->
-            val p = LinearLayout.LayoutParams(-1, dp(28))
-            p.topMargin = dp(3)
-            side.addView(b, p)
-        }
+        side.addView(sectionLabel("CONFIGURAÇÃO"), LinearLayout.LayoutParams(-1, dp(24)))
+        stepCard(side, "01", "Motor QEMU", "Preparar o emulador do PC", "INSTALAR MOTOR", installQemu)
+        stepCard(side, "02", "ISO do Windows", "Selecionar sua imagem original", "ESCOLHER ISO", chooseIso)
+        stepCard(side, "03", "Disco virtual", "Espaço reservado de 40 GB", "CRIAR DISCO", makeDisk)
 
-        stopWindows = button("PARAR WINDOWS")
-        val stopParams = LinearLayout.LayoutParams(-1, dp(26))
-        stopParams.topMargin = dp(5)
-        side.addView(stopWindows, stopParams)
+        val divider = View(this).apply { setBackgroundColor(0x337ca4c6) }
+        val dividerParams = LinearLayout.LayoutParams(-1, dp(1))
+        dividerParams.topMargin = dp(8)
+        dividerParams.bottomMargin = dp(8)
+        side.addView(divider, dividerParams)
 
-        val vmNote = text(
-            "O Firefox é instalado dentro do Windows usando a internet da máquina virtual.",
-            7.5f, 0xffffd69b.toInt(), false
-        )
-        vmNote.setLineSpacing(dp(2).toFloat(), 1f)
-        val noteParams = LinearLayout.LayoutParams(-1, dp(30))
-        noteParams.topMargin = dp(3)
-        side.addView(vmNote, noteParams)
+        installWindowsAction = actionButton("INSTALAR WINDOWS", true)
+        val installParams = LinearLayout.LayoutParams(-1, dp(39))
+        side.addView(installWindowsAction, installParams)
+        openWindowsAction = actionButton("INICIAR WINDOWS", false)
+        val openParams = LinearLayout.LayoutParams(-1, dp(36))
+        openParams.topMargin = dp(6)
+        side.addView(openWindowsAction, openParams)
+
+        val foot = text("Windows x64 emulado • desempenho depende do aparelho", 7f, 0xff91abc3.toInt(), false)
+        foot.gravity = Gravity.CENTER
+        val footParams = LinearLayout.LayoutParams(-1, dp(25))
+        footParams.topMargin = dp(5)
+        side.addView(foot, footParams)
 
         displayPanel = FrameLayout(this).apply {
-            background = round(0xff02070e.toInt(), 15, 0xff385a7b.toInt())
+            background = round(0xff071326.toInt(), 22, 0x667ba8ca)
             clipToOutline = true
         }
         val displayParams = LinearLayout.LayoutParams(0, -1, 1f)
-        displayParams.leftMargin = dp(8)
+        displayParams.leftMargin = dp(12)
         workingArea.addView(displayPanel, displayParams)
 
         display = ImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
             setBackgroundColor(Color.BLACK)
-            contentDescription = "Tela do Windows 10"
+            contentDescription = "Área de trabalho real do Windows 10"
         }
         displayPanel.addView(display, FrameLayout.LayoutParams(-1, -1))
         display.setOnTouchListener { view, event -> handleDisplayTouch(view, event) }
 
-        val overlay = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(5), dp(4), dp(5), dp(4))
-            background = round(0xdd07162a.toInt(), 10, 0xff34506d.toInt())
+        placeholder = FrameLayout(this).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xff0c2543.toInt(), 0xff123b5d.toInt(), 0xff08172d.toInt())
+            )
         }
-        val overlayParams = FrameLayout.LayoutParams(-1, dp(40), Gravity.BOTTOM)
-        overlayParams.setMargins(dp(8), 0, dp(8), dp(8))
-        displayPanel.addView(overlay, overlayParams)
+        val glowA = View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0x2238bdf8)
+            }
+        }
+        val glowB = View(this).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(0x1c8b5cf6)
+            }
+        }
+        val glowAParams = FrameLayout.LayoutParams(dp(330), dp(330), Gravity.TOP or Gravity.END)
+        glowAParams.rightMargin = dp(-90)
+        glowAParams.topMargin = dp(-140)
+        placeholder.addView(glowA, glowAParams)
+        val glowBParams = FrameLayout.LayoutParams(dp(250), dp(250), Gravity.BOTTOM or Gravity.START)
+        glowBParams.leftMargin = dp(-90)
+        glowBParams.bottomMargin = dp(-110)
+        placeholder.addView(glowB, glowBParams)
 
-        keyboardToggle = smallButton("TECLADO")
-        rightMouse = smallButton("BOTÃO DIREITO")
+        val welcome = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(24), dp(20), dp(24), dp(54))
+        }
+        val mark = windowsMark()
+        welcome.addView(mark, LinearLayout.LayoutParams(dp(76), dp(76)))
+        val welcomeTitle = text("Seu espaço Windows", 22f, WHITE, true).apply {
+            gravity = Gravity.CENTER
+        }
+        val titleParams = LinearLayout.LayoutParams(-1, dp(38))
+        titleParams.topMargin = dp(18)
+        welcome.addView(welcomeTitle, titleParams)
+        val welcomeSub = text(
+            "Instale uma vez. Depois, inicie pelo disco virtual.",
+            10f, 0xffbfd6e9.toInt(), false
+        ).apply { gravity = Gravity.CENTER }
+        welcome.addView(welcomeSub, LinearLayout.LayoutParams(-1, dp(24)))
+        val chip = text("MÁQUINA VIRTUAL  •  WINDOWS 10", 8f, CYAN, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(13), dp(8), dp(13), dp(8))
+            background = round(0x3324a9d6, 30, 0x6654bce5)
+        }
+        val chipParams = LinearLayout.LayoutParams(-2, dp(31))
+        chipParams.topMargin = dp(15)
+        welcome.addView(chip, chipParams)
+        placeholder.addView(welcome, FrameLayout.LayoutParams(-1, -1))
+        displayPanel.addView(placeholder, FrameLayout.LayoutParams(-1, -1))
+
+        controlPanel = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = round(0xee0a1d32.toInt(), 16, 0x667ca9c9)
+            visibility = View.GONE
+        }
+        val controlsParams = FrameLayout.LayoutParams(-2, dp(48), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+        controlsParams.bottomMargin = dp(12)
+        displayPanel.addView(controlPanel, controlsParams)
+
+        keyboardToggle = smallButton("⌨  TECLADO")
+        rightMouse = smallButton("◉  CLIQUE DIREITO")
         ctrlAltDel = smallButton("CTRL + ALT + DEL")
-        stopWindows.setOnClickListener { stopVm() }
+        stopWindows = smallButton("⏻  DESLIGAR")
+        listOf(keyboardToggle, rightMouse, ctrlAltDel, stopWindows).forEachIndexed { index, item ->
+            val p = LinearLayout.LayoutParams(-2, -1)
+            if (index > 0) p.leftMargin = dp(6)
+            controlPanel.addView(item, p)
+        }
         keyboardToggle.setOnClickListener { toggleKeyboard() }
         rightMouse.setOnClickListener {
             rightClick = !rightClick
-            rightMouse.text = if (rightClick) "DIREITO ATIVO" else "BOTÃO DIREITO"
+            rightMouse.text = if (rightClick) "◉  DIREITO ATIVO" else "◉  CLIQUE DIREITO"
         }
         ctrlAltDel.setOnClickListener { vnc?.sendCtrlAltDelete() }
-
-        overlay.addView(keyboardToggle, LinearLayout.LayoutParams(0, -1, 1f))
-        overlay.addView(rightMouse, LinearLayout.LayoutParams(0, -1, 1.3f))
-        overlay.addView(ctrlAltDel, LinearLayout.LayoutParams(0, -1, 1.4f))
+        stopWindows.setOnClickListener { stopVm() }
 
         input = EditText(this).apply {
             setSingleLine(true)
             textSize = 12f
             setTextColor(WHITE)
             setHintTextColor(MUTED)
-            hint = "Toque aqui e digite no Windows"
+            hint = "Digite no Windows…"
             visibility = View.GONE
-            setPadding(dp(8), 0, dp(8), 0)
-            setBackground(round(0xff142c49.toInt(), 8, 0xff47769b.toInt()))
+            setPadding(dp(12), 0, dp(12), 0)
+            setBackground(round(0xff142c49.toInt(), 10, 0xff47769b.toInt()))
         }
-        val keyboardParams = LinearLayout.LayoutParams(-1, dp(36))
-        keyboardParams.topMargin = dp(5)
+        val keyboardParams = LinearLayout.LayoutParams(-1, dp(38))
+        keyboardParams.topMargin = dp(6)
+
         page.addView(workingArea, LinearLayout.LayoutParams(-1, 0, 1f))
         page.addView(input, keyboardParams)
+
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(editable: android.text.Editable?) {
+            override fun afterTextChanged(editable: Editable?) {
                 val value = editable?.toString().orEmpty()
                 if (value.isNotEmpty()) {
                     value.forEach { vnc?.sendCharacter(it) }
@@ -262,9 +349,92 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         installQemu.setOnClickListener { installQemu() }
         chooseIso.setOnClickListener { showIsoOptions() }
         makeDisk.setOnClickListener { createDisk() }
-        installWindows.setOnClickListener { startVm(true) }
-        openWindows.setOnClickListener { startVm(false) }
-        firefoxButton.setOnClickListener { installFirefox() }
+        installWindowsAction.setOnClickListener { startVm(true) }
+        openWindowsAction.setOnClickListener { startVm(false) }
+        firefoxButton = actionButton("INSTALAR FIREFOX", false).apply {
+            visibility = View.GONE
+            setOnClickListener { installFirefox() }
+        }
+    }
+
+    private fun sectionLabel(value: String): TextView = text(value, 7.5f, 0xff7f9db8.toInt(), true).apply {
+        letterSpacing = 0.14f
+    }
+
+    private fun stepCard(parent: LinearLayout, number: String, title: String, subtitle: String,
+                         action: String, target: Button) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(7), dp(10), dp(7))
+            background = round(0x66304e6c, 12, 0x446b92b5)
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val index = text(number, 9f, CYAN, true).apply {
+            gravity = Gravity.CENTER
+            background = round(0x332ab5df, 7, 0x6659b9dc)
+        }
+        row.addView(index, LinearLayout.LayoutParams(dp(28), dp(25)))
+        val labels = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), 0, 0, 0)
+        }
+        labels.addView(text(title, 9.5f, WHITE, true))
+        labels.addView(text(subtitle, 7f, MUTED, false))
+        row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        card.addView(row, LinearLayout.LayoutParams(-1, dp(31)))
+        target.text = action
+        target.textSize = 7f
+        target.minHeight = dp(25)
+        target.setPadding(dp(5), 0, dp(5), 0)
+        target.background = round(0x99385f80.toInt(), 8, 0x667aa5c7)
+        val actionParams = LinearLayout.LayoutParams(-1, dp(26))
+        actionParams.topMargin = dp(5)
+        card.addView(target, actionParams)
+        val params = LinearLayout.LayoutParams(-1, dp(69))
+        params.topMargin = dp(5)
+        parent.addView(card, params)
+    }
+
+    private fun actionButton(label: String, primary: Boolean): Button = Button(this).apply {
+        text = label
+        textSize = 8.5f
+        isAllCaps = false
+        setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+        setTextColor(if (primary) 0xff06182a.toInt() else WHITE)
+        setPadding(dp(8), 0, dp(8), 0)
+        minHeight = dp(34)
+        background = if (primary) {
+            android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0xff7de4f5.toInt(), 0xff48b8ed.toInt())
+            ).apply { cornerRadius = dp(11).toFloat() }
+        } else round(0xff244866.toInt(), 10, 0xff5e88aa.toInt())
+    }
+
+    private fun windowsMark(): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        val colors = intArrayOf(0xff28a8ef.toInt(), 0xff48b8f0.toInt(), 0xff1684d8.toInt(), 0xff2ca5e8.toInt())
+        repeat(2) { row ->
+            val line = LinearLayout(this@NevozWindowsVmActivity).apply { orientation = LinearLayout.HORIZONTAL }
+            repeat(2) { col ->
+                val pane = View(this@NevozWindowsVmActivity).apply {
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        cornerRadius = dp(3).toFloat()
+                        setColor(colors[row * 2 + col])
+                    }
+                }
+                val p = LinearLayout.LayoutParams(dp(32), dp(30))
+                if (col == 1) p.leftMargin = dp(4)
+                if (row == 1) p.topMargin = dp(4)
+                line.addView(pane, p)
+            }
+            addView(line)
+        }
+        elevation = dp(12).toFloat()
     }
 
     private fun installFirefox() {
