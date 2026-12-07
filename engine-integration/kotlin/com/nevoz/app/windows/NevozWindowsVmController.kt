@@ -38,8 +38,8 @@ class NevozWindowsVmController(context: Context) {
             val resolver = app.contentResolver
             val total = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
             val available = freeBytes()
-            if (total > 0 && total + 512L * 1024L * 1024L > available) {
-                throw IllegalStateException("Não há espaço livre suficiente para copiar esta ISO")
+            if (total > 0 && total + 16L * 1024L * 1024L * 1024L > available) {
+                throw IllegalStateException("Libere espaço para a ISO e pelo menos mais 16 GB para instalar o Windows")
             }
             val temporary = File(root, "windows10.iso.part")
             var copied = 0L
@@ -75,8 +75,8 @@ class NevozWindowsVmController(context: Context) {
                 return Result.success(diskFile)
             }
             val free = freeBytes()
-            if (free < 3L * 1024L * 1024L * 1024L) {
-                throw IllegalStateException("Libere pelo menos 3 GB antes de criar o disco virtual")
+            if (free < 8L * 1024L * 1024L * 1024L) {
+                throw IllegalStateException("Libere pelo menos 8 GB para começar a instalar o Windows no disco virtual")
             }
             val temp = File(root, "windows10.raw.part")
             RandomAccessFile(temp, "rw").use { it.setLength(DISK_SIZE_GB.toLong() * 1024L * 1024L * 1024L) }
