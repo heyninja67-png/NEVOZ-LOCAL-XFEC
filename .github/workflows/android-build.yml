@@ -124,11 +124,15 @@ jobs:
           PY
           test -f engine/src/android/java/com/nevoz/app/MainActivity.java
           test -f engine/assets/nevoz-icon.png
-          test -f engine/assets/nevoz-hero.png
+          test -f engine/assets/nevoz-waterwall.png
+          test -f engine/assets/nevoz-wordmark.png
           test -f engine/assets/archlinux.png
           test -f engine/assets/debian.png
+          test -f engine/assets/windows10.png
           test -f engine/assets/setup-progress.html
           grep -q 'DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
+          grep -q 'firefox-esr' engine/src/core/config.rs
+          grep -q 'pacman -Q firefox' engine/src/core/config.rs
           grep -q 'default_distro_install' engine/src/core/config.rs
           grep -q 'Acquire::Queue-Mode' engine/src/core/config.rs
           grep -q 'apt-get install -y --no-install-recommends' engine/src/core/config.rs
@@ -137,6 +141,8 @@ jobs:
           grep -q 'Debian 13 Trixie ARM64' engine/src/android/java/com/nevoz/app/MainActivity.java
           ! grep -q 'ScrollView' engine/src/android/java/com/nevoz/app/MainActivity.java
           ! grep -q 'Canvas' engine/src/android/java/com/nevoz/app/MainActivity.java
+          grep -q 'nevoz-waterwall.png' engine/src/android/java/com/nevoz/app/MainActivity.java
+          grep -q 'windows10.png' engine/src/android/java/com/nevoz/app/MainActivity.java
           python - <<'PY'
           from pathlib import Path
           import yaml
@@ -173,7 +179,6 @@ jobs:
           ! grep -q 'pacman -Q noto-fonts' engine/src/core/config.rs
           ! grep -q 'pacman -Q xdg-desktop-portal' engine/src/core/config.rs
           ! grep -q 'pacman -Q squeekboard' engine/src/core/config.rs
-          ! grep -q 'pacman -Q firefox' engine/src/core/config.rs
           ! grep -q 'pacman -Q evince' engine/src/core/config.rs
           grep -q 'SENTRY_DSN: &str = ""' engine/src/core/config.rs
 
