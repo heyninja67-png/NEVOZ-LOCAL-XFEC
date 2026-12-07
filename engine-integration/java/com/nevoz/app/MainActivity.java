@@ -295,27 +295,38 @@ public final class MainActivity extends Activity {
         card.setOnClickListener(v -> selectSystem(id));
 
         FrameLayout artwork = new FrameLayout(this);
-        GradientDrawable glow = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{(accent & 0x00FFFFFF) | 0x66330000, 0x1012253A, 0x00203B58});
-        glow.setCornerRadius(dp(13));
-        artwork.setBackground(glow);
-        card.addView(artwork, new LinearLayout.LayoutParams(-1, dp(compact ? 42 : 64)));
+        artwork.setClipToOutline(true);
+        artwork.setBackground(glass(0xff0a1c32, 13, 0x557ca7c8));
+        card.addView(artwork, new LinearLayout.LayoutParams(-1, dp(compact ? 54 : 82)));
 
-        View halo = new View(this);
-        GradientDrawable haloShape = new GradientDrawable();
-        haloShape.setShape(GradientDrawable.OVAL);
-        haloShape.setColor((accent & 0x00FFFFFF) | 0x33330000);
-        FrameLayout.LayoutParams haloParams = new FrameLayout.LayoutParams(
-                dp(compact ? 82 : 118), dp(compact ? 82 : 118),
-                Gravity.CENTER);
-        artwork.addView(halo, haloParams);
+        String coverAsset = "arch".equals(id) ? "arch-landscape.png" : "debian-ambient.png";
+        ImageView cover = assetImage(coverAsset);
+        cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        artwork.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+
+        View shade = new View(this);
+        shade.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0x8f07152a, 0x3908172c, 0x2608172c}));
+        artwork.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+
+        TextView category = text("LOCAL  ·  ARM64", 6.5f, 0xffd9f2ff, true);
+        category.setLetterSpacing(0.1f);
+        FrameLayout.LayoutParams categoryParams = new FrameLayout.LayoutParams(
+                -2, dp(18), Gravity.LEFT | Gravity.TOP);
+        categoryParams.leftMargin = dp(8);
+        categoryParams.topMargin = dp(6);
+        artwork.addView(category, categoryParams);
+
         ImageView icon = assetImage(iconAsset);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         icon.setAlpha(0.98f);
         FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
-                dp(compact ? 46 : 64), dp(compact ? 42 : 60), Gravity.CENTER);
+                dp(compact ? 42 : 62), dp(compact ? 42 : 62),
+                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        iconParams.rightMargin = dp(compact ? 9 : 16);
         artwork.addView(icon, iconParams);
+
         TextView arrow = text("›", 22, WHITE, true);
         arrow.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams arrowParams = new FrameLayout.LayoutParams(
