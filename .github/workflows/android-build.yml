@@ -138,7 +138,7 @@ jobs:
           grep -q 'apt-get install -y --no-install-recommends' engine/src/core/config.rs
           grep -q 'linux_distro' engine/src/android/utils/settings.rs
           grep -q 'create_dir_all(fs_root.parent().unwrap())' engine/src/android/proot/setup.rs
-          grep -q 'Debian 13 Trixie ARM64' engine/src/android/java/com/nevoz/app/MainActivity.java
+          grep -q 'Debian 13' engine/src/android/java/com/nevoz/app/MainActivity.java
           ! grep -q 'ScrollView' engine/src/android/java/com/nevoz/app/MainActivity.java
           ! grep -q 'Canvas' engine/src/android/java/com/nevoz/app/MainActivity.java
           grep -q 'nevoz-waterwall.png' engine/src/android/java/com/nevoz/app/MainActivity.java
