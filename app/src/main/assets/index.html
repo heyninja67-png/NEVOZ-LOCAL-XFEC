@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#080d1b">
+  <meta name="description" content="NEVOZ — desktop Linux XFCE local no Android.">
+  <title>NEVOZ</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="rotate-screen" aria-live="polite">
+    <div class="rotate-icon"><span></span><span></span></div>
+    <strong>Gire seu dispositivo</strong>
+    <p>O NEVOZ foi projetado para funcionar com a tela deitada.</p>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <button class="brand" data-action="go" data-page="home" aria-label="Ir para o início">
+        <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 6h7v28H7zM14 6h7l12 18v10h-7z" fill="currentColor"/><path d="M27 6h7v7h-7zm0 11h7v7h-7z" fill="#fff" opacity=".9"/></svg></span>
+        <span class="brand-name">NEVOZ<span class="brand-dot">.</span><small>LOCAL DESKTOP</small></span>
+      </button>
+
+      <div class="nav-caption">MENU PRINCIPAL</div>
+      <nav class="nav-list" aria-label="Navegação principal">
+        <button class="nav-item active" data-action="go" data-page="home"><span class="nav-icon" data-icon="home"></span><span>Início</span></button>
+        <button class="nav-item" data-action="go" data-page="pcs"><span class="nav-icon" data-icon="monitor"></span><span>Meus PCs</span><span class="nav-count" id="navPcCount">0</span></button>
+        <button class="nav-item" data-action="go" data-page="discover"><span class="nav-icon" data-icon="compass"></span><span>Descobrir</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="sidebar-tip"><span class="tip-glow"></span><div><b>Seu espaço, suas regras.</b><p>Uma nova forma de acessar seu ambiente digital.</p></div></div>
+        <button class="profile-mini" data-action="go" data-page="profile">
+          <span class="avatar" id="sideAvatar">N</span>
+          <span class="profile-mini-text"><b id="sideName">Nicolas</b><small>Minha conta</small></span>
+          <span class="chevron">›</span>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div class="breadcrumb"><span>NEVOZ</span><i>/</i><b id="crumb">Início</b></div>
+        <div class="top-actions">
+          <span class="environment-tag"><i></i> MOTOR LINUX ARM64</span>
+          <button class="icon-button" data-action="go" data-page="profile" aria-label="Configurações" title="Configurações"><span data-icon="settings"></span></button>
+          <button class="user-pill" data-action="go" data-page="profile"><span class="avatar small" id="topAvatar">N</span><span id="topName">Nicolas</span><span class="chevron">⌄</span></button>
+        </div>
+      </header>
+
+      <div class="page-scroll">
+        <section class="page active" id="page-home" aria-labelledby="homeTitle">
+          <div class="welcome-row"><div><div class="eyebrow">SEU AMBIENTE DIGITAL</div><h1 id="homeTitle">Olá, <span id="welcomeName">Nicolas</span><span class="wave">✦</span></h1><p class="muted">Tudo o que você precisa para começar está aqui.</p></div><div class="date-chip"><span class="date-dot"></span> PC LOCAL</div></div>
+          <div class="hero-grid">
+            <article class="hero-card">
+              <div class="hero-copy"><div class="pill-label"><span class="sparkle">✧</span> NEVOZ LOCAL DESKTOP</div><h2>Seu desktop<br><em>no celular.</em></h2><p>Abra um desktop Linux XFCE diretamente no seu Android, sem servidor externo, sem root e sem outro aplicativo.</p><button class="primary-button" data-action="go" data-page="create">Criar meu PC <span>→</span></button><div class="hero-foot"><span class="mini-check">✓</span> O celular executa o ambiente localmente</div></div>
+              <div class="hero-visual" aria-hidden="true"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><img class="hero-art-img" src="assets/nevoz-hero.png" alt=""></div>
+            </article>
+            <article class="side-card status-card"><div class="card-topline"><span class="card-icon cyan" data-icon="cloud"></span><span class="status-label"><i></i> MOTOR LOCAL</span></div><h3>Seu próprio<br>desktop Linux.</h3><p>O desktop é executado localmente no aparelho. Não depende de um servidor de Cloud PC.</p><div class="progress-meta"><span>Primeiro uso</span><b>Preparação do Linux</b></div><div class="progress-track"><span></span></div><button class="text-button" data-action="go" data-page="discover">Conheça a proposta <span>→</span></button></article>
+          </div>
+          <div class="section-heading"><div><div class="eyebrow">ACESSO RÁPIDO</div><h2>Prepare seu ambiente</h2></div><span class="section-note">Tudo organizado em um só lugar</span></div>
+          <div class="quick-grid">
+            <button class="quick-card" data-action="go" data-page="pcs"><span class="quick-icon blue" data-icon="monitor"></span><span class="quick-text"><b>Meus PCs</b><small>Gerencie seus ambientes locais</small></span><span class="quick-arrow">↗</span></button>
+            <button class="quick-card" data-action="go" data-page="create"><span class="quick-icon purple" data-icon="plus"></span><span class="quick-text"><b>Novo ambiente</b><small>Inicie o desktop Linux</small></span><span class="quick-arrow">↗</span></button>
+            <button class="quick-card" data-action="go" data-page="profile"><span class="quick-icon green" data-icon="user"></span><span class="quick-text"><b>Minha conta</b><small>Preferências e privacidade</small></span><span class="quick-arrow">↗</span></button>
+          </div>
+          <div class="notice-bar"><span class="notice-icon">i</span><p><b>PC local:</b> o Linux é executado no próprio celular. CPU, memória, bateria e armazenamento usados pelo desktop são recursos do aparelho.</p><button data-action="dismiss-notice" aria-label="Fechar aviso">×</button></div>
+        </section>
+
+        <section class="page" id="page-pcs" aria-labelledby="pcsTitle">
+          <div class="page-heading"><div><div class="eyebrow">SUA BIBLIOTECA</div><h1 id="pcsTitle">Meus PCs</h1><p class="muted">Organize seus ambientes Linux instalados neste aparelho.</p></div><button class="primary-button compact" data-action="go" data-page="create"><span class="plus-sign">+</span> Criar PC</button></div>
+          <div id="pcsList" class="pc-list"></div>
+          <div id="emptyPcs" class="empty-state"><div class="empty-illustration"><div class="empty-monitor"><span></span><i></i></div><div class="empty-spark s1">✦</div><div class="empty-spark s2">✧</div><div class="empty-base"></div></div><h2>Seu espaço está esperando.</h2><p>Você ainda não configurou nenhum ambiente.<br>Crie um perfil e abra seu desktop local.</p><button class="primary-button" data-action="go" data-page="create">Criar meu primeiro PC <span>→</span></button><small>Você poderá editar ou remover essa configuração depois.</small></div>
+          <div class="notice-bar slim"><span class="notice-icon">i</span><p>Os perfis são salvos no aparelho. O desktop Linux é iniciado localmente quando você toca em Abrir Linux.</p></div>
+        </section>
+
+        <section class="page" id="page-create" aria-labelledby="createTitle">
+          <div class="page-heading"><div><div class="eyebrow">NOVO AMBIENTE</div><h1 id="createTitle">Criar PC local</h1><p class="muted">Configure o desktop Linux que será executado neste celular.</p></div><button class="ghost-button" data-action="go" data-page="pcs">← Voltar para Meus PCs</button></div>
+          <div class="create-layout">
+            <div class="create-main panel"><div class="panel-heading"><div><span class="step-badge">01</span><div><h2>Sistema operacional disponível</h2><p>O NEVOZ usa uma distribuição Linux ARM64 com o ambiente gráfico XFCE.</p></div></div><span class="step-caption">ETAPA 1 DE 2</span></div>
+              <div class="os-options">
+                <button class="os-option selected" data-action="select-os" data-os="linux" aria-pressed="true"><span class="os-logo linux-logo"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#79B84A"/><path d="M14 30c2-5 6-8 10-8s8 3 10 8M19 17h.1M29 17h.1M19 35h10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></span><span class="os-info"><b>NEVOZ Linux XFCE ARM64</b><small>Base Arch Linux ARM64 com desktop XFCE.</small><span class="os-chip available">DESKTOP LOCAL DISPONÍVEL</span></span><span class="radio-mark"></span></button>
+                <button class="os-option disabled" disabled aria-disabled="true"><span class="os-logo windows-logo"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M5 10l17-2v15H5zm20-2l18-3v18H25zM5 26h17v15L5 39zm20 0h18v18l-18-3z" fill="currentColor"/></svg></span><span class="os-info"><b>Windows</b><small>Estamos preparando essa opção.</small><span class="os-chip coming">EM BREVE</span></span><span class="lock-mark">⌑</span></button>
+              </div>
+              <div class="field-block"><label for="pcName">Nome do ambiente</label><input id="pcName" type="text" maxlength="24" value="Meu NEVOZ Linux" placeholder="Ex.: Meu PC de trabalho"><small>Escolha um nome para identificar esta configuração.</small></div>
+              <div class="form-actions"><button class="ghost-button" data-action="go" data-page="pcs">Cancelar</button><button class="primary-button" id="savePcButton" data-action="create-pc">Salvar e abrir desktop <span>→</span></button></div>
+            </div>
+            <aside class="create-aside"><div class="info-card"><div class="info-head"><span class="quick-icon green" data-icon="shield"></span><span class="status-label success">SISTEMA SELECIONADO</span></div><h3>NEVOZ Linux XFCE ARM64</h3><p>O sistema base é Arch Linux ARM64; o ambiente gráfico é XFCE. Ele roda sobre o kernel Android por meio de PRoot, sem emular um PC x86.</p><div class="spec-row"><span>Base Linux</span><b>Arch ARM64</b></div><div class="spec-row"><span>Interface</span><b>XFCE</b></div><div class="spec-row"><span>Execução</span><b>Local no Android</b></div><div class="spec-row"><span>Primeira instalação</span><b>Internet + 4 GB livres</b></div><p class="device-info-line" id="deviceInfoLine">Verificando compatibilidade neste Android…</p></div><div class="windows-note"><span class="windows-note-icon">◫</span><div><b>Windows ainda não disponível</b><p>Estamos trabalhando para apresentar PCs virtuais com Windows no futuro. O sistema disponível é NEVOZ Linux XFCE ARM64. O Windows será avaliado para uma etapa futura.</p></div></div></aside>
+          </div>
+        </section>
+
+        <section class="page" id="page-connection" aria-labelledby="connectionTitle">
+          <div class="page-heading connection-heading"><div><div class="eyebrow">NEVOZ LOCAL DESKTOP</div><h1 id="connectionTitle">Seu PC local</h1><p class="muted">O desktop Linux será aberto em uma tela nativa do Android.</p></div><div class="connection-actions"><span class="preview-badge"><i></i> EXECUÇÃO LOCAL</span><button class="ghost-button" data-action="go" data-page="pcs">← Meus PCs</button></div></div>
+          <div class="desktop-layout"><div class="desktop-preview"><div class="desktop-top"><span class="desktop-brand"><span class="tiny-mark">N</span> NEVOZ <i>/</i> LINUX XFCE ARM64</span><span class="desktop-time" id="desktopClock">LOCAL</span></div><div class="desktop-wallpaper"><div class="wallpaper-orb"></div><div class="wallpaper-copy"><span>ILUSTRAÇÃO DO AMBIENTE LOCAL</span><h2>Linux XFCE<br>local e integrado.</h2><p>Arch Linux ARM64 · PRoot · XFCE</p></div><div class="desktop-shortcuts"><span><i class="folder-icon">▰</i> Arquivos</span><span><i class="folder-icon browser">◉</i> Navegador</span><span><i class="folder-icon settings-short">⚙</i> Configurações</span></div><div class="desktop-dock"><span class="dock-logo">N</span><i></i><i></i><i></i><span class="dock-spacer"></span><small>Desktop local</small></div></div></div><aside class="connection-panel panel"><span class="panel-kicker">STATUS DO AMBIENTE</span><div class="session-status"><span class="session-pulse"></span><div><b>Executado neste celular</b><small>Sem servidor remoto ou QEMU</small></div></div><div class="connection-divider"></div><div class="connection-detail"><span>Perfil selecionado</span><b id="activePcName">Meu NEVOZ Linux</b></div><div class="connection-detail"><span>Sistema</span><b>Arch Linux ARM64 + XFCE</b></div><div class="connection-detail"><span>Primeira instalação</span><b>Internet + 4 GB livres</b></div><div class="panel-warning"><span>i</span><p>O aparelho usa CPU, RAM, bateria e armazenamento próprios. Na primeira abertura, o NEVOZ baixa e prepara os componentes do Linux.</p></div><button class="outline-button full" data-action="start-desktop">Abrir desktop Linux <span>↗</span></button><button class="text-button centered" data-action="go" data-page="pcs">Voltar</button></aside></div>
+          <div class="notice-bar slim"><span class="notice-icon">i</span><p>O Linux local não cria um Cloud PC nem permite acesso remoto de outros usuários. Essa modalidade exigiria servidores ou uma rede distribuída separada.</p></div>
+        </section>
+
+        <section class="page" id="page-discover" aria-labelledby="discoverTitle">
+          <div class="page-heading"><div><div class="eyebrow">CONHEÇA O PROJETO</div><h1 id="discoverTitle">O universo NEVOZ</h1><p class="muted">Uma experiência de desktop Linux local, integrada ao aplicativo.</p></div></div>
+          <div class="discover-hero"><div><span class="pill-label">NOSSA PROPOSTA</span><h2>Seu computador.<br><em>Onde você estiver.</em></h2><p>O NEVOZ começa com um desktop Linux ARM64 executado no próprio celular. Assim, não é necessário configurar VPN, Tailscale, Termux ou um servidor externo.</p></div><div class="discover-art"><img class="discover-art-img" src="assets/nevoz-cloud-server.png" alt="Ilustração de servidores conectados à nuvem"></div></div>
+          <div class="feature-grid"><article class="feature-card"><span class="quick-icon blue" data-icon="mouse-pointer"></span><h3>Fácil de usar</h3><p>Uma experiência guiada, com controles organizados em um único aplicativo.</p></article><article class="feature-card"><span class="quick-icon green" data-icon="leaf"></span><h3>Sistema leve</h3><p>Ambiente gráfico XFCE sobre Arch Linux ARM64, executado no próprio Android.</p></article><article class="feature-card"><span class="quick-icon purple" data-icon="lock"></span><h3>Privacidade</h3><p>Segurança e isolamento são requisitos do ambiente local.</p></article></div>
+          <div class="notice-bar"><span class="notice-icon">i</span><p><b>Transparência:</b> este modo é um desktop Linux local, não uma VM remota nem um serviço de Cloud PC. Para outras pessoas acessarem o aparelho pela internet seria necessária outra infraestrutura, que não está incluída.</p></div>
+        </section>
+
+        <section class="page" id="page-profile" aria-labelledby="profileTitle">
+          <div class="page-heading"><div><div class="eyebrow">SUA CONTA</div><h1 id="profileTitle">Perfil e configurações</h1><p class="muted">Gerencie suas informações e preferências do aplicativo.</p></div></div>
+          <div class="profile-layout"><div class="profile-card panel"><div class="profile-card-top"><span class="avatar large" id="profileAvatar">N</span><div><h2 id="profileDisplayName">Nicolas</h2><p>Perfil neste dispositivo</p></div><span class="local-tag">LOCAL</span></div><div class="field-block"><label for="displayName">Como devemos chamar você?</label><input id="displayName" maxlength="24" type="text" placeholder="Seu nome"></div><button class="primary-button compact" data-action="save-profile">Salvar alterações <span>→</span></button></div><div class="settings-card panel"><h2>Preferências</h2><div class="setting-row"><span class="setting-icon" data-icon="bell"></span><span class="setting-copy"><b>Notificações</b><small>Permitir avisos dentro do app</small></span><label class="switch"><input type="checkbox" id="notificationsToggle" checked><span></span></label></div><div class="setting-row"><span class="setting-icon" data-icon="shield"></span><span class="setting-copy"><b>Dados e privacidade</b><small>Perfis e preferências são salvos neste dispositivo</small></span><span class="setting-end">LOCAL</span></div><div class="setting-row"><span class="setting-icon" data-icon="info"></span><span class="setting-copy"><b>Sobre o NEVOZ</b><small>NEVOZ Local Desktop 1.1.0</small></span><span class="setting-end">v1.1.0</span></div></div></div>
+          <div class="danger-zone"><div><b>Apagar configurações locais</b><p>Remove as configurações e os perfis da lista. O sistema Linux instalado permanece no armazenamento do app; para removê-lo por completo, desinstale o NEVOZ ou limpe os dados do aplicativo nas configurações do Android.</p></div><button class="danger-button" data-action="clear-data">Limpar dados</button></div>
+        </section>
+      </div>
+      <footer class="app-footer"><span>© 2026 NEVOZ</span><span>FEITO PARA UM NOVO ESPAÇO DIGITAL <i>✦</i></span></footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>

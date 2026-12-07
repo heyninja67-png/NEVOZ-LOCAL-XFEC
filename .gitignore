@@ -1,0 +1,11 @@
+# Local build outputs
+engine/
+output/
+target/
+.gradle/
+build/
+*.apk
+*.aab
+__pycache__/
+*.py[cod]
+.DS_Store
