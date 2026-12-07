@@ -23,91 +23,161 @@ UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
 VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg", "windows-ambient.svg")
 
 PROGRESS_HTML = r'''<!doctype html>
-<html lang="pt-BR"><head>
+<html lang="pt-BR">
+<head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><title>NEVOZ · Instalando Linux</title>
+<meta name="color-scheme" content="dark"><title>NEVOZ · Preparando desktop</title>
 <style>
+:root{--ink:#06101f;--panel:rgba(8,22,40,.86);--line:rgba(151,202,235,.25);--text:#f3f8ff;--muted:#b4c9dd;--cyan:#7ceaff;--blue:#46bdf4;--green:#74e3b6}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
-body{background:#050b18;color:#edf6ff;font:14px system-ui,Arial,sans-serif}
-.screen{width:100%;height:100%;display:flex;align-items:center;gap:5vw;padding:5vh 6vw;background:radial-gradient(ellipse at 15% 10%,#173f60 0,transparent 40%),radial-gradient(ellipse at 90% 100%,#17274f 0,transparent 38%),#050b18}
-.left{width:42%;min-width:0}.brand{display:flex;align-items:center;gap:12px;color:#67dff2;font-weight:900;letter-spacing:3px;font-size:18px}
-.logo{width:42px;height:42px;object-fit:contain;border-radius:12px;background:#0c1c31;padding:5px;border:1px solid #28506c}
-.kicker{font-size:9px;letter-spacing:2px;color:#8baac2;margin-top:2px}
-h1{font-size:clamp(22px,3.3vw,38px);line-height:1.08;margin:24px 0 9px}
-.desc{color:#9db3cb;line-height:1.5;font-size:clamp(10px,1.2vw,14px);max-width:390px}
-.visual{margin-top:20px;display:flex;gap:8px;align-items:center;color:#80dff0;font-size:9px;letter-spacing:1px}
-.dot{height:6px;width:6px;border-radius:50%;background:#61e3b2;box-shadow:0 0 12px #61e3b2}
-.right{flex:1;min-width:0;border:1px solid #264460;border-radius:22px;padding:clamp(16px,3vw,30px);background:linear-gradient(145deg,#10243cdd,#0b1629ee);box-shadow:0 24px 60px #0008}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.tag{color:#67dff2;font-size:9px;letter-spacing:1.5px;font-weight:800}
-.percent{font-size:clamp(24px,4vw,42px);font-weight:800;color:#e9f7ff;font-variant-numeric:tabular-nums}
-.track{height:9px;background:#1c3550;border-radius:20px;overflow:hidden;margin:10px 0 12px}
-.fill{height:100%;width:0;background:linear-gradient(90deg,#39bce7,#70e6bc);border-radius:20px;box-shadow:0 0 16px #3bcce8aa;transition:width .2s}.fill.busy{width:42%!important;animation:busy 1.25s ease-in-out infinite alternate}@keyframes busy{from{transform:translateX(-30%);opacity:.55}to{transform:translateX(140%);opacity:1}}
-.phase{font-size:clamp(14px,1.8vw,20px);font-weight:750;margin-bottom:5px}
-.message{min-height:34px;color:#a6bad0;font-size:clamp(10px,1.1vw,13px);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.steps{display:flex;gap:6px;margin-top:16px}
-.step{height:4px;flex:1;border-radius:9px;background:#1b344d}
-.step.active{background:#58d3e9;box-shadow:0 0 8px #58d3e977}
-.foot{margin-top:16px;color:#647f9e;font-size:9px;line-height:1.4}
-@media(max-height:320px){.screen{padding:3vh 5vw}.logo{width:34px;height:34px}h1{margin:12px 0 6px}.visual{margin-top:10px}.right{padding:13px}.steps{margin-top:9px}.foot{margin-top:8px}}
+body{font:14px Inter,system-ui,Arial,sans-serif;color:var(--text);background:#06101f}
+.backdrop{position:fixed;inset:0;background:url("nevoz-waterwall.png") center/cover no-repeat;filter:saturate(.8);transform:scale(1.025)}
+.backdrop:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,rgba(3,10,23,.78),rgba(4,17,34,.54) 48%,rgba(4,11,25,.88)),radial-gradient(ellipse at 80% 20%,rgba(77,177,236,.2),transparent 45%)}
+.screen{position:relative;width:100%;height:100%;min-height:0;padding:3.5vh 5vw 3vh;display:flex;flex-direction:column;gap:2vh}
+.header{height:42px;display:flex;align-items:center;gap:18px;flex-shrink:0}
+.brand{width:118px;height:32px;object-fit:contain;object-position:left center}
+.nav{display:flex;align-items:center;gap:8px}
+.nav span{font-size:9px;font-weight:800;letter-spacing:1.5px;padding:8px 12px;border-radius:30px;color:#c0d3e4;background:rgba(18,39,63,.45);border:1px solid rgba(140,184,216,.12)}
+.nav .active{color:#edfbff;background:rgba(47,110,151,.45);border-color:rgba(126,222,247,.45);box-shadow:0 0 22px rgba(46,179,227,.12)}
+.live{margin-left:auto;display:flex;align-items:center;gap:8px;color:#a8d9e8;font-size:8px;font-weight:800;letter-spacing:1.5px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 14px var(--green)}
+.layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,.85fr) minmax(380px,1.25fr);gap:2vw;align-items:stretch}
+.feature{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,rgba(17,44,72,.72),rgba(4,18,37,.65));box-shadow:0 26px 70px rgba(0,0,0,.28);display:flex;flex-direction:column;justify-content:space-between;padding:clamp(16px,2.4vw,32px)}
+.feature:before{content:"";position:absolute;width:70%;height:70%;right:-20%;bottom:-15%;background:radial-gradient(circle,rgba(41,166,224,.27),transparent 70%);pointer-events:none}
+.featureHead,.featureBottom{position:relative;z-index:1}
+.eyebrow{font-size:9px;letter-spacing:2px;color:var(--cyan);font-weight:850}
+h1{font-size:clamp(23px,3.2vw,43px);line-height:1.04;letter-spacing:-1.2px;margin:16px 0 10px}
+.desc{font-size:clamp(10px,1.05vw,13px);line-height:1.55;color:var(--muted);max-width:390px;margin:0}
+.art{position:relative;z-index:1;display:flex;align-items:center;justify-content:flex-start;height:36%;min-height:80px}
+.art img{width:clamp(90px,14vw,170px);height:100%;object-fit:contain;filter:drop-shadow(0 14px 26px rgba(0,0,0,.25));transition:opacity .25s}
+.featureBottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid rgba(143,203,231,.26);background:rgba(12,37,62,.55);border-radius:30px;padding:8px 12px;color:#cde6f3;font-size:8px;font-weight:800;letter-spacing:.7px}
+.chip.primary{background:rgba(25,129,174,.25);border-color:rgba(89,210,239,.5);color:#baf5ff}
+.progressPanel{min-width:0;border:1px solid rgba(151,202,235,.28);border-radius:24px;background:linear-gradient(150deg,rgba(10,28,50,.92),rgba(6,16,32,.9));box-shadow:0 26px 70px rgba(0,0,0,.32);padding:clamp(16px,2.5vw,32px);display:flex;flex-direction:column;justify-content:center}
+.panelTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.panelKicker{font-size:9px;color:var(--cyan);font-weight:850;letter-spacing:1.8px}
+.percent{font-size:clamp(29px,4.5vw,54px);font-weight:850;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.track{height:9px;background:rgba(128,166,198,.2);border-radius:30px;overflow:hidden;margin:18px 0 20px}
+.fill{height:100%;width:0;border-radius:30px;background:linear-gradient(90deg,#348fe0,#61e3f4,#7ae4bb);box-shadow:0 0 20px rgba(67,198,238,.45);transition:width .25s}
+.fill.busy{width:40%!important;animation:busy 1.2s ease-in-out infinite alternate}
+@keyframes busy{from{transform:translateX(-30%);opacity:.6}to{transform:translateX(160%);opacity:1}}
+.phase{font-size:clamp(15px,1.75vw,22px);font-weight:800;line-height:1.2}
+.message{min-height:38px;margin-top:7px;color:#a9bfd2;font-size:clamp(10px,1vw,13px);line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:24px}
+.step{min-width:0;border-radius:12px;padding:11px 9px;background:rgba(29,51,75,.52);border:1px solid rgba(116,158,190,.12);color:#8da8c2;transition:.2s}
+.step small{display:block;font-size:7px;letter-spacing:1px;font-weight:850;opacity:.8}
+.step strong{display:block;font-size:clamp(8px,.9vw,11px);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step.active{background:rgba(32,125,166,.28);border-color:rgba(94,215,245,.55);color:#eaffff;box-shadow:0 0 20px rgba(54,170,219,.13)}
+.step.done{border-color:rgba(109,224,175,.35);color:#9be8c4}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;color:#7893ad;font-size:8px;letter-spacing:.5px}
+@media(max-height:390px){.screen{padding:2.5vh 4vw;gap:1.2vh}.header{height:30px}.brand{height:26px}.layout{grid-template-columns:minmax(220px,.82fr) minmax(340px,1.3fr);gap:1.4vw}.feature,.progressPanel{padding:14px;border-radius:18px}.art{height:27%;min-height:42px}h1{margin:9px 0 6px;font-size:clamp(20px,2.9vw,32px)}.track{margin:11px 0 13px}.steps{margin-top:14px;gap:5px}.step{padding:8px 6px}.foot{margin-top:10px}}
+@media(max-width:620px){.nav{display:none}.layout{grid-template-columns:1fr}.feature{display:none}.progressPanel{padding:18px}.screen{padding:12px}}
 </style></head>
-<body><main class="screen">
-<section class="left">
-<div class="brand"><img class="logo" src="nevoz-icon.png" alt="NEVOZ"><div>NEVOZ<div class="kicker">LOCAL DESKTOP</div></div></div>
-<h1>Preparando seu<br>desktop.</h1>
-<p class="desc">Estamos instalando o sistema e preparando sua área de trabalho.</p>
-<div class="visual"><span class="dot"></span><span>NEVOZ SETUP</span></div>
+<body>
+<div class="backdrop"></div>
+<main class="screen">
+<header class="header">
+<img class="brand" src="nevoz-wordmark.png" alt="NEVOZ">
+<nav class="nav"><span class="active">DESKTOPS</span><span>INSTALAÇÃO</span><span>LOCAL</span></nav>
+<div class="live"><i class="dot"></i><span>NEVOZ SETUP</span></div>
+</header>
+<section class="layout">
+<article class="feature">
+<div class="featureHead">
+<div class="eyebrow">SEU DESKTOP ESTÁ QUASE PRONTO</div>
+<h1 id="heroTitle">Preparando seu<br>ambiente.</h1>
+<p class="desc" id="heroDesc">O NEVOZ está configurando o sistema e preparando a área de trabalho local.</p>
+</div>
+<div class="art"><img id="distroArt" src="archlinux.png" alt="Sistema selecionado"></div>
+<div class="featureBottom"><span class="chip primary" id="systemChip">LINUX ARM64</span><span class="chip">XFCE DESKTOP</span></div>
+</article>
+<section class="progressPanel">
+<div class="panelTop"><div><div class="panelKicker">PROGRESSO DA INSTALAÇÃO</div><div class="phase" id="status" style="margin-top:12px">Conectando ao instalador…</div></div><div id="percent" class="percent">…</div></div>
+<div class="track"><div class="fill busy" id="fill"></div></div>
+<div class="message" id="message">Preparando o ambiente local do NEVOZ…</div>
+<div class="steps">
+<div class="step active" id="step0"><small>ETAPA 01</small><strong>BASE DO SISTEMA</strong></div>
+<div class="step" id="step1"><small>ETAPA 02</small><strong>DESKTOP XFCE</strong></div>
+<div class="step" id="step2"><small>ETAPA 03</small><strong>NAVEGADOR</strong></div>
+<div class="step" id="step3"><small>ETAPA 04</small><strong>FINALIZAÇÃO</strong></div>
+</div>
+<div class="foot"><span>INSTALAÇÃO LOCAL · ARM64</span><span id="footerState">MANTENHA O NEVOZ ABERTO</span></div>
 </section>
-<section class="right">
-<div class="top"><span class="tag">NEVOZ SETUP / ARM64</span><span id="percent" class="percent">0%</span></div>
-<div class="track"><div class="fill" id="fill"></div></div>
-<div class="phase" id="status">Conectando ao instalador…</div>
-<div class="message" id="message">Iniciando o ambiente local…</div>
-<div class="steps"><i class="step active"></i><i class="step"></i><i class="step"></i><i class="step"></i></div>
-<div class="foot">Mantenha o aplicativo aberto até a instalação terminar.</div>
-</section></main>
+</section>
+</main>
 <script>
-(()=>{const q=new URLSearchParams(location.search),port=q.get('port'),fill=document.getElementById('fill'),percent=document.getElementById('percent'),status=document.getElementById('status'),message=document.getElementById('message'),steps=[...document.querySelectorAll('.step')];
-if(!port){status.textContent='Instalador indisponível';message.textContent='Não foi possível encontrar a conexão de progresso.';return;}
-let ws;try{ws=new WebSocket('ws://127.0.0.1:'+port,'rust-websocket')}catch(e){status.textContent='Falha ao conectar';message.textContent=String(e);return;}
-ws.onmessage=e=>{try{
-const d=JSON.parse(e.data),msg=String(d.message||'Processando…');
-const stage=Math.max(0,Math.min(100,Number(d.progress)||0));
-let shown=stage,indeterminate=false,phase='Preparando ambiente Linux';
-const download=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64):\s*([0-9.]+)\s*\/\s*([0-9.]+)\s*MB/i);
-const downloadPercent=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64):\s*([0-9]{1,3})%/i);
-const packageStep=msg.match(/\(([0-9]+)\/([0-9]+)\)\s*(installing|upgrading|removing)/i);
-if(downloadPercent){
- shown=Math.max(0,Math.min(1,Number(downloadPercent[1])/100))*15;phase='Baixando a base do Linux';
-}else if(download){
- const ratio=Math.max(0,Math.min(1,Number(download[1])/Math.max(1,Number(download[2]))));
- shown=ratio*15;phase='Baixando a base do Linux';
-}else if(/Downloading .* parallel connections/i.test(msg)){
- shown=1;indeterminate=true;phase='Conectando aos servidores Linux';
-}else if(/Extracting|Preparing extraction/i.test(msg)){
- shown=15;indeterminate=true;phase='Extraindo o sistema de arquivos';
-}else if(packageStep){
- const ratio=Math.max(0,Math.min(1,Number(packageStep[1])/Math.max(1,Number(packageStep[2]))));
- shown=15+ratio*48;phase='Instalando componentes do desktop';
-}else if(/synchronizing package databases|refreshing repositories|retrieving packages|resolving dependencies|looking for conflicting packages/i.test(msg)){
- shown=Math.max(15,stage);indeterminate=true;phase='Preparando pacotes do desktop';
-}else if(stage>=15&&stage<70){
- shown=stage;indeterminate=true;phase='Instalando e configurando o desktop';
-}else if(stage>=70){
- shown=stage;phase='Finalizando a configuração';
+(()=>{
+const q=new URLSearchParams(location.search),port=q.get("port");
+const fill=document.getElementById("fill"),percent=document.getElementById("percent"),
+status=document.getElementById("status"),message=document.getElementById("message"),
+steps=[0,1,2,3].map(i=>document.getElementById("step"+i)),
+heroTitle=document.getElementById("heroTitle"),heroDesc=document.getElementById("heroDesc"),
+distroArt=document.getElementById("distroArt"),systemChip=document.getElementById("systemChip"),
+footerState=document.getElementById("footerState");
+let selected="arch";
+function setSystem(msg){
+ if(/debian|trixie|apt-get|apt /i.test(msg)) selected="debian";
+ else if(/arch|pacman|xfce4-session/i.test(msg)) selected="arch";
+ if(selected==="debian"){
+  distroArt.src="debian.png";distroArt.alt="Debian 13";
+  heroTitle.innerHTML="Preparando o<br>Debian 13.";
+  heroDesc.textContent="Baixando e configurando o Debian 13 com XFCE e Firefox ESR.";
+  systemChip.textContent="DEBIAN 13 · ARM64";
+ }else{
+  distroArt.src="archlinux.png";distroArt.alt="Arch Linux";
+  heroTitle.innerHTML="Preparando o<br>Arch Linux.";
+  heroDesc.textContent="Baixando e configurando o Arch Linux ARM64 com XFCE e Firefox.";
+  systemChip.textContent="ARCH LINUX · ARM64";
+ }
 }
-shown=Math.max(0,Math.min(99.5,shown));
-fill.style.width=shown+'%';
-fill.classList.toggle('busy',indeterminate);
-percent.textContent=indeterminate?'…':Math.round(shown)+'%';
-status.textContent=d.isError?'A instalação encontrou um erro':stage>=100?'Instalação concluída':phase;
-message.textContent=msg;
-steps.forEach((node,i)=>node.classList.toggle('active',shown>=i*25));
-if(d.isError){status.style.color='#ff8995'}else{status.style.color='#edf6ff'}
-}catch(_){message.textContent='Resposta inválida recebida do instalador.'}};
-ws.onerror=()=>{status.textContent='Falha de comunicação';message.textContent='Verifique a internet e tente abrir o desktop novamente.'};
-ws.onclose=()=>{if(Number(percent.textContent.replace('%',''))<100)status.textContent='Conexão com o instalador encerrada';};
+function setStep(value){
+ const stage=Math.max(0,Math.min(3,value));
+ steps.forEach((node,i)=>{
+  node.classList.toggle("active",i===stage);
+  node.classList.toggle("done",i<stage);
+ });
+}
+if(!port){
+ status.textContent="Instalador indisponível";
+ message.textContent="Não foi possível encontrar a conexão de progresso.";
+ footerState.textContent="ERRO DE CONEXÃO";
+ return;
+}
+let ws;
+try{ws=new WebSocket("ws://127.0.0.1:"+port,"rust-websocket")}
+catch(e){status.textContent="Falha ao conectar";message.textContent=String(e);return;}
+ws.onmessage=e=>{
+ try{
+  const d=JSON.parse(e.data),msg=String(d.message||"Processando…");
+  setSystem(msg);
+  const stage=Math.max(0,Math.min(100,Number(d.progress)||0));
+  let shown=stage,indeterminate=false,phase="Preparando ambiente Linux",step=0;
+  const download=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64|Debian(?: 13)?(?: Trixie)? ARM64):\s*([0-9.]+)\s*\/\s*([0-9.]+)\s*MB/i);
+  const downloadPercent=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64|Debian(?: 13)?(?: Trixie)? ARM64):\s*([0-9]{1,3})%/i);
+  const packageStep=msg.match(/\(([0-9]+)\/([0-9]+)\)\s*(installing|upgrading|removing)/i);
+  if(downloadPercent){shown=Number(downloadPercent[1])/100*15;phase=selected==="debian"?"Baixando a base do Debian 13":"Baixando a base do Arch Linux";step=0}
+  else if(download){shown=Math.max(0,Math.min(1,Number(download[1])/Math.max(1,Number(download[2]))))*15;phase=selected==="debian"?"Baixando a base do Debian 13":"Baixando a base do Arch Linux";step=0}
+  else if(/Downloading .* parallel connections/i.test(msg)){shown=1;indeterminate=true;phase="Conectando aos repositórios Linux";step=0}
+  else if(/Extracting|Preparing extraction/i.test(msg)){shown=15;indeterminate=true;phase="Extraindo o sistema de arquivos";step=0}
+  else if(packageStep){const ratio=Math.max(0,Math.min(1,Number(packageStep[1])/Math.max(1,Number(packageStep[2]))));shown=15+ratio*48;phase="Instalando componentes do desktop";step=1}
+  else if(/synchronizing package databases|refreshing repositories|retrieving packages|resolving dependencies|looking for conflicting packages/i.test(msg)){shown=Math.max(15,stage);indeterminate=true;phase="Preparando pacotes do desktop";step=1}
+  else if(/firefox|browser|navegador/i.test(msg)){shown=Math.max(64,stage);indeterminate=true;phase="Configurando o navegador";step=2}
+  else if(stage>=15&&stage<70){shown=stage;indeterminate=true;phase="Instalando e configurando o desktop";step=1}
+  else if(stage>=70){shown=stage;phase="Finalizando a configuração";step=3}
+  shown=Math.max(0,Math.min(99.5,shown));
+  fill.style.width=shown+"%";fill.classList.toggle("busy",indeterminate);
+  percent.textContent=indeterminate?"…":Math.round(shown)+"%";
+  status.textContent=d.isError?"A instalação encontrou um erro":stage>=100?"Instalação concluída":phase;
+  message.textContent=msg;
+  setStep(stage>=100?3:step);
+  footerState.textContent=d.isError?"VERIFIQUE O ERRO":stage>=100?"PRONTO PARA ABRIR":"MANTENHA O NEVOZ ABERTO";
+  if(d.isError){status.style.color="#ff8995";percent.style.color="#ff8995"}
+  else{status.style.color="#f3f8ff";percent.style.color="#f3f8ff"}
+ }catch(_){message.textContent="Resposta inválida recebida do instalador."}
+};
+ws.onerror=()=>{status.textContent="Falha de comunicação";message.textContent="Verifique a conexão e tente abrir o desktop novamente.";footerState.textContent="ERRO DE CONEXÃO"};
+ws.onclose=()=>{if(percent.textContent!=="100%")footerState.textContent="CONEXÃO ENCERRADA"};
 })();
 </script></body></html>'''
 
