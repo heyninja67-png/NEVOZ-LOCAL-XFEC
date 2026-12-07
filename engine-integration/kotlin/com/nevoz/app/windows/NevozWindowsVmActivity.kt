@@ -632,6 +632,9 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         isConnecting.set(false)
         display.setImageDrawable(null)
         display.setBackgroundColor(Color.BLACK)
+        placeholder.visibility = View.VISIBLE
+        controlPanel.visibility = View.GONE
+        firefoxButton.visibility = View.GONE
         status.text = "Windows desligado"
         details.text = "O disco virtual e a ISO continuam salvos."
         refreshState()
@@ -708,8 +711,10 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             controller.diskFile.isFile && !controller.isRunning
         stopWindows.isEnabled = controller.isRunning
         firefoxButton.isEnabled = controller.isRunning && vncConnected && windowsBootedFromDisk && !isConnecting.get()
-        if (controller.installer.isInstalled && status.text.toString().startsWith("Preparando")) {
-            status.text = "QEMU pronto"
+        firefoxButton.visibility = if (vncConnected && windowsBootedFromDisk) View.VISIBLE else View.GONE
+        controlPanel.visibility = if (vncConnected) View.VISIBLE else View.GONE
+        if (controller.installer.isInstalled && status.text.toString().startsWith("Tudo pronto")) {
+            status.text = "Motor QEMU instalado"
         }
     }
 
@@ -723,6 +728,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         openWindows.isEnabled = !busy && controller.installer.isInstalled && controller.diskFile.isFile
         stopWindows.isEnabled = !busy && controller.isRunning
         firefoxButton.isEnabled = !busy && controller.isRunning && vncConnected && windowsBootedFromDisk && !isConnecting.get()
+        firefoxButton.visibility = if (!busy && vncConnected && windowsBootedFromDisk) View.VISIBLE else View.GONE
+        controlPanel.visibility = if (!busy && vncConnected) View.VISIBLE else View.GONE
     }
 
     override fun onConnected(width: Int, height: Int) {
@@ -731,6 +738,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             retryCount = 0
             vncConnected = true
             firefoxButton.isEnabled = windowsBootedFromDisk
+            firefoxButton.visibility = if (windowsBootedFromDisk) View.VISIBLE else View.GONE
+            controlPanel.visibility = View.VISIBLE
             status.text = "Windows conectado"
             details.text = "Toque na tela para controlar. Use o teclado quando precisar digitar."
             progress.visibility = View.GONE
@@ -741,6 +750,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         main.post {
             if (!isFinishing) {
                 display.setImageBitmap(bitmap)
+                placeholder.visibility = View.GONE
                 displayPanel.invalidate()
             }
         }
@@ -751,6 +761,9 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             isConnecting.set(false)
             vncConnected = false
             firefoxButton.isEnabled = false
+            firefoxButton.visibility = View.GONE
+            controlPanel.visibility = View.GONE
+            placeholder.visibility = View.VISIBLE
             status.text = "Tela do Windows indisponível"
             details.text = message
             if (controller.isRunning && retryCount < 4) {
@@ -765,7 +778,10 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             isConnecting.set(false)
             vncConnected = false
             firefoxButton.isEnabled = false
+            firefoxButton.visibility = View.GONE
+            controlPanel.visibility = View.GONE
             if (!controller.isRunning) {
+                placeholder.visibility = View.VISIBLE
                 windowsBootedFromDisk = false
                 status.text = "Windows desligado"
             }
