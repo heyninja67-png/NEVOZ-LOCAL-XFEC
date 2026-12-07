@@ -695,6 +695,201 @@ fn configure_pacman_parallel_downloads() {
     setup_path.write_text(setup, encoding="utf-8")
 
 
+
+def patch_multi_distro_support(engine: Path) -> None:
+    """Add separate Arch, Debian Trixie and Alpine ARM64 rootfs installations."""
+    config_path = engine / "src/core/config.rs"
+    config_text = config_path.read_text(encoding="utf-8")
+
+    archive_constants = r'''
+pub const DEBIAN_FS_ARCHIVE: &str = "https://github.com/termux/proot-distro/releases/download/v4.29.0/debian-trixie-aarch64-pd-v4.29.0.tar.xz";
+pub const ALPINE_FS_ARCHIVE: &str = "https://github.com/termux/proot-distro/releases/download/v4.29.0/alpine-aarch64-pd-v4.29.0.tar.xz";
+
+pub fn rootfs_archive_url(distro_id: &str) -> &'static str {
+    match distro_id {
+        "debian" => DEBIAN_FS_ARCHIVE,
+        "alpine" => ALPINE_FS_ARCHIVE,
+        _ => ARCH_FS_ARCHIVE,
+    }
+}
+
+pub fn rootfs_extracted_dir(distro_id: &str) -> &'static str {
+    match distro_id {
+        "debian" => "debian-trixie-aarch64",
+        "alpine" => "alpine-aarch64",
+        _ => "archlinux-aarch64",
+    }
+}
+
+pub fn default_distro_check(distro_id: &str) -> String {
+    match distro_id {
+        "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-terminal && command -v thunar && command -v labwc && command -v pipewire".to_string(),
+        "alpine" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-terminal && command -v thunar && command -v labwc && command -v pipewire".to_string(),
+        _ => "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard".to_string(),
+    }
+}
+
+pub fn default_distro_install(distro_id: &str) -> String {
+    match distro_id {
+        "debian" => "DEBIAN_FRONTEND=noninteractive apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4 xfce4-terminal thunar labwc xwayland dbus-x11 pipewire pipewire-pulse pipewire-alsa wl-clipboard fonts-dejavu-core".to_string(),
+        "alpine" => "apk update && apk add --no-cache xfce4 xfce4-terminal thunar labwc xwayland dbus pipewire pipewire-pulse pipewire-alsa wl-clipboard ttf-dejavu".to_string(),
+        _ => "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard".to_string(),
+    }
+}
+'''
+    archive_marker = 'pub const ARCH_FS_ARCHIVE: &str = "https://github.com/termux/proot-distro/releases/download/v4.29.0/archlinux-aarch64-pd-v4.29.0.tar.xz";'
+    if "pub fn rootfs_archive_url" not in config_text:
+        if config_text.count(archive_marker) != 1:
+            raise RuntimeError("Could not locate ARCH_FS_ARCHIVE constant")
+        config_text = config_text.replace(archive_marker, archive_marker + "\n" + archive_constants, 1)
+
+    old_init_start = "pub fn init_arch_fs_root(files_dir: &Path) {"
+    new_init_start = "pub fn init_arch_fs_root(files_dir: &Path, distro_id: &str) {"
+    if old_init_start in config_text:
+        config_text = config_text.replace(old_init_start, new_init_start, 1)
+        start = config_text.index(new_init_start)
+        end = config_text.index("\n}\n\n/// Absolute host path", start) + 2
+        new_init = r'''pub fn init_arch_fs_root(files_dir: &Path, distro_id: &str) {
+    let root = if distro_id == "arch" {
+        // Preserve the historical Arch location so existing installations remain usable.
+        files_dir
+            .parent()
+            .and_then(|app_dir| app_dir.file_name())
+            .map(|package| Path::new("/data/data").join(package).join("files"))
+            .filter(|legacy_files_dir| {
+                match (
+                    fs::canonicalize(legacy_files_dir),
+                    fs::canonicalize(files_dir),
+                ) {
+                    (Ok(legacy), Ok(current)) => legacy == current,
+                    _ => false,
+                }
+            })
+            .unwrap_or_else(|| files_dir.to_path_buf())
+            .join("arch")
+    } else {
+        // Keep each extra distro in its own directory; switching distros never overwrites Arch.
+        files_dir.join("linux").join(distro_id)
+    };
+    let _ = ARCH_FS_ROOT.set(root.to_string_lossy().into_owned());
+}'''
+        config_text = config_text[:start] + new_init + config_text[end:]
+
+    config_text = config_text.replace(
+        "pub struct LocalConfig {\n    pub user: UserConfig,",
+        "pub struct LocalConfig {\n    pub distro_id: String,\n    pub user: UserConfig,",
+        1,
+    )
+    config_text = config_text.replace(
+        "        Self {\n            user: UserConfig::default(),",
+        '        Self {\n            distro_id: "arch".to_string(),\n            user: UserConfig::default(),',
+        1,
+    )
+    config_path.write_text(config_text, encoding="utf-8")
+
+    context_path = engine / "src/android/utils/application_context.rs"
+    context = context_path.read_text(encoding="utf-8")
+    old_context = '''        init_arch_fs_root(&data_dir);
+        // libxkbcommon is built with the owner's (user 0) Arch FS paths, point it at this user's
+        std::env::set_var(
+            "XKB_CONFIG_ROOT",
+            format!("{}/usr/share/X11/xkb", arch_fs_root()),
+        );
+        std::env::set_var(
+            "XLOCALEDIR",
+            format!("{}/usr/share/X11/locale", arch_fs_root()),
+        );
+        let local_config = settings::load(&mut env, &activity);'''
+    new_context = '''        let local_config = settings::load(&mut env, &activity);
+        init_arch_fs_root(&data_dir, &local_config.distro_id);
+        // Point native libxkbcommon at the selected guest's keyboard data.
+        std::env::set_var(
+            "XKB_CONFIG_ROOT",
+            format!("{}/usr/share/X11/xkb", arch_fs_root()),
+        );
+        std::env::set_var(
+            "XLOCALEDIR",
+            format!("{}/usr/share/X11/locale", arch_fs_root()),
+        );'''
+    if old_context in context:
+        context = context.replace(old_context, new_context, 1)
+    elif "init_arch_fs_root(&data_dir, &local_config.distro_id)" not in context:
+        raise RuntimeError("Could not safely move distro settings before rootfs initialization")
+    context_path.write_text(context, encoding="utf-8")
+
+    settings_path = engine / "src/android/utils/settings.rs"
+    settings = settings_path.read_text(encoding="utf-8")
+    settings = settings.replace(
+        "use crate::core::config::LocalConfig;",
+        "use crate::core::config::{default_distro_check, default_distro_install, LocalConfig};",
+        1,
+    )
+    old_settings = '''        let settings = preferences(env, activity, PREFERENCES)?;
+        let mut config = defaults.clone();
+        if let Some(username) = get_string(env, &settings, "username")? {
+            config.user.username = username;
+        }
+        if let Some(check) = get_string(env, &settings, "check")? {
+            config.command.check = check;
+        }
+        if let Some(install) = get_string(env, &settings, "install")? {
+            config.command.install = install;
+        }
+        if let Some(launch) = get_string(env, &settings, "launch")? {
+            config.command.launch = launch;
+        }'''
+    new_settings = '''        let settings = preferences(env, activity, PREFERENCES)?;
+        let nevoz = preferences(env, activity, "nevoz.native")?;
+        let mut config = defaults.clone();
+        config.distro_id = match get_string(env, &nevoz, "linux_distro")?.as_deref() {
+            Some("debian") => "debian".to_string(),
+            Some("alpine") => "alpine".to_string(),
+            _ => "arch".to_string(),
+        };
+        if let Some(username) = get_string(env, &settings, "username")? {
+            config.user.username = username;
+        }
+        config.command.check = get_string(env, &settings, "check")?
+            .unwrap_or_else(|| default_distro_check(&config.distro_id));
+        config.command.install = get_string(env, &settings, "install")?
+            .unwrap_or_else(|| default_distro_install(&config.distro_id));
+        if let Some(launch) = get_string(env, &settings, "launch")? {
+            config.command.launch = launch;
+        }'''
+    if old_settings in settings:
+        settings = settings.replace(old_settings, new_settings, 1)
+    elif 'config.distro_id = match get_string(env, &nevoz, "linux_distro")?' not in settings:
+        raise RuntimeError("Could not update Android settings for Linux distro selection")
+    settings_path.write_text(settings, encoding="utf-8")
+
+    setup_path = engine / "src/android/proot/setup.rs"
+    setup = setup_path.read_text(encoding="utf-8")
+    old_temp = '''    let temp_file = context.data_dir.join("archlinux-fs.tar.xz");
+    let fs_root = Path::new(arch_fs_root());
+    let extracted_dir = context.data_dir.join("archlinux-aarch64");'''
+    new_temp = '''    let distro_id = context.local_config.distro_id.clone();
+    let archive_name = format!("{distro_id}-fs.tar.xz");
+    let temp_file = context.data_dir.join(&archive_name);
+    let fs_root = Path::new(arch_fs_root());
+    let extracted_dir = context.data_dir.join(config::rootfs_extracted_dir(&distro_id));'''
+    if old_temp in setup:
+        setup = setup.replace(old_temp, new_temp, 1)
+    elif "let distro_id = context.local_config.distro_id.clone();" not in setup:
+        raise RuntimeError("Could not make rootfs download path distro-specific")
+
+    setup = setup.replace(
+        "fn setup_pipewire_package_lock(_: &SetupOptions) -> StageOutput {\n    release_pipewire_package_lock();",
+        'fn setup_pipewire_package_lock(_: &SetupOptions) -> StageOutput {\n    if get_application_context().local_config.distro_id != "arch" { return None; }\n    release_pipewire_package_lock();',
+        1,
+    )
+    setup = setup.replace(
+        "fn setup_account_files(_: &SetupOptions) -> StageOutput {\n    let hooks_dir",
+        'fn setup_account_files(_: &SetupOptions) -> StageOutput {\n    if get_application_context().local_config.distro_id != "arch" { return None; }\n    let hooks_dir',
+        1,
+    )
+    setup_path.write_text(setup, encoding="utf-8")
+
+
 def disable_telemetry(engine: Path) -> None:
     config_path = engine / "src/core/config.rs"
     text = config_path.read_text(encoding="utf-8")
@@ -745,6 +940,7 @@ def main() -> int:
     configure_manifest(engine)
     patch_fast_arch_download(engine)
     patch_lean_install(engine)
+    patch_multi_distro_support(engine)
     disable_telemetry(engine)
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
