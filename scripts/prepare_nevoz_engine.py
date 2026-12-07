@@ -20,7 +20,7 @@ except ImportError as exc:  # pragma: no cover - CI installs PyYAML
     raise SystemExit("PyYAML is required. Install it with: python -m pip install pyyaml") from exc
 
 UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
-VECTOR_ASSETS = ("nevoz-hero.svg", "archlinux.svg", "debian.svg")
+VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg")
 
 PROGRESS_HTML = r'''<!doctype html>
 <html lang="pt-BR"><head>
@@ -55,9 +55,9 @@ h1{font-size:clamp(22px,3.3vw,38px);line-height:1.08;margin:24px 0 9px}
 <body><main class="screen">
 <section class="left">
 <div class="brand"><img class="logo" src="nevoz-icon.png" alt="NEVOZ"><div>NEVOZ<div class="kicker">LOCAL DESKTOP</div></div></div>
-<h1>Preparando seu<br>ambiente Linux.</h1>
-<p class="desc">O primeiro download prepara a distribuição Linux ARM64 selecionada e o desktop XFCE no armazenamento deste celular. Depois, o sistema fica salvo para as próximas aberturas.</p>
-<div class="visual"><span class="dot"></span><span>INSTALAÇÃO LOCAL · SEM SERVIDOR</span></div>
+<h1>Preparando seu<br>desktop.</h1>
+<p class="desc">Estamos instalando o sistema e preparando sua área de trabalho.</p>
+<div class="visual"><span class="dot"></span><span>NEVOZ SETUP</span></div>
 </section>
 <section class="right">
 <div class="top"><span class="tag">NEVOZ SETUP / ARM64</span><span id="percent" class="percent">0%</span></div>
@@ -65,7 +65,7 @@ h1{font-size:clamp(22px,3.3vw,38px);line-height:1.08;margin:24px 0 9px}
 <div class="phase" id="status">Conectando ao instalador…</div>
 <div class="message" id="message">Iniciando o ambiente local…</div>
 <div class="steps"><i class="step active"></i><i class="step"></i><i class="step"></i><i class="step"></i></div>
-<div class="foot">Não feche o NEVOZ enquanto o sistema estiver sendo preparado. A duração depende da conexão, do armazenamento e do processador do aparelho.</div>
+<div class="foot">Mantenha o aplicativo aberto até a instalação terminar.</div>
 </section></main>
 <script>
 (()=>{const q=new URLSearchParams(location.search),port=q.get('port'),fill=document.getElementById('fill'),percent=document.getElementById('percent'),status=document.getElementById('status'),message=document.getElementById('message'),steps=[...document.querySelectorAll('.step')];
@@ -115,7 +115,7 @@ UNSUPPORTED_HTML = r'''<!doctype html><html lang="pt-BR"><head><meta charset="ut
 
 
 def copy_ui(root: Path, engine: Path) -> None:
-    # The launcher is native Android; vector artwork is rasterized once at build time.
+    # Vector art is rasterized once during the Android build.
     assets = engine / "assets"
     assets.mkdir(parents=True, exist_ok=True)
     shutil.copy2(root / "assets/nevoz-icon.png", assets / "nevoz-icon.png")
@@ -125,9 +125,15 @@ def copy_ui(root: Path, engine: Path) -> None:
             raise FileNotFoundError(f"NEVOZ visual asset missing: {source}")
         shutil.copy2(source, assets / filename)
         output = assets / (source.stem + ".png")
-        width = "1200" if source.stem == "nevoz-hero" else "192"
+        widths = {
+            "nevoz-waterwall": "1800",
+            "nevoz-wordmark": "900",
+            "archlinux": "192",
+            "debian": "192",
+            "windows10": "192",
+        }
         subprocess.run(
-            ["rsvg-convert", "--width", width, "--output", str(output), str(source)],
+            ["rsvg-convert", "--width", widths[source.stem], "--output", str(output), str(source)],
             check=True,
         )
     (assets / "setup-progress.html").write_text(PROGRESS_HTML, encoding="utf-8")
@@ -144,14 +150,15 @@ def configure_manifest(engine: Path) -> None:
         item for item in android.get("assets", [])
         if Path(str(item)).name not in {
             "index.html", "styles.css", "app.js", "manifest.webmanifest",
-            "nevoz-cloud-server.png", "nevoz-hero.png", "archlinux.png",
+            "nevoz-cloud-server.png", "nevoz-hero.png", "nevoz-waterwall.png",
+            "nevoz-wordmark.png", "windows10.png", "archlinux.png",
             "debian.png", "setup-progress.html", "unsupported.html",
         }
     ]
     android["assets"] = list(dict.fromkeys(android["assets"] + [
-        "assets/nevoz-icon.png", "assets/nevoz-hero.png",
-        "assets/archlinux.png", "assets/debian.png",
-        "assets/setup-progress.html", "assets/unsupported.html",
+        "assets/nevoz-icon.png", "assets/nevoz-waterwall.png",
+        "assets/nevoz-wordmark.png", "assets/archlinux.png", "assets/debian.png",
+        "assets/windows10.png", "assets/setup-progress.html", "assets/unsupported.html",
     ]))
 
     manifest = android.setdefault("manifest", {})
@@ -762,15 +769,15 @@ pub fn rootfs_extracted_dir(distro_id: &str) -> &'static str {
 
 pub fn default_distro_check(distro_id: &str) -> String {
     match distro_id {
-        "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-settings-manager && command -v xfce4-terminal && command -v thunar && command -v xfdesktop && command -v labwc && command -v wlr-randr && command -v Xwayland && command -v pipewire && command -v wl-paste".to_string(),
-        _ => "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard".to_string(),
+        "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-settings-manager && command -v xfce4-terminal && command -v thunar && command -v xfdesktop && command -v labwc && command -v wlr-randr && command -v Xwayland && command -v pipewire && command -v wl-paste && command -v firefox-esr".to_string(),
+        _ => "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard && pacman -Q firefox".to_string(),
     }
 }
 
 pub fn default_distro_install(distro_id: &str) -> String {
     match distro_id {
-        "debian" => "set -e; mkdir -p /etc/apt/apt.conf.d; printf 'Acquire::Queue-Mode \"access\";\\nAcquire::Retries \"3\";\\nAcquire::Languages \"none\";\\n' > /etc/apt/apt.conf.d/99nevoz-download; printf '#!/bin/sh\\nexit 101\\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard fonts-dejavu-core; apt-get clean; rm -rf /var/lib/apt/lists/*".to_string(),
-        _ => "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard".to_string(),
+        "debian" => "set -e; mkdir -p /etc/apt/apt.conf.d; printf 'Acquire::Queue-Mode \"access\";\\nAcquire::Retries \"3\";\\nAcquire::Languages \"none\";\\n' > /etc/apt/apt.conf.d/99nevoz-download; printf '#!/bin/sh\\nexit 101\\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard fonts-dejavu-core firefox-esr; apt-get clean; rm -rf /var/lib/apt/lists/*".to_string(),
+        _ => "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard firefox".to_string(),
     }
 }
 '''
@@ -996,7 +1003,7 @@ def main() -> int:
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
     print("Launcher: com.nevoz.app.MainActivity | Linux desktop: android.app.NativeActivity")
-    print("Guests: Arch Linux ARM64 or Debian Trixie ARM64 + XFCE via PRoot; telemetry DSN disabled")
+    print("Guests: Arch Linux ARM64 or Debian Trixie ARM64 + XFCE + Firefox; NEVOZ visuals ready")
     return 0
 
 
