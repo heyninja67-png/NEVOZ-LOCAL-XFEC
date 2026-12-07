@@ -100,7 +100,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private fun buildScreen() {
         page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(7), dp(12), dp(7))
+            setPadding(dp(8), dp(5), dp(8), dp(5))
             setBackgroundColor(BG)
         }
 
@@ -108,19 +108,19 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(text("NEVOZ", 17f, CYAN, true), LinearLayout.LayoutParams(dp(90), dp(30)))
+        header.addView(text("NEVOZ", 17f, CYAN, true), LinearLayout.LayoutParams(dp(82), dp(26)))
         header.addView(text("WINDOWS 10  /  QEMU", 8f, MUTED, true),
-            LinearLayout.LayoutParams(0, dp(30), 1f))
+            LinearLayout.LayoutParams(0, dp(26), 1f))
         val back = button("VOLTAR")
         back.setOnClickListener { finish() }
-        header.addView(back, LinearLayout.LayoutParams(dp(76), dp(32)))
+        header.addView(back, LinearLayout.LayoutParams(dp(70), dp(28)))
         page.addView(header)
 
         val info = text(
             "Windows 10 x86_64 · emulação TCG · 2 GB RAM · disco virtual 40 GB",
             8.5f, WHITE, true
         )
-        val infoParams = LinearLayout.LayoutParams(-1, dp(24))
+        val infoParams = LinearLayout.LayoutParams(-1, dp(20))
         page.addView(info, infoParams)
 
         val workingArea = LinearLayout(this).apply {
@@ -128,25 +128,25 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         }
         val side = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(9), dp(10), dp(8))
+            setPadding(dp(7), dp(6), dp(7), dp(5))
             background = round(PANEL, 16, 0xff385a7b.toInt())
         }
-        workingArea.addView(side, LinearLayout.LayoutParams(dp(222), -1))
+        workingArea.addView(side, LinearLayout.LayoutParams(dp(210), -1))
 
         status = text("Preparando Windows…", 10f, CYAN, true)
-        side.addView(status, LinearLayout.LayoutParams(-1, dp(28)))
+        side.addView(status, LinearLayout.LayoutParams(-1, dp(21)))
         details = text(
             "Selecione sua ISO original do Windows 10. O NEVOZ não inclui a mídia nem a licença.",
             8f, MUTED, false
         )
         details.setLineSpacing(dp(2), 1f)
-        side.addView(details, LinearLayout.LayoutParams(-1, dp(63)))
+        side.addView(details, LinearLayout.LayoutParams(-1, dp(38)))
 
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
         progress.max = 100
         progress.progress = 0
         progress.visibility = View.GONE
-        side.addView(progress, LinearLayout.LayoutParams(-1, dp(5)))
+        side.addView(progress, LinearLayout.LayoutParams(-1, dp(4)))
 
         installQemu = button("1  BAIXAR QEMU")
         chooseIso = button("2  ESCOLHER ISO")
@@ -154,14 +154,14 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         installWindows = button("4  INSTALAR PELA ISO")
         openWindows = button("ABRIR PELO DISCO")
         listOf(installQemu, chooseIso, makeDisk, installWindows, openWindows).forEach { b ->
-            val p = LinearLayout.LayoutParams(-1, dp(36))
-            p.topMargin = dp(6)
+            val p = LinearLayout.LayoutParams(-1, dp(28))
+            p.topMargin = dp(3)
             side.addView(b, p)
         }
 
         stopWindows = button("PARAR WINDOWS")
-        val stopParams = LinearLayout.LayoutParams(-1, dp(32))
-        stopParams.topMargin = dp(8)
+        val stopParams = LinearLayout.LayoutParams(-1, dp(26))
+        stopParams.topMargin = dp(5)
         side.addView(stopWindows, stopParams)
 
         val vmNote = text(
@@ -169,8 +169,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             7.5f, 0xffffd69b.toInt(), false
         )
         vmNote.setLineSpacing(dp(2), 1f)
-        val noteParams = LinearLayout.LayoutParams(-1, dp(44))
-        noteParams.topMargin = dp(5)
+        val noteParams = LinearLayout.LayoutParams(-1, dp(30))
+        noteParams.topMargin = dp(3)
         side.addView(vmNote, noteParams)
 
         displayPanel = FrameLayout(this).apply {
@@ -487,6 +487,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     override fun onConnected(width: Int, height: Int) {
         main.post {
             isConnecting.set(false)
+            retryCount = 0
             status.text = "Windows conectado"
             details.text = "Toque na tela para controlar. Use o teclado quando precisar digitar."
             progress.visibility = View.GONE
