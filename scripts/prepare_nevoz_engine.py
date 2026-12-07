@@ -220,7 +220,7 @@ def patch_fast_arch_download(engine: Path) -> None:
     )
     if "fn download_arch_fs(" not in source:
         insertion = r'''
-/// Download the root filesystem as four independent resumable HTTP ranges.
+/// Download the root filesystem as six independent resumable HTTP ranges.
 fn download_arch_fs_parallel(
     url: &str,
     destination: &Path,
@@ -276,7 +276,7 @@ fn download_arch_fs_parallel(
     let progress = Arc::new(Mutex::new(already_downloaded));
     let last_report = Arc::new(Mutex::new(already_downloaded / (8 * 1024 * 1024)));
     let _ = sender.send(SetupMessage::Progress(format!(
-        "Downloading Arch Linux ARM64 using 6 parallel connections ({:.0} MB)...",
+        "Downloading Linux ARM64 using 6 parallel connections ({:.0} MB)...",
         total as f64 / 1024.0 / 1024.0
     )));
 
@@ -739,7 +739,7 @@ fn configure_pacman_parallel_downloads() {
 
 
 def patch_multi_distro_support(engine: Path) -> None:
-    """Add separate Arch, Debian Trixie and Alpine ARM64 rootfs installations."""
+    """Add separate Arch and Debian Trixie ARM64 rootfs installations."""
     config_path = engine / "src/core/config.rs"
     config_text = config_path.read_text(encoding="utf-8")
 
@@ -989,7 +989,7 @@ def main() -> int:
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
     print("Launcher: com.nevoz.app.MainActivity | Linux desktop: android.app.NativeActivity")
-    print("Guest: Arch Linux ARM64 + XFCE via PRoot; telemetry DSN disabled")
+    print("Guests: Arch Linux ARM64 or Debian Trixie ARM64 + XFCE via PRoot; telemetry DSN disabled")
     return 0
 
 
