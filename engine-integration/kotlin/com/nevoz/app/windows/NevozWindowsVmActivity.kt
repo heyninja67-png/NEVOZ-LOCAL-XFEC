@@ -1118,7 +1118,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         editor.apply()
         writeIsoState("ready", controller.isoFile.length(), controller.isoFile.length(), hash)
         setBusy(false, "ISO oficial pronta")
-        details.text = "ISO oficial verificada e salva no NEVOZ. Ela permanece disponível offline e não é apagada ao desligar o aparelho."
+        details.text = "ISO oficial verificada e salva no NEVOZ. Se o instalador pedir chave, escolha “Não tenho uma chave do produto” e ative depois. A ISO permanece disponível offline."
         setupActionCallback = { hideSetupOverlay(); createDisk() }
         showSetupOverlay(2, "ISO oficial pronta",
             "Arquivo verificado e salvo sem cópia duplicada. Crie o disco C: expansível de até 40 GB.", 100)
