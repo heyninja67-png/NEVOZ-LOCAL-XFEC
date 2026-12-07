@@ -443,7 +443,7 @@ fn download_arch_fs_parallel(
         let _ = fs::remove_file(path);
     }
     let _ = sender.send(SetupMessage::Progress(
-        "Arch Linux ARM64 downloaded. Preparing extraction...".to_string()
+        "Linux ARM64 downloaded. Preparing extraction...".to_string()
     ));
     Ok(())
 }
@@ -900,6 +900,7 @@ pub fn default_distro_install(distro_id: &str) -> String {
 
     setup_path = engine / "src/android/proot/setup.rs"
     setup = setup_path.read_text(encoding="utf-8")
+    setup = setup.replace("CommandConfig, ARCH_FS_ARCHIVE, DOCS_HOME_URL,", "CommandConfig, DOCS_HOME_URL,")
     old_temp = '''    let temp_file = context.data_dir.join("archlinux-fs.tar.xz");
     let fs_root = Path::new(arch_fs_root());
     let extracted_dir = context.data_dir.join("archlinux-aarch64");'''
