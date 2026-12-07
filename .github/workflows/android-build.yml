@@ -160,6 +160,10 @@ jobs:
           grep -q 'Firefox 64-bit' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'PC VIRTUAL  ·  QEMU' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'SEUS AMBIENTES' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'APPS WINDOWS' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'showCompatibilityInfo' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'showMicrosoftIsoPortal' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'copyWindowsIso(uri)' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'windows-ambient.png' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'software-download/windows10' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'DownloadManager' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
