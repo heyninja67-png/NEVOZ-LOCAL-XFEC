@@ -7,9 +7,12 @@ import android.app.NativeActivity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
@@ -20,44 +23,43 @@ import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Locale;
 
 public final class MainActivity extends Activity {
-    private static final int BG = Color.rgb(7, 12, 24);
-    private static final int PANEL = Color.rgb(15, 25, 43);
-    private static final int PANEL_LIGHT = Color.rgb(21, 37, 60);
-    private static final int BORDER = Color.rgb(37, 57, 83);
-    private static final int TEXT = Color.rgb(239, 246, 255);
-    private static final int MUTED = Color.rgb(151, 171, 198);
-    private static final int ACCENT = Color.rgb(83, 207, 235);
-    private static final int GREEN = Color.rgb(102, 218, 171);
+    private static final int BG = Color.rgb(5, 10, 22);
+    private static final int CARD = Color.rgb(13, 24, 43);
+    private static final int TEXT = Color.rgb(241, 247, 255);
+    private static final int MUTED = Color.rgb(143, 163, 190);
+    private static final int CYAN = Color.rgb(78, 216, 239);
+    private static final int GREEN = Color.rgb(92, 224, 174);
+    private static final int BORDER = Color.rgb(35, 62, 91);
 
     private SharedPreferences preferences;
-    private LinearLayout pageContent;
-    private TextView pageTitle;
-    private String currentPage = "home";
+    private TextView installState;
+    private TextView storageValue;
+    private TextView ramValue;
+    private Button linuxButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
         preferences = getSharedPreferences("nevoz.native", MODE_PRIVATE);
-        applyFullscreen();
-        buildShell();
-        renderPage();
+        enableImmersiveMode();
+        buildDashboard();
+        refreshDashboard();
     }
 
-    private void applyFullscreen() {
+    private void enableImmersiveMode() {
         Window window = getWindow();
         window.setStatusBarColor(BG);
         window.setNavigationBarColor(BG);
@@ -74,491 +76,291 @@ public final class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) applyFullscreen();
+        if (hasFocus) enableImmersiveMode();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        renderPage();
+        refreshDashboard();
     }
 
-    private void buildShell() {
+    private void buildDashboard() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(BG);
+        root.addView(new AmbientBackground(this),
+                new FrameLayout.LayoutParams(-1, -1));
 
-        LinearLayout shell = new LinearLayout(this);
-        shell.setOrientation(LinearLayout.HORIZONTAL);
-        shell.setPadding(dp(12), dp(10), dp(12), dp(10));
-        root.addView(shell, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT));
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(13), dp(8), dp(13), dp(8));
+        root.addView(page, new FrameLayout.LayoutParams(-1, -1));
 
-        LinearLayout sidebar = new LinearLayout(this);
-        sidebar.setOrientation(LinearLayout.VERTICAL);
-        sidebar.setPadding(dp(12), dp(14), dp(12), dp(12));
-        sidebar.setBackground(roundRect(PANEL, 22, BORDER));
-        shell.addView(sidebar, new LinearLayout.LayoutParams(dp(174),
-                LinearLayout.LayoutParams.MATCH_PARENT));
+        // Compact header: brand, system badge and a single settings shortcut.
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        page.addView(header, new LinearLayout.LayoutParams(-1, dp(38)));
+
+        ImageView logo = assetImage("nevoz-icon.png");
+        header.addView(logo, new LinearLayout.LayoutParams(dp(32), dp(32)));
 
         LinearLayout brand = new LinearLayout(this);
-        brand.setGravity(Gravity.CENTER_VERTICAL);
-        brand.setOrientation(LinearLayout.HORIZONTAL);
-        ImageView logo = assetImage("nevoz-icon.png");
-        brand.addView(logo, new LinearLayout.LayoutParams(dp(44), dp(44)));
-        LinearLayout brandWords = new LinearLayout(this);
-        brandWords.setOrientation(LinearLayout.VERTICAL);
-        brandWords.setPadding(dp(8), 0, 0, 0);
-        brandWords.addView(label("NEVOZ", 17, TEXT, true));
-        brandWords.addView(label("LOCAL DESKTOP", 8, ACCENT, true));
-        brand.addView(brandWords, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        sidebar.addView(brand);
+        brand.setOrientation(LinearLayout.VERTICAL);
+        brand.setPadding(dp(8), 0, 0, 0);
+        brand.addView(text("NEVOZ", 15, TEXT, true));
+        brand.addView(text("LOCAL DESKTOP", 7.5f, CYAN, true));
+        header.addView(brand);
 
-        addGap(sidebar, 28);
-        sidebar.addView(label("MENU PRINCIPAL", 9, MUTED, true));
-        addGap(sidebar, 8);
-        addNavItem(sidebar, "⌂", "Visão geral", "home");
-        addNavItem(sidebar, "▣", "Meu Linux", "linux");
-        addNavItem(sidebar, "ⓘ", "Sobre o NEVOZ", "about");
+        View headerSpacer = new View(this);
+        header.addView(headerSpacer, new LinearLayout.LayoutParams(0, 1, 1));
 
-        View spacer = new View(this);
-        sidebar.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1));
-        View divider = new View(this);
-        divider.setBackgroundColor(BORDER);
-        sidebar.addView(divider, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
-        addGap(sidebar, 12);
-        LinearLayout localBadge = new LinearLayout(this);
-        localBadge.setOrientation(LinearLayout.VERTICAL);
-        localBadge.setPadding(dp(10), dp(9), dp(10), dp(9));
-        localBadge.setBackground(roundRect(Color.rgb(12, 39, 49), 13,
-                Color.rgb(25, 82, 91)));
-        localBadge.addView(label("●  EXECUÇÃO LOCAL", 9, GREEN, true));
-        addGap(localBadge, 3);
-        localBadge.addView(label("Seu celular é o computador.", 9, MUTED, false));
-        sidebar.addView(localBadge);
+        TextView local = chip("●  EXECUÇÃO LOCAL", GREEN,
+                Color.rgb(10, 45, 43), Color.rgb(30, 104, 89));
+        header.addView(local);
+        TextView info = text("  ⓘ  ", 18, MUTED, true);
+        info.setGravity(Gravity.CENTER);
+        header.addView(info, new LinearLayout.LayoutParams(dp(42), dp(36)));
+        info.setOnClickListener(v -> showInfo());
 
-        LinearLayout main = new LinearLayout(this);
-        main.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams mainParams = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.MATCH_PARENT, 1);
-        mainParams.leftMargin = dp(12);
-        shell.addView(main, mainParams);
+        // Hero heading uses one line on phones in landscape.
+        LinearLayout intro = new LinearLayout(this);
+        intro.setGravity(Gravity.CENTER_VERTICAL);
+        intro.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams introParams = new LinearLayout.LayoutParams(-1, dp(51));
+        introParams.topMargin = dp(2);
+        page.addView(intro, introParams);
 
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(4), 0, dp(4), dp(9));
-        main.addView(top, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(42)));
-        pageTitle = label("Visão geral", 17, TEXT, true);
-        top.addView(pageTitle, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        TextView privacy = label("●  PRIVADO  ·  SEM SERVIDOR", 9, GREEN, true);
-        privacy.setPadding(dp(10), dp(7), dp(10), dp(7));
-        privacy.setBackground(roundRect(Color.rgb(12, 39, 49), 30,
-                Color.rgb(25, 82, 91)));
-        top.addView(privacy);
+        LinearLayout introCopy = new LinearLayout(this);
+        introCopy.setOrientation(LinearLayout.VERTICAL);
+        intro.addView(introCopy, new LinearLayout.LayoutParams(0, -2, 1));
+        introCopy.addView(text("Seu PC. Seu jeito.", 21, TEXT, true));
+        introCopy.addView(text("Escolha o ambiente local para abrir no seu Android.",
+                9.5f, MUTED, false));
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.setClipToPadding(false);
-        scroll.setVerticalScrollBarEnabled(false);
-        main.addView(scroll, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-        pageContent = new LinearLayout(this);
-        pageContent.setOrientation(LinearLayout.VERTICAL);
-        pageContent.setPadding(dp(2), dp(3), dp(3), dp(16));
-        scroll.addView(pageContent, new ScrollView.LayoutParams(
-                ScrollView.LayoutParams.MATCH_PARENT,
-                ScrollView.LayoutParams.WRAP_CONTENT));
+        TextView deviceBadge = chip("ANDROID  ·  ARM64", CYAN,
+                Color.rgb(10, 34, 52), Color.rgb(26, 83, 112));
+        intro.addView(deviceBadge);
 
-        TextView footer = label("NEVOZ  •  ARCH LINUX ARM64 + XFCE  •  FEITO PARA ANDROID",
-                8, Color.rgb(91, 112, 140), true);
-        footer.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
-        footer.setPadding(0, dp(6), dp(3), 0);
-        main.addView(footer, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(22)));
+        // Two compact OS cards share the available height; no ScrollView is used.
+        LinearLayout cards = new LinearLayout(this);
+        cards.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams cardsParams = new LinearLayout.LayoutParams(-1, 0, 1);
+        cardsParams.topMargin = dp(5);
+        cardsParams.bottomMargin = dp(7);
+        page.addView(cards, cardsParams);
+
+        cards.addView(buildLinuxCard(), new LinearLayout.LayoutParams(0, -1, 1.22f));
+        View gap = new View(this);
+        cards.addView(gap, new LinearLayout.LayoutParams(dp(8), 1));
+        cards.addView(buildWindowsCard(), new LinearLayout.LayoutParams(0, -1, 0.88f));
+
+        // Bottom status strip has three compact facts and never expands the page.
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setPadding(dp(12), dp(4), dp(12), dp(4));
+        bottom.setBackground(roundRect(Color.rgb(10, 19, 35), 13, BORDER));
+        page.addView(bottom, new LinearLayout.LayoutParams(-1, dp(40)));
+
+        LinearLayout status = miniStatus("LINUX", "Arch + XFCE", CYAN);
+        bottom.addView(status, new LinearLayout.LayoutParams(0, -1, 1));
+        ramValue = text("-- GB RAM", 9, TEXT, true);
+        bottom.addView(ramValue, new LinearLayout.LayoutParams(0, -1, 0.8f));
+        storageValue = text("-- GB LIVRES", 9, TEXT, true);
+        bottom.addView(storageValue, new LinearLayout.LayoutParams(0, -1, 0.9f));
+        installState = text("●  VERIFICANDO", 8.5f, MUTED, true);
+        installState.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+        bottom.addView(installState, new LinearLayout.LayoutParams(0, -1, 1.1f));
 
         setContentView(root);
     }
 
-    private void addNavItem(LinearLayout parent, String symbol, String title, String page) {
-        LinearLayout item = new LinearLayout(this);
-        item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setOrientation(LinearLayout.HORIZONTAL);
-        item.setPadding(dp(11), dp(10), dp(8), dp(10));
-        item.setBackground(roundRect(page.equals(currentPage)
-                ? Color.rgb(24, 53, 77) : PANEL, 12,
-                page.equals(currentPage) ? Color.rgb(40, 102, 132) : PANEL));
-        TextView icon = label(symbol, 18, page.equals(currentPage) ? ACCENT : MUTED, true);
-        item.addView(icon, new LinearLayout.LayoutParams(dp(25),
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView name = label(title, 11, page.equals(currentPage) ? TEXT : MUTED, true);
-        item.addView(name, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(43));
-        params.bottomMargin = dp(5);
-        parent.addView(item, params);
-        item.setOnClickListener(v -> showPage(page));
-    }
-
-    private void showPage(String page) {
-        currentPage = page;
-        renderPage();
-        buildShellNavigationState();
-    }
-
-    private void buildShellNavigationState() {
-        // Rebuild the compact shell so the selected native navigation item stays highlighted.
-        buildShell();
-        renderPage();
-    }
-
-    private void renderPage() {
-        if (pageContent == null) return;
-        pageContent.removeAllViews();
-        if ("linux".equals(currentPage)) {
-            pageTitle.setText("Meu Linux");
-            showLinuxPage();
-        } else if ("about".equals(currentPage)) {
-            pageTitle.setText("Sobre o NEVOZ");
-            showAboutPage();
-        } else {
-            currentPage = "home";
-            pageTitle.setText("Visão geral");
-            showHomePage();
-        }
-    }
-
-    private void showHomePage() {
-        DeviceSnapshot device = readDeviceSnapshot();
-        String name = preferences.getString("pc_name", "Meu NEVOZ Linux");
-
-        TextView headline = label("Seu desktop Linux. No seu celular.", 22, TEXT, true);
-        pageContent.addView(headline);
-        TextView subhead = label("Um ambiente local com interface nativa e controle simples.", 11, MUTED, false);
-        addGap(pageContent, 4);
-        pageContent.addView(subhead);
-        addGap(pageContent, 12);
-
-        LinearLayout hero = new LinearLayout(this);
-        hero.setGravity(Gravity.CENTER_VERTICAL);
-        hero.setOrientation(LinearLayout.HORIZONTAL);
-        hero.setPadding(dp(18), dp(14), dp(16), dp(14));
-        hero.setBackground(gradient(
-                new int[]{Color.rgb(19, 57, 83), Color.rgb(14, 31, 56), Color.rgb(13, 25, 45)},
-                20, Color.rgb(40, 100, 132)));
-        pageContent.addView(hero, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(158)));
+    private View buildLinuxCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(14), dp(11), dp(9), dp(10));
+        card.setBackground(gradient(
+                new int[]{Color.rgb(17, 65, 91), Color.rgb(13, 39, 65), Color.rgb(11, 24, 45)},
+                19, Color.rgb(53, 137, 164)));
 
         LinearLayout copy = new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
-        hero.addView(copy, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.MATCH_PARENT, 1));
-        TextView eyebrow = label("NEVOZ LOCAL DESKTOP", 9, ACCENT, true);
-        copy.addView(eyebrow);
-        addGap(copy, 7);
-        copy.addView(label("Seu espaço Linux,\npronto para usar.", 20, TEXT, true));
-        addGap(copy, 5);
-        copy.addView(label(device.installed
-                ? "Seu ambiente está instalado neste aparelho."
-                : "Configure o Arch Linux ARM64 com XFCE neste aparelho.",
-                10, MUTED, false));
-        addGap(copy, 10);
-        Button launch = actionButton(device.installed ? "ABRIR MEU LINUX" : "INSTALAR E ABRIR",
-                true, this::launchDesktop);
-        copy.addView(launch, new LinearLayout.LayoutParams(dp(174), dp(39)));
+        card.addView(copy, new LinearLayout.LayoutParams(0, -1, 1));
 
+        copy.addView(chip("●  DISPONÍVEL", GREEN,
+                Color.rgb(10, 45, 43), Color.rgb(30, 104, 89)));
+        addGap(copy, 7);
+        copy.addView(text("LINUX XFCE", 18, TEXT, true));
+        addGap(copy, 2);
+        copy.addView(text("Arch Linux ARM64", 9, CYAN, true));
+        copy.addView(text("Leve, local e sem root.\nSeus arquivos ficam no celular.",
+                9, MUTED, false));
+
+        View spacer = new View(this);
+        copy.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1));
+
+        linuxButton = actionButton("INSTALAR E ABRIR", true, this::launchDesktop);
+        copy.addView(linuxButton, new LinearLayout.LayoutParams(-1, dp(37)));
+        addGap(copy, 3);
+        copy.addView(text("XFCE  ·  WAYLAND  ·  PRoot", 7.5f, MUTED, true));
+
+        FrameLayout artFrame = new FrameLayout(this);
+        LinearLayout.LayoutParams artParams = new LinearLayout.LayoutParams(dp(145), -1);
+        artParams.leftMargin = dp(7);
+        card.addView(artFrame, artParams);
         ImageView art = assetImage("nevoz-hero.png");
         art.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        LinearLayout.LayoutParams artParams = new LinearLayout.LayoutParams(dp(154),
-                LinearLayout.LayoutParams.MATCH_PARENT);
-        artParams.leftMargin = dp(8);
-        hero.addView(art, artParams);
+        art.setAdjustViewBounds(true);
+        artFrame.addView(art, new FrameLayout.LayoutParams(-1, -1));
+        TextView badge = chip("ARM64", CYAN,
+                Color.rgb(8, 30, 49), Color.rgb(28, 91, 125));
+        FrameLayout.LayoutParams badgeParams = new FrameLayout.LayoutParams(-2, dp(22),
+                Gravity.BOTTOM | Gravity.RIGHT);
+        artFrame.addView(badge, badgeParams);
 
-        addGap(pageContent, 12);
-        LinearLayout metrics = new LinearLayout(this);
-        metrics.setOrientation(LinearLayout.HORIZONTAL);
-        pageContent.addView(metrics, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(75)));
-        addMetric(metrics, "SISTEMA", "Arch Linux ARM64");
-        addMetric(metrics, "DESKTOP", "XFCE");
-        addMetric(metrics, "EXECUÇÃO", "No próprio celular");
-
-        addGap(pageContent, 11);
-        LinearLayout status = panel();
-        status.setOrientation(LinearLayout.VERTICAL);
-        status.setPadding(dp(13), dp(10), dp(13), dp(10));
-        pageContent.addView(status);
-        LinearLayout statusRow = new LinearLayout(this);
-        statusRow.setGravity(Gravity.CENTER_VERTICAL);
-        status.addView(statusRow);
-        statusRow.addView(label("STATUS DO AMBIENTE", 9, MUTED, true),
-                new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        TextView state = label(device.installed ? "● INSTALADO" : "● AINDA NÃO INSTALADO",
-                9, device.installed ? GREEN : ACCENT, true);
-        statusRow.addView(state);
-        addGap(status, 5);
-        status.addView(label(name + "  ·  " + device.summary(), 10, TEXT, false));
-        if (!device.installed) {
-            addGap(status, 3);
-            status.addView(label("A primeira instalação precisa de internet e pelo menos 4 GB livres. "
-                    + "O download é feito uma vez e o sistema fica salvo no armazenamento do app.",
-                    9, MUTED, false));
-        }
-
-        if (!device.supported) {
-            addGap(pageContent, 9);
-            pageContent.addView(warningCard(
-                    "Este aparelho pode não ser compatível. O NEVOZ requer Android 7 ou superior e processador ARM64."));
-        }
+        card.setOnClickListener(v -> launchDesktop());
+        return card;
     }
 
-    private void showLinuxPage() {
-        DeviceSnapshot device = readDeviceSnapshot();
-        String name = preferences.getString("pc_name", "Meu NEVOZ Linux");
-        pageContent.addView(label("Seu ambiente", 22, TEXT, true));
-        addGap(pageContent, 5);
-        pageContent.addView(label("Gerencie e abra a instalação Linux armazenada neste aparelho.", 11, MUTED, false));
-        addGap(pageContent, 14);
-
-        LinearLayout card = panel();
+    private View buildWindowsCard() {
+        LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(18), dp(16), dp(18), dp(16));
-        pageContent.addView(card);
-        LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(row);
-        ImageView logo = assetImage("nevoz-icon.png");
-        row.addView(logo, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        LinearLayout details = new LinearLayout(this);
-        details.setOrientation(LinearLayout.VERTICAL);
-        details.setPadding(dp(10), 0, 0, 0);
-        row.addView(details, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        details.addView(label(name, 17, TEXT, true));
-        details.addView(label("Arch Linux ARM64  ·  XFCE  ·  Execução local", 10, MUTED, false));
-        row.addView(label(device.installed ? "INSTALADO" : "NOVO",
-                9, device.installed ? GREEN : ACCENT, true));
-        addGap(card, 13);
-        View divider = new View(this);
-        divider.setBackgroundColor(BORDER);
-        card.addView(divider, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(1)));
-        addGap(card, 12);
-        card.addView(label(device.installed
-                ? "O ambiente já está no armazenamento privado do NEVOZ. Ele não precisa ser baixado novamente."
-                : "Na primeira abertura, o NEVOZ baixa o sistema base e instala os componentes do desktop. "
-                  + "Depois disso, as próximas aberturas usam os arquivos locais.",
-                11, MUTED, false));
-        addGap(card, 13);
-        LinearLayout actions = new LinearLayout(this);
-        actions.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(actions);
-        Button open = actionButton(device.installed ? "ABRIR DESKTOP" : "INSTALAR LINUX",
-                true, this::launchDesktop);
-        actions.addView(open, new LinearLayout.LayoutParams(dp(170), dp(42)));
-        Button rename = actionButton("RENOMEAR", false, this::renameEnvironment);
-        LinearLayout.LayoutParams renameParams = new LinearLayout.LayoutParams(dp(125), dp(42));
-        renameParams.leftMargin = dp(8);
-        actions.addView(rename, renameParams);
+        card.setPadding(dp(13), dp(11), dp(13), dp(10));
+        card.setBackground(gradient(
+                new int[]{Color.rgb(26, 35, 59), Color.rgb(18, 25, 44), Color.rgb(12, 18, 34)},
+                19, Color.rgb(58, 73, 104)));
 
-        addGap(pageContent, 12);
-        LinearLayout facts = panel();
-        facts.setOrientation(LinearLayout.VERTICAL);
-        facts.setPadding(dp(15), dp(12), dp(15), dp(12));
-        pageContent.addView(facts);
-        facts.addView(label("RECURSOS DESTE APARELHO", 9, ACCENT, true));
-        addGap(facts, 7);
-        facts.addView(label(device.summary(), 11, TEXT, false));
-        addGap(facts, 4);
-        facts.addView(label("O Android e o desktop compartilham CPU, RAM, bateria e armazenamento.",
-                10, MUTED, false));
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(text("SISTEMA ALTERNATIVO", 7.5f, MUTED, true),
+                new LinearLayout.LayoutParams(0, -2, 1));
+        top.addView(chip("EXPERIMENTAL", Color.rgb(255, 203, 129),
+                Color.rgb(54, 41, 27), Color.rgb(112, 82, 47)));
+        card.addView(top);
+
+        LinearLayout center = new LinearLayout(this);
+        center.setGravity(Gravity.CENTER_VERTICAL);
+        center.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams centerParams = new LinearLayout.LayoutParams(-1, 0, 1);
+        centerParams.topMargin = dp(4);
+        card.addView(center, centerParams);
+
+        WindowsMark mark = new WindowsMark(this);
+        center.addView(mark, new LinearLayout.LayoutParams(dp(53), dp(53)));
+        LinearLayout description = new LinearLayout(this);
+        description.setOrientation(LinearLayout.VERTICAL);
+        description.setPadding(dp(9), 0, 0, 0);
+        center.addView(description, new LinearLayout.LayoutParams(0, -2, 1));
+        description.addView(text("WINDOWS 10", 15, TEXT, true));
+        description.addView(text("ARM64 / QEMU", 8, MUTED, true));
+        description.addView(text("Ainda não disponível\nnesta versão do NEVOZ.",
+                8.5f, MUTED, false));
+
+        TextView unavailable = actionButton("NÃO DISPONÍVEL", false, this::showWindowsNotice);
+        unavailable.setTextColor(Color.rgb(183, 194, 211));
+        unavailable.setBackground(roundRect(Color.rgb(34, 43, 63), 11,
+                Color.rgb(69, 83, 111)));
+        card.addView(unavailable, new LinearLayout.LayoutParams(-1, dp(36)));
+        card.setOnClickListener(v -> showWindowsNotice());
+        return card;
     }
 
-    private void showAboutPage() {
-        pageContent.addView(label("O que é o NEVOZ Local?", 22, TEXT, true));
-        addGap(pageContent, 5);
-        pageContent.addView(label("Uma forma de abrir um ambiente Linux ARM64 diretamente no Android.",
-                11, MUTED, false));
-        addGap(pageContent, 14);
-
-        addInfoCard("01", "Tudo acontece no aparelho",
-                "O celular executa o ambiente Linux. Não há servidor remoto, conta de nuvem ou VPN.");
-        addInfoCard("02", "Sistema disponível",
-                "Arch Linux ARM64 com desktop XFCE, executado sem root por meio do PRoot.");
-        addInfoCard("03", "Windows",
-                "Nenhuma versão do Windows está incluída nesta edição. O sistema disponível agora é Linux.");
-        addInfoCard("04", "Requisitos",
-                "Android 7+, processador ARM64 e pelo menos 4 GB livres para a primeira instalação. "
-                        + "O desempenho depende do hardware do aparelho.");
+    private LinearLayout miniStatus(String heading, String value, int accent) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(text(heading, 7, accent, true));
+        box.addView(text(value, 9, TEXT, true));
+        return box;
     }
 
-    private void addInfoCard(String number, String title, String description) {
-        LinearLayout card = panel();
-        card.setOrientation(LinearLayout.HORIZONTAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(14), dp(11), dp(14), dp(11));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.bottomMargin = dp(8);
-        pageContent.addView(card, params);
-        TextView badge = label(number, 13, ACCENT, true);
-        badge.setGravity(Gravity.CENTER);
-        badge.setBackground(roundRect(Color.rgb(17, 52, 72), 11, BORDER));
-        card.addView(badge, new LinearLayout.LayoutParams(dp(38), dp(38)));
-        LinearLayout words = new LinearLayout(this);
-        words.setOrientation(LinearLayout.VERTICAL);
-        words.setPadding(dp(12), 0, 0, 0);
-        words.addView(label(title, 12, TEXT, true));
-        addGap(words, 3);
-        words.addView(label(description, 10, MUTED, false));
-        card.addView(words, new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-    }
-
-    private void addMetric(LinearLayout parent, String title, String value) {
-        LinearLayout card = panel();
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPadding(dp(11), dp(8), dp(8), dp(8));
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0,
-                LinearLayout.LayoutParams.MATCH_PARENT, 1);
-        params.rightMargin = dp(7);
-        parent.addView(card, params);
-        card.addView(label(title, 8, MUTED, true));
-        addGap(card, 4);
-        card.addView(label(value, 11, TEXT, true));
-    }
-
-    private View warningCard(String message) {
-        TextView warning = label("!  " + message, 10, Color.rgb(255, 211, 145), false);
-        warning.setPadding(dp(12), dp(10), dp(12), dp(10));
-        warning.setBackground(roundRect(Color.rgb(54, 40, 23), 12,
-                Color.rgb(116, 84, 42)));
-        return warning;
-    }
-
-    private void renameEnvironment() {
-        EditText input = new EditText(this);
-        input.setSingleLine(true);
-        input.setTextColor(TEXT);
-        input.setHintTextColor(MUTED);
-        input.setHint("Nome do ambiente");
-        input.setText(preferences.getString("pc_name", "Meu NEVOZ Linux"));
-        input.setPadding(dp(12), dp(9), dp(12), dp(9));
-        input.setBackground(roundRect(PANEL_LIGHT, 12, BORDER));
-        LinearLayout holder = new LinearLayout(this);
-        holder.setPadding(dp(22), dp(8), dp(22), 0);
-        holder.addView(input, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(48)));
-        new AlertDialog.Builder(this)
-                .setTitle("Renomear ambiente")
-                .setView(holder)
-                .setNegativeButton("Cancelar", null)
-                .setPositiveButton("Salvar", (dialog, which) -> {
-                    String name = input.getText().toString().trim();
-                    if (name.isEmpty()) {
-                        Toast.makeText(this, "Digite um nome válido.", Toast.LENGTH_SHORT).show();
-                    } else {
-                        preferences.edit().putString("pc_name", name.substring(0, Math.min(32, name.length()))).apply();
-                        renderPage();
-                    }
-                })
-                .show();
-    }
-
-    private void launchDesktop() {
-        DeviceSnapshot device = readDeviceSnapshot();
-        if (!device.supported) {
-            new AlertDialog.Builder(this)
-                    .setTitle("Aparelho incompatível")
-                    .setMessage("O NEVOZ precisa de Android 7 ou superior e processador ARM64 (arm64-v8a).")
-                    .setPositiveButton("Entendi", null)
-                    .show();
-            return;
-        }
-        if (!device.installed && device.freeBytes < 4L * 1024L * 1024L * 1024L) {
-            String free = String.format(Locale.US, "%.1f GB", device.freeBytes / 1073741824.0);
-            new AlertDialog.Builder(this)
-                    .setTitle("Pouco espaço disponível")
-                    .setMessage("A primeira instalação precisa de pelo menos 4 GB livres. "
-                            + "Este aparelho tem aproximadamente " + free + " disponíveis.")
-                    .setPositiveButton("OK", null)
-                    .show();
-            return;
-        }
-        try {
-            startActivity(new Intent(this, NativeActivity.class));
-        } catch (Exception error) {
-            Toast.makeText(this, "Não foi possível abrir o ambiente Linux: "
-                    + error.getMessage(), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private DeviceSnapshot readDeviceSnapshot() {
+    private void refreshDashboard() {
+        if (installState == null) return;
         boolean arm64 = Arrays.asList(Build.SUPPORTED_ABIS).contains("arm64-v8a");
         ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
         if (manager != null) manager.getMemoryInfo(memory);
         StatFs storage = new StatFs(getFilesDir().getAbsolutePath());
-        long freeBytes = storage.getAvailableBytes();
-        FileCheck runtime = runtimeFiles();
-        return new DeviceSnapshot(
-                arm64 && Build.VERSION.SDK_INT >= 24,
-                runtime.installed,
-                freeBytes,
-                memory.totalMem / (1024L * 1024L),
-                memory.availMem / (1024L * 1024L),
-                Build.VERSION.SDK_INT,
-                Build.SUPPORTED_ABIS.length > 0 ? Build.SUPPORTED_ABIS[0] : "desconhecido");
-    }
+        long free = storage.getAvailableBytes();
+        boolean installed = new File(getFilesDir(), "arch/usr/bin/xfce4-session").isFile()
+                && new File(getFilesDir(), "arch/usr/bin/labwc").isFile();
 
-    private FileCheck runtimeFiles() {
-        java.io.File xfce = new java.io.File(getFilesDir(), "arch/usr/bin/xfce4-session");
-        java.io.File compositor = new java.io.File(getFilesDir(), "arch/usr/bin/labwc");
-        return new FileCheck(xfce.isFile() && compositor.isFile());
-    }
-
-    private final class DeviceSnapshot {
-        final boolean supported;
-        final boolean installed;
-        final long freeBytes;
-        final long totalRamMb;
-        final long availableRamMb;
-        final int sdk;
-        final String abi;
-
-        DeviceSnapshot(boolean supported, boolean installed, long freeBytes,
-                       long totalRamMb, long availableRamMb, int sdk, String abi) {
-            this.supported = supported;
-            this.installed = installed;
-            this.freeBytes = freeBytes;
-            this.totalRamMb = totalRamMb;
-            this.availableRamMb = availableRamMb;
-            this.sdk = sdk;
-            this.abi = abi;
+        if (ramValue != null) {
+            ramValue.setText(String.format(Locale.US, "%.1f GB RAM",
+                    memory.totalMem / 1073741824.0));
         }
-
-        String summary() {
-            return String.format(Locale.US, "%s  ·  Android %d  ·  %.1f GB RAM  ·  %.1f GB livres",
-                    abi, sdk, totalRamMb / 1024.0, freeBytes / 1073741824.0);
+        if (storageValue != null) {
+            storageValue.setText(String.format(Locale.US, "%.1f GB LIVRES",
+                    free / 1073741824.0));
+        }
+        installState.setText(installed ? "●  LINUX INSTALADO" : "●  PRIMEIRA INSTALAÇÃO");
+        installState.setTextColor(installed ? GREEN : CYAN);
+        if (linuxButton != null) {
+            linuxButton.setText(installed ? "ABRIR MEU LINUX" : "INSTALAR E ABRIR");
+        }
+        if (!arm64 && linuxButton != null) {
+            linuxButton.setText("DISPOSITIVO INCOMPATÍVEL");
+            linuxButton.setEnabled(false);
         }
     }
 
-    private static final class FileCheck {
-        final boolean installed;
-        FileCheck(boolean installed) { this.installed = installed; }
+    private void launchDesktop() {
+        boolean arm64 = Arrays.asList(Build.SUPPORTED_ABIS).contains("arm64-v8a");
+        if (!arm64 || Build.VERSION.SDK_INT < 24) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Aparelho incompatível")
+                    .setMessage("O NEVOZ Linux requer Android 7 ou superior e processador ARM64.")
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+
+        boolean installed = new File(getFilesDir(), "arch/usr/bin/xfce4-session").isFile()
+                && new File(getFilesDir(), "arch/usr/bin/labwc").isFile();
+        long free = new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes();
+        if (!installed && free < 4L * 1024L * 1024L * 1024L) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Espaço insuficiente")
+                    .setMessage(String.format(Locale.US,
+                            "A primeira instalação precisa de pelo menos 4 GB livres. Há %.1f GB disponíveis.",
+                            free / 1073741824.0))
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+        try {
+            startActivity(new Intent(this, NativeActivity.class));
+        } catch (Exception error) {
+            Toast.makeText(this, "Não foi possível abrir o Linux: " + error.getMessage(),
+                    Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showWindowsNotice() {
+        new AlertDialog.Builder(this)
+                .setTitle("Windows 10 ainda não está disponível")
+                .setMessage("O motor atual do NEVOZ usa Linux ARM64 em PRoot, sem root. "
+                        + "Executar Windows 10 dentro do Android exige outra arquitetura de virtualização. "
+                        + "A aceleração QEMU/KVM depende de suporte KVM no kernel, acesso a /dev/kvm "
+                        + "e permissões elevadas, que não são garantidos em aparelhos comuns. "
+                        + "Por isso este cartão é apenas informativo e não inicia uma instalação falsa.")
+                .setPositiveButton("Entendi", null)
+                .show();
+    }
+
+    private void showInfo() {
+        new AlertDialog.Builder(this)
+                .setTitle("Sobre o NEVOZ")
+                .setMessage("O Linux é executado no próprio telefone: Arch Linux ARM64 + XFCE, "
+                        + "sem servidor remoto e sem root. A primeira instalação usa internet e espaço interno. "
+                        + "Depois de instalado, o ambiente permanece no armazenamento privado do aplicativo.")
+                .setPositiveButton("Fechar", null)
+                .show();
     }
 
     private ImageView assetImage(String path) {
         ImageView image = new ImageView(this);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         try (InputStream stream = getAssets().open(path)) {
-            Bitmap bitmap = BitmapFactory.decodeStream(stream);
-            image.setImageBitmap(bitmap);
+            image.setImageDrawable(android.graphics.drawable.Drawable.createFromStream(stream, null));
         } catch (Exception ignored) {
             image.setImageResource(android.R.drawable.ic_menu_view);
         }
@@ -568,54 +370,56 @@ public final class MainActivity extends Activity {
     private Button actionButton(String title, boolean primary, Runnable action) {
         Button button = new Button(this);
         button.setText(title);
-        button.setTextSize(10);
-        button.setTypeface(Typeface.DEFAULT_BOLD);
+        button.setTextSize(9);
+        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         button.setAllCaps(false);
-        button.setTextColor(primary ? Color.rgb(7, 24, 36) : TEXT);
-        button.setPadding(dp(9), 0, dp(9), 0);
-        button.setMinHeight(dp(39));
+        button.setTextColor(primary ? Color.rgb(4, 24, 33) : TEXT);
+        button.setPadding(dp(8), 0, dp(8), 0);
+        button.setMinHeight(dp(34));
         button.setBackground(primary
-                ? gradient(new int[]{Color.rgb(108, 222, 236), Color.rgb(80, 196, 211)}, 12, ACCENT)
-                : roundRect(PANEL_LIGHT, 12, BORDER));
+                ? gradient(new int[]{Color.rgb(108, 231, 241), Color.rgb(69, 190, 223)},
+                        11, Color.rgb(133, 241, 247))
+                : roundRect(Color.rgb(29, 43, 66), 11, BORDER));
         button.setOnClickListener(v -> action.run());
         return button;
     }
 
-    private LinearLayout panel() {
-        LinearLayout box = new LinearLayout(this);
-        box.setBackground(roundRect(PANEL, 15, BORDER));
-        return box;
+    private TextView chip(String value, int color, int background, int stroke) {
+        TextView view = text(value, 7.5f, color, true);
+        view.setGravity(Gravity.CENTER);
+        view.setPadding(dp(8), dp(5), dp(8), dp(5));
+        view.setBackground(roundRect(background, 30, stroke));
+        return view;
     }
 
-    private TextView label(String value, float size, int color, boolean bold) {
-        TextView text = new TextView(this);
-        text.setText(value);
-        text.setTextSize(size);
-        text.setTextColor(color);
-        text.setGravity(Gravity.CENTER_VERTICAL);
-        if (bold) text.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        text.setIncludeFontPadding(true);
-        return text;
+    private TextView text(String value, float size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        view.setGravity(Gravity.CENTER_VERTICAL);
+        view.setIncludeFontPadding(false);
+        view.setMaxLines(2);
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return view;
     }
 
-    private void addGap(LinearLayout parent, int heightDp) {
-        View gap = new View(this);
-        parent.addView(gap, new LinearLayout.LayoutParams(1, dp(heightDp)));
+    private void addGap(LinearLayout parent, int height) {
+        parent.addView(new View(this), new LinearLayout.LayoutParams(1, dp(height)));
     }
 
-    private GradientDrawable roundRect(int color, int radiusDp, int strokeColor) {
+    private GradientDrawable roundRect(int color, int radius, int stroke) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(color);
-        drawable.setCornerRadius(dp(radiusDp));
-        if (strokeColor != color) drawable.setStroke(dp(1), strokeColor);
+        drawable.setCornerRadius(dp(radius));
+        if (stroke != color) drawable.setStroke(dp(1), stroke);
         return drawable;
     }
 
-    private GradientDrawable gradient(int[] colors, int radiusDp, int strokeColor) {
-        GradientDrawable drawable = new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT, colors);
-        drawable.setCornerRadius(dp(radiusDp));
-        drawable.setStroke(dp(1), strokeColor);
+    private GradientDrawable gradient(int[] colors, int radius, int stroke) {
+        GradientDrawable drawable = new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
+        drawable.setCornerRadius(dp(radius));
+        drawable.setStroke(dp(1), stroke);
         return drawable;
     }
 
@@ -623,12 +427,80 @@ public final class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    private final class AmbientBackground extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        AmbientBackground(Activity activity) {
+            super(activity);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth();
+            float h = getHeight();
+            paint.setShader(new RadialGradient(w * .18f, h * .05f, w * .42f,
+                    new int[]{0x3022BDEB, 0x10216D9B, 0x00050A16},
+                    null, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, paint);
+            paint.setShader(new RadialGradient(w * .92f, h * .78f, w * .30f,
+                    new int[]{0x202F7BF0, 0x002F7BF0},
+                    null, Shader.TileMode.CLAMP));
+            canvas.drawRect(0, 0, w, h, paint);
+            paint.setShader(null);
+            paint.setColor(0x143F82A8);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1));
+            for (int i = 0; i < 6; i++) {
+                float radius = dp(95 + i * 23);
+                canvas.drawCircle(w * .87f, h * .05f, radius, paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    private final class WindowsMark extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        WindowsMark(Activity activity) { super(activity); }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth();
+            float h = getHeight();
+            float gap = dp(3);
+            float left = dp(4), top = dp(5);
+            float paneW = (w - left * 2 - gap) / 2f;
+            float paneH = (h - top * 2 - gap) / 2f;
+            int[] colors = {
+                    Color.rgb(0, 174, 239), Color.rgb(0, 120, 215),
+                    Color.rgb(0, 153, 188), Color.rgb(0, 100, 165)
+            };
+            int index = 0;
+            for (int row = 0; row < 2; row++) {
+                for (int col = 0; col < 2; col++) {
+                    float x = left + col * (paneW + gap);
+                    float y = top + row * (paneH + gap);
+                    paint.setColor(colors[index++]);
+                    Path pane = new Path();
+                    pane.moveTo(x + dp(2), y);
+                    pane.lineTo(x + paneW, y + dp(2));
+                    pane.lineTo(x + paneW - dp(2), y + paneH);
+                    pane.lineTo(x, y + paneH - dp(2));
+                    pane.close();
+                    canvas.drawPath(pane, paint);
+                }
+            }
+        }
+    }
+
     @Override
     public void onBackPressed() {
-        if (!"home".equals(currentPage)) {
-            showPage("home");
-        } else {
-            super.onBackPressed();
-        }
+        new AlertDialog.Builder(this)
+                .setTitle("Sair do NEVOZ?")
+                .setMessage("O ambiente Linux instalado continuará salvo neste aparelho.")
+                .setNegativeButton("Continuar aqui", null)
+                .setPositiveButton("Sair", (dialog, which) -> finish())
+                .show();
     }
 }
