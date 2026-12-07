@@ -162,7 +162,7 @@ fn download_arch_fs(
     sender: &Sender<SetupMessage>,
 ) -> Result<(), String> {
     const MAX_ATTEMPTS: u32 = 5;
-    const BUFFER_SIZE: usize = 256 * 1024;
+    const BUFFER_SIZE: usize = 1024 * 1024;
     const REPORT_INTERVAL: u64 = 8 * 1024 * 1024;
 
     let client = reqwest::blocking::Client::builder()
@@ -337,6 +337,102 @@ fn download_arch_fs(
     path.write_text(source, encoding="utf-8")
 
 
+def patch_lean_install(engine: Path) -> None:
+    """Install only the core XFCE desktop on first run and parallelize package downloads."""
+    config_path = engine / "src/core/config.rs"
+    config = config_path.read_text(encoding="utf-8")
+
+    check = r'''fn default_check() -> String {
+    "pacman -Q noto-fonts && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q xdg-desktop-portal && pacman -Q xdg-desktop-portal-gtk && pacman -Q squeekboard && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard"
+        .to_string()
+}'''
+    install = r'''fn default_install() -> String {
+    "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar noto-fonts xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland xdg-desktop-portal xdg-desktop-portal-gtk squeekboard pipewire pipewire-audio pipewire-alsa wl-clipboard"
+        .to_string()
+}'''
+    config, count_check = re.subn(
+        r"fn default_check\(\) -> String \{.*?\n\}",
+        lambda _: check,
+        config,
+        count=1,
+        flags=re.S,
+    )
+    config, count_install = re.subn(
+        r"fn default_install\(\) -> String \{.*?\n\}",
+        lambda _: install,
+        config,
+        count=1,
+        flags=re.S,
+    )
+    if count_check != 1 or count_install != 1:
+        raise RuntimeError("Could not safely replace the upstream XFCE install/check commands")
+    config_path.write_text(config, encoding="utf-8")
+
+    setup_path = engine / "src/android/proot/setup.rs"
+    setup = setup_path.read_text(encoding="utf-8")
+    helper_name = "fn configure_pacman_parallel_downloads()"
+    if helper_name not in setup:
+        helper_code = r'''
+fn configure_pacman_parallel_downloads() {
+    let path = Path::new(arch_fs_root()).join("etc/pacman.conf");
+    let Ok(current) = fs::read_to_string(&path) else {
+        log::warn!("Could not read pacman.conf; keeping its current download settings");
+        return;
+    };
+
+    let mut output = String::with_capacity(current.len() + 32);
+    let mut in_options = false;
+    let mut inserted = false;
+
+    for line in current.lines() {
+        let trimmed = line.trim();
+        if trimmed == "[options]" {
+            in_options = true;
+            output.push_str(line);
+            output.push('\n');
+            if !inserted {
+                output.push_str("ParallelDownloads = 5\n");
+                inserted = true;
+            }
+            continue;
+        }
+        if trimmed.starts_with('[') {
+            in_options = false;
+        }
+        if in_options
+            && (trimmed.starts_with("ParallelDownloads")
+                || trimmed.starts_with("#ParallelDownloads"))
+        {
+            continue;
+        }
+        output.push_str(line);
+        output.push('\n');
+    }
+
+    if !inserted {
+        output.push_str("\n[options]\nParallelDownloads = 5\n");
+    }
+    if let Err(error) = fs::write(&path, output) {
+        log::warn!("Could not enable parallel pacman downloads: {error}");
+    }
+}
+'''
+        setup_marker = "fn install_dependencies(options: &SetupOptions) -> StageOutput {"
+        if setup.count(setup_marker) != 1:
+            raise RuntimeError("Could not locate install_dependencies in upstream setup.rs")
+        setup = setup.replace(setup_marker, helper_code + "\n" + setup_marker, 1)
+
+    call_marker = "fn install_dependencies(options: &SetupOptions) -> StageOutput {\n"
+    if setup.count(call_marker) != 1:
+        raise RuntimeError("Could not safely insert pacman tuning call")
+    setup = setup.replace(
+        call_marker,
+        call_marker + "    configure_pacman_parallel_downloads();\n",
+        1,
+    )
+    setup_path.write_text(setup, encoding="utf-8")
+
+
 def disable_telemetry(engine: Path) -> None:
     config_path = engine / "src/core/config.rs"
     text = config_path.read_text(encoding="utf-8")
@@ -386,6 +482,7 @@ def main() -> int:
     copy_ui(root, engine)
     configure_manifest(engine)
     patch_fast_arch_download(engine)
+    patch_lean_install(engine)
     disable_telemetry(engine)
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
