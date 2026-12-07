@@ -145,12 +145,12 @@ def configure_manifest(engine: Path) -> None:
         if Path(str(item)).name not in {
             "index.html", "styles.css", "app.js", "manifest.webmanifest",
             "nevoz-cloud-server.png", "nevoz-hero.png", "archlinux.png",
-            "debian.png", "alpinelinux.png", "setup-progress.html", "unsupported.html",
+            "debian.png", "setup-progress.html", "unsupported.html",
         }
     ]
     android["assets"] = list(dict.fromkeys(android["assets"] + [
         "assets/nevoz-icon.png", "assets/nevoz-hero.png",
-        "assets/archlinux.png", "assets/debian.png", "assets/alpinelinux.png",
+        "assets/archlinux.png", "assets/debian.png",
         "assets/setup-progress.html", "assets/unsupported.html",
     ]))
 
