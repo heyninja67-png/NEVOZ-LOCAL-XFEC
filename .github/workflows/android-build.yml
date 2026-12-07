@@ -235,7 +235,7 @@ jobs:
           source = gradle_root / "mod.rs"
           text = source.read_text(encoding="utf-8")
           packaging_anchor = "                packagingOptions {{"
-          generated_prefix = "\\n".join([
+          generated_prefix = "\n".join([
               "                compileOptions {{",
               "                    sourceCompatibility JavaVersion.VERSION_17",
               "                    targetCompatibility JavaVersion.VERSION_17",
@@ -253,7 +253,7 @@ jobs:
               raise SystemExit("Could not uniquely locate native library packaging flag")
           text = text.replace(
               legacy_packaging,
-              legacy_packaging + "\\n                        keepDebugSymbols += ['**/*.so']",
+              legacy_packaging + "\n                        keepDebugSymbols += ['**/*.so']",
               1,
           )
           source.write_text(text, encoding="utf-8")
