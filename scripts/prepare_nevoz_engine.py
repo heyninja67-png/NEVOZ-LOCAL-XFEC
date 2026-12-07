@@ -20,7 +20,7 @@ except ImportError as exc:  # pragma: no cover - CI installs PyYAML
     raise SystemExit("PyYAML is required. Install it with: python -m pip install pyyaml") from exc
 
 UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
-VECTOR_ASSETS = ("nevoz-hero.svg", "archlinux.svg", "debian.svg", "alpinelinux.svg")
+VECTOR_ASSETS = ("nevoz-hero.svg", "archlinux.svg", "debian.svg")
 
 PROGRESS_HTML = r'''<!doctype html>
 <html lang="pt-BR"><head>
@@ -75,9 +75,12 @@ ws.onmessage=e=>{try{
 const d=JSON.parse(e.data),msg=String(d.message||'Processando…');
 const stage=Math.max(0,Math.min(100,Number(d.progress)||0));
 let shown=stage,indeterminate=false,phase='Preparando ambiente Linux';
-const download=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64):\\s*([0-9.]+)\\s*\\/\\s*([0-9.]+)\\s*MB/i);
-const packageStep=msg.match(/\\(([0-9]+)\\/([0-9]+)\\)\\s*(installing|upgrading|removing)/i);
-if(download){
+const download=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64):\s*([0-9.]+)\s*\/\s*([0-9.]+)\s*MB/i);
+const downloadPercent=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64):\s*([0-9]{1,3})%/i);
+const packageStep=msg.match(/\\(([0-9]+)\/([0-9]+)\\)\s*(installing|upgrading|removing)/i);
+if(downloadPercent){
+ shown=Math.max(0,Math.min(1,Number(downloadPercent[1])/100))*15;phase='Baixando a base do Linux';
+}else if(download){
  const ratio=Math.max(0,Math.min(1,Number(download[1])/Math.max(1,Number(download[2]))));
  shown=ratio*15;phase='Baixando a base do Linux';
 }else if(/Downloading .* parallel connections/i.test(msg)){
@@ -742,12 +745,10 @@ def patch_multi_distro_support(engine: Path) -> None:
 
     archive_constants = r'''
 pub const DEBIAN_FS_ARCHIVE: &str = "https://github.com/termux/proot-distro/releases/download/v4.29.0/debian-trixie-aarch64-pd-v4.29.0.tar.xz";
-pub const ALPINE_FS_ARCHIVE: &str = "https://github.com/termux/proot-distro/releases/download/v4.29.0/alpine-aarch64-pd-v4.29.0.tar.xz";
 
 pub fn rootfs_archive_url(distro_id: &str) -> &'static str {
     match distro_id {
         "debian" => DEBIAN_FS_ARCHIVE,
-        "alpine" => ALPINE_FS_ARCHIVE,
         _ => ARCH_FS_ARCHIVE,
     }
 }
@@ -755,7 +756,6 @@ pub fn rootfs_archive_url(distro_id: &str) -> &'static str {
 pub fn rootfs_extracted_dir(distro_id: &str) -> &'static str {
     match distro_id {
         "debian" => "debian-trixie-aarch64",
-        "alpine" => "alpine-aarch64",
         _ => "archlinux-aarch64",
     }
 }
@@ -763,7 +763,6 @@ pub fn rootfs_extracted_dir(distro_id: &str) -> &'static str {
 pub fn default_distro_check(distro_id: &str) -> String {
     match distro_id {
         "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-terminal && command -v thunar && command -v labwc && command -v pipewire".to_string(),
-        "alpine" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-terminal && command -v thunar && command -v labwc && command -v pipewire".to_string(),
         _ => "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard".to_string(),
     }
 }
@@ -771,7 +770,6 @@ pub fn default_distro_check(distro_id: &str) -> String {
 pub fn default_distro_install(distro_id: &str) -> String {
     match distro_id {
         "debian" => "DEBIAN_FRONTEND=noninteractive apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4 xfce4-terminal thunar labwc xwayland dbus-x11 pipewire pipewire-pulse pipewire-alsa wl-clipboard fonts-dejavu-core".to_string(),
-        "alpine" => "apk update && apk add --no-cache xfce4 xfce4-terminal thunar labwc xwayland dbus pipewire pipewire-pulse pipewire-alsa wl-clipboard ttf-dejavu".to_string(),
         _ => "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard".to_string(),
     }
 }
@@ -882,7 +880,6 @@ pub fn default_distro_install(distro_id: &str) -> String {
         let mut config = defaults.clone();
         config.distro_id = match get_string(env, &nevoz, "linux_distro")?.as_deref() {
             Some("debian") => "debian".to_string(),
-            Some("alpine") => "alpine".to_string(),
             _ => "arch".to_string(),
         };
         if let Some(username) = get_string(env, &settings, "username")? {
@@ -927,6 +924,12 @@ pub fn default_distro_install(distro_id: &str) -> String {
         'fn setup_account_files(_: &SetupOptions) -> StageOutput {\n    if get_application_context().local_config.distro_id != "arch" { return None; }\n    let hooks_dir',
         1,
     )
+    if "create_dir_all(fs_root.parent().unwrap())" not in setup:
+        setup = setup.replace(
+            "                // If we get here, extraction was successful\\n                break;",
+            "                // If we get here, extraction was successful\\n                if let Some(parent) = fs_root.parent() {\\n                    fs::create_dir_all(parent)\\n                        .expect(\\"Failed to create the selected Linux environment directory\\");\\n                }\\n                break;",
+            1,
+        )
     setup_path.write_text(setup, encoding="utf-8")
 
 
