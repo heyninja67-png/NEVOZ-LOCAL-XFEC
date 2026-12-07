@@ -1,6 +1,7 @@
 package com.nevoz.app.windows
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
@@ -117,7 +118,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         page.addView(header)
 
         val info = text(
-            "Windows 10 x86_64 · emulação TCG · 2 GB RAM · disco virtual 40 GB",
+            "Windows 10 x64 · KVM quando disponível · TCG multi-thread · 2 GB RAM",
             8.5f, WHITE, true
         )
         val infoParams = LinearLayout.LayoutParams(-1, dp(20))
@@ -136,7 +137,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         status = text("Preparando Windows…", 10f, CYAN, true)
         side.addView(status, LinearLayout.LayoutParams(-1, dp(21)))
         details = text(
-            "Selecione sua ISO original do Windows 10. O NEVOZ não inclui a mídia nem a licença.",
+            "Abra o download oficial ou escolha uma ISO x64 já baixada. A chave pode ser informada depois.",
             8f, MUTED, false
         )
         details.setLineSpacing(dp(2), 1f)
@@ -149,7 +150,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         side.addView(progress, LinearLayout.LayoutParams(-1, dp(4)))
 
         installQemu = button("1  BAIXAR QEMU")
-        chooseIso = button("2  ESCOLHER ISO")
+        chooseIso = button("2  ISO DO WINDOWS 10")
         makeDisk = button("3  CRIAR DISCO 40 GB")
         installWindows = button("4  INSTALAR PELA ISO")
         openWindows = button("ABRIR PELO DISCO")
@@ -165,7 +166,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         side.addView(stopWindows, stopParams)
 
         val vmNote = text(
-            "Em celular com 4 GB de RAM, o Windows pode ficar lento. Feche Arch/Debian antes de iniciar.",
+            "4 GB RAM: o Windows usa 2 GB. O NEVOZ tenta KVM; sem KVM usa TCG multi-thread, ainda limitado.",
             7.5f, 0xffffd69b.toInt(), false
         )
         vmNote.setLineSpacing(dp(2), 1f)
@@ -255,7 +256,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         setContentView(page)
 
         installQemu.setOnClickListener { installQemu() }
-        chooseIso.setOnClickListener { chooseIso() }
+        chooseIso.setOnClickListener { showIsoOptions() }
         makeDisk.setOnClickListener { createDisk() }
         installWindows.setOnClickListener { startVm(true) }
         openWindows.setOnClickListener { startVm(false) }
@@ -280,7 +281,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             main.post {
                 setBusy(false, result.fold({ "QEMU pronto" }, { "Falha ao instalar QEMU" }))
                 details.text = result.fold(
-                    { "Motor instalado. Agora escolha sua ISO do Windows 10." },
+                    { "Motor instalado. Baixe a ISO oficial ou selecione uma já salva." },
                     { it.message ?: "Não foi possível instalar o motor." }
                 )
                 refreshState()
@@ -288,7 +289,28 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         }
     }
 
-    private fun chooseIso() {
+    private fun showIsoOptions() {
+        AlertDialog.Builder(this)
+            .setTitle("Imagem do Windows 10")
+            .setItems(arrayOf("Abrir download oficial da Microsoft", "Selecionar ISO já baixada")) { _, which ->
+                if (which == 0) {
+                    try {
+                        startActivity(Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://www.microsoft.com/pt-br/software-download/windows10")
+                        ))
+                    } catch (error: Exception) {
+                        toast("Não foi possível abrir o site da Microsoft")
+                    }
+                } else {
+                    chooseIsoFile()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun chooseIsoFile() {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
             type = "*/*"
@@ -314,7 +336,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             main.post {
                 setBusy(false, if (result.isSuccess) "ISO pronta" else "Falha ao copiar ISO")
                 details.text = result.fold(
-                    { "ISO salva no perfil Windows 10." },
+                    { "ISO salva. Se o instalador pedir chave, escolha “Não tenho uma chave do produto” e ative depois." },
                     { it.message ?: "Não foi possível copiar a ISO." }
                 )
                 refreshState()
@@ -356,7 +378,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             main.post {
                 setBusy(false, result.fold({ "Conectando à tela do Windows…" }, { "Falha ao iniciar Windows" }))
                 details.text = result.fold(
-                    { if (bootIso) "Instalador do Windows iniciando…" else "Windows iniciando pelo disco…" },
+                    { if (bootIso) "Instalador iniciando. A chave pode ser pulada e informada depois." else "Windows iniciando pelo disco…" },
                     { it.message ?: "O QEMU não conseguiu iniciar." }
                 )
                 if (result.isSuccess) {
