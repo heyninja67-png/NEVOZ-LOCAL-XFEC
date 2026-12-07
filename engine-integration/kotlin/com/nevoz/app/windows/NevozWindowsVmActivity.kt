@@ -63,7 +63,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private lateinit var makeDisk: Button
     private lateinit var installWindows: Button
     private lateinit var openWindows: Button
-    private lateinit var robloxPc: Button
+    private lateinit var firefoxButton: Button
     private lateinit var stopWindows: Button
     private lateinit var rightMouse: Button
     private lateinit var keyboardToggle: Button
@@ -120,7 +120,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         page.addView(header)
 
         val info = text(
-            "Windows 10 x64 · navegador · Roblox PC experimental",
+            "Windows 10 x64 · ISO real · disco virtual de 40 GB",
             8.5f, WHITE, true
         )
         val infoParams = LinearLayout.LayoutParams(-1, dp(20))
@@ -139,7 +139,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         status = text("Preparando Windows…", 10f, CYAN, true)
         side.addView(status, LinearLayout.LayoutParams(-1, dp(21)))
         details = text(
-            "Abra o download oficial ou escolha uma ISO x64 já baixada. A chave pode ser informada depois.",
+            "Instale o Windows completo pela ISO x64 selecionada. Depois, instale o Firefox 64-bit dentro dele.",
             8f, MUTED, false
         )
         details.setLineSpacing(dp(2), 1f)
@@ -156,8 +156,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         makeDisk = button("3  CRIAR DISCO 40 GB")
         installWindows = button("4  INSTALAR PELA ISO")
         openWindows = button("ABRIR PELO DISCO")
-        robloxPc = button("ROBLOX PC · ABRIR DOWNLOAD")
-        listOf(installQemu, chooseIso, makeDisk, installWindows, openWindows, robloxPc).forEach { b ->
+        firefoxButton = button("INSTALAR FIREFOX 64-BIT")
+        listOf(installQemu, chooseIso, makeDisk, installWindows, openWindows, firefoxButton).forEach { b ->
             val p = LinearLayout.LayoutParams(-1, dp(28))
             p.topMargin = dp(3)
             side.addView(b, p)
@@ -169,7 +169,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         side.addView(stopWindows, stopParams)
 
         val vmNote = text(
-            "Roblox PC é experimental: vídeo virtual sem DirectX 10/3D garantidos; a emulação x64 pode ficar muito lenta.",
+            "O Firefox é instalado dentro do Windows usando a internet da máquina virtual.",
             7.5f, 0xffffd69b.toInt(), false
         )
         vmNote.setLineSpacing(dp(2), 1f)
@@ -263,42 +263,39 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         makeDisk.setOnClickListener { createDisk() }
         installWindows.setOnClickListener { startVm(true) }
         openWindows.setOnClickListener { startVm(false) }
-        robloxPc.setOnClickListener { openRobloxPc() }
+        firefoxButton.setOnClickListener { installFirefox() }
     }
 
-    private fun openRobloxPc() {
+    private fun installFirefox() {
         val client = vnc
         if (!controller.isRunning || !vncConnected || client == null) {
-            toast("Inicie o Windows 10 e aguarde a conexão antes de abrir o Roblox PC")
+            toast("Inicie o Windows 10 e aguarde a conexão antes de instalar o Firefox")
             return
         }
 
         AlertDialog.Builder(this)
-            .setTitle("Roblox para Windows")
+            .setTitle("Firefox 64-bit para Windows")
             .setMessage(
-                "Este atalho abre a página oficial de download dentro do navegador do Windows. " +
-                    "Depois, tente instalar a versão para Windows 64 bits. Atenção: o QEMU do NEVOZ " +
-                    "usa vídeo virtual sem aceleração 3D/DirectX 10 garantida e traduz x64 para ARM64. " +
-                    "O instalador ou o jogo pode não funcionar, ou ficar muito lento."
+                "O NEVOZ vai baixar o instalador oficial da Mozilla pela internet do Windows " +
+                    "e executar a instalação silenciosa dentro do Windows 10. Mantenha a máquina " +
+                    "virtual conectada à internet."
             )
             .setNegativeButton("CANCELAR", null)
-            .setPositiveButton("ABRIR NO WINDOWS") { _, _ ->
-                // Win+R opens the Windows Run dialog inside the guest.
+            .setPositiveButton("INSTALAR") { _, _ ->
+                // Open Windows Run and execute the official Mozilla 64-bit installer.
                 client.sendKey(0xffeb, true) // Super_L / Windows key
-                client.sendKey('r'.code, true)
-                client.sendKey('r'.code, false)
+                client.sendCharacter('r')
                 client.sendKey(0xffeb, false)
-                details.text = "Abrindo a página do Roblox no navegador do Windows…"
+                details.text = "Solicitando a instalação do Firefox dentro do Windows…"
                 main.postDelayed({
                     if (controller.isRunning && vncConnected && vnc === client) {
-                        "explorer https://www.roblox.com/download".forEach { character ->
-                            client.sendCharacter(character)
-                        }
+                        val command = "powershell -NoProfile -Command \"[Net.ServicePointManager]::SecurityProtocol=3072;\\$p=\\$env:TEMP+'\\\\NEVOZ-Firefox.exe';(New-Object Net.WebClient).DownloadFile('https://download.mozilla.org/?product=firefox-latest&os=win64&lang=pt-BR',\\$p);Start-Process -FilePath \\$p -ArgumentList '/S' -Wait\""
+                        command.forEach { character -> client.sendCharacter(character) }
                         client.sendKey(0xff0d, true)
                         client.sendKey(0xff0d, false)
-                        details.text = "Página oficial aberta. Baixe e tente instalar o Roblox para Windows."
+                        details.text = "Comando enviado ao Windows. O Firefox será baixado e instalado; aguarde o download terminar."
                     }
-                }, 1400)
+                }, 1000)
             }
             .show()
     }
@@ -451,7 +448,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
 
     private fun stopVm() {
         vncConnected = false
-        robloxPc.isEnabled = false
+        firefoxButton.isEnabled = false
         vnc?.disconnect()
         vnc = null
         controller.stopWindows()
@@ -533,7 +530,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         openWindows.isEnabled = controller.installer.isInstalled &&
             controller.diskFile.isFile && !controller.isRunning
         stopWindows.isEnabled = controller.isRunning
-        robloxPc.isEnabled = controller.isRunning && vncConnected && !isConnecting.get()
+        firefoxButton.isEnabled = controller.isRunning && vncConnected && !isConnecting.get()
         if (controller.installer.isInstalled && status.text.toString().startsWith("Preparando")) {
             status.text = "QEMU pronto"
         }
@@ -548,7 +545,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         installWindows.isEnabled = !busy && controller.installer.isInstalled && controller.isoFile.isFile && controller.diskFile.isFile
         openWindows.isEnabled = !busy && controller.installer.isInstalled && controller.diskFile.isFile
         stopWindows.isEnabled = !busy && controller.isRunning
-        robloxPc.isEnabled = !busy && controller.isRunning && vncConnected && !isConnecting.get()
+        firefoxButton.isEnabled = !busy && controller.isRunning && vncConnected && !isConnecting.get()
     }
 
     override fun onConnected(width: Int, height: Int) {
@@ -556,7 +553,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             isConnecting.set(false)
             retryCount = 0
             vncConnected = true
-            robloxPc.isEnabled = true
+            firefoxButton.isEnabled = true
             status.text = "Windows conectado"
             details.text = "Toque na tela para controlar. Use o teclado quando precisar digitar."
             progress.visibility = View.GONE
@@ -576,7 +573,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         main.post {
             isConnecting.set(false)
             vncConnected = false
-            robloxPc.isEnabled = false
+            firefoxButton.isEnabled = false
             status.text = "Tela do Windows indisponível"
             details.text = message
             if (controller.isRunning && retryCount < 4) {
