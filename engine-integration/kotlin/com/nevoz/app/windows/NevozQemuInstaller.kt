@@ -46,6 +46,7 @@ class NevozQemuInstaller(context: Context) {
 
     val isInstalled: Boolean
         get() = File(binDir, "qemu-system-x86_64").isFile &&
+            File(binDir, "qemu-img").isFile &&
             File(shareDir, "qemu").isDirectory
 
     init {
@@ -68,6 +69,8 @@ class NevozQemuInstaller(context: Context) {
 
     fun qemuBinary(): File = File(binDir, "qemu-system-x86_64")
 
+    fun qemuImgBinary(): File = File(binDir, "qemu-img")
+
     suspend fun installQemu(onProgress: (Int, String) -> Unit): Result<Unit> =
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             try {
@@ -78,7 +81,7 @@ class NevozQemuInstaller(context: Context) {
 
                 onProgress(1, "Consultando pacotes QEMU ARM64…")
                 val packages = parsePackageIndex(downloadIndex())
-                val ordered = resolvePackages(listOf("qemu-system-x86-64-headless"), packages)
+                val ordered = resolvePackages(listOf("qemu-system-x86-64-headless", "qemu-utils"), packages)
                 if (ordered.isEmpty()) throw IllegalStateException("O repositório não retornou o pacote QEMU ARM64")
 
                 var complete = 0
@@ -346,7 +349,7 @@ class NevozQemuInstaller(context: Context) {
         try { Os.readlink(absolutePath); true } catch (_: Exception) { false }
 
     private fun makeExecutables() {
-        listOf("qemu-system-x86_64").forEach { File(binDir, it).takeIf(File::exists)?.setExecutable(true, false) }
+        listOf("qemu-system-x86_64", "qemu-img").forEach { File(binDir, it).takeIf(File::exists)?.setExecutable(true, false) }
         libDir.walkTopDown().filter { it.isFile && (it.extension == "so" || it.name.contains(".so.")) }
             .forEach { it.setReadable(true, false) }
     }

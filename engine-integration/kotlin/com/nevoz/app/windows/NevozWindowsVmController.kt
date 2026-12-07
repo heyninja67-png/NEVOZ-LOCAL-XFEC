@@ -1,20 +1,33 @@
 package com.nevoz.app.windows
 
 import android.content.Context
-import android.net.Uri
+import android.os.Environment
 import android.os.StatFs
 import android.util.Log
 import java.io.File
-import java.io.FileOutputStream
-import java.io.RandomAccessFile
 import java.util.concurrent.atomic.AtomicReference
 
 class NevozWindowsVmController(context: Context) {
     private val app = context.applicationContext
     val root = File(app.filesDir, "windows10")
-    val isoFile = File(root, "windows10.iso")
-    val diskFile = File(root, "windows10.raw")
+    private val legacyIsoFile = File(root, "windows10.iso")
+    private val appDownloads = app.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+    val isoFile = when {
+        legacyIsoFile.isFile -> legacyIsoFile
+        appDownloads != null -> File(appDownloads, "NEVOZ-Windows10-x64.iso")
+        else -> File(root, "NEVOZ-Windows10-x64.iso")
+    }
+    val usesDownloadManager: Boolean = appDownloads != null && isoFile.parentFile?.canonicalPath == appDownloads.canonicalPath
+    val isoStateFile = File(root, "windows10.iso.state.json")
+
+    private val legacyRawDisk = File(root, "windows10.raw")
+    private val expandableDisk = File(root, "windows10.qcow2")
+    val diskFile: File
+        get() = if (legacyRawDisk.isFile) legacyRawDisk else expandableDisk
+    val diskFormat: String
+        get() = if (diskFile == legacyRawDisk) "raw" else "qcow2"
     val logFile = File(root, "qemu.log")
+    val imageToolLog = File(root, "qemu-img.log")
     val installer = NevozQemuInstaller(app)
 
     companion object {
@@ -33,6 +46,12 @@ class NevozWindowsVmController(context: Context) {
 
     fun freeBytes(): Long = StatFs(root.absolutePath).availableBytes
 
+    fun freeIsoBytes(): Long = StatFs((isoFile.parentFile ?: root).absolutePath).availableBytes
+
+    fun diskFormatLabel(): String =
+        if (diskFormat == "qcow2") "QCOW2 expansível · limite virtual de 40 GB"
+        else "Disco RAW existente · preservado"
+
     fun hasKvmAcceleration(): Boolean {
         val device = File("/dev/kvm")
         return device.exists() && device.canRead() && device.canWrite()
@@ -50,62 +69,57 @@ class NevozWindowsVmController(context: Context) {
         }
     }
 
-    fun copyWindowsIso(uri: Uri, progress: (Int) -> Unit): Result<File> {
-        return try {
-            val resolver = app.contentResolver
-            val total = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
-            val available = freeBytes()
-            if (total > 0 && total + 16L * 1024L * 1024L * 1024L > available) {
-                throw IllegalStateException("Libere espaço para a ISO e pelo menos mais 16 GB para instalar o Windows")
-            }
-            val temporary = File(root, "windows10.iso.part")
-            var copied = 0L
-            resolver.openInputStream(uri)?.use { input ->
-                FileOutputStream(temporary).use { output ->
-                    val buffer = ByteArray(512 * 1024)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read < 0) break
-                        output.write(buffer, 0, read)
-                        copied += read
-                        if (total > 0) progress((copied * 100 / total).toInt().coerceIn(0, 100))
-                    }
-                    output.fd.sync()
-                }
-            } ?: throw IllegalStateException("Não foi possível ler a ISO selecionada")
-            if (copied < 1024L * 1024L * 1024L) {
-                temporary.delete()
-                throw IllegalStateException("A imagem selecionada é pequena demais para uma ISO do Windows")
-            }
-            if (isoFile.exists()) isoFile.delete()
-            if (!temporary.renameTo(isoFile)) throw IllegalStateException("Não foi possível salvar a ISO")
-            Result.success(isoFile)
-        } catch (error: Exception) {
-            Log.e("NEVOZ-WINDOWS", "ISO copy failed", error)
-            Result.failure(error)
-        }
-    }
-
     fun createVirtualDisk(): Result<File> {
         return try {
-            if (diskFile.isFile && diskFile.length() == DISK_SIZE_GB.toLong() * 1024L * 1024L * 1024L) {
-                return Result.success(diskFile)
+            if (diskFile.isFile && diskFile.length() > 0L) return Result.success(diskFile)
+            if (!installer.isInstalled) throw IllegalStateException("Instale o motor QEMU e qemu-utils primeiro")
+            val imageTool = installer.qemuImgBinary()
+            if (!imageTool.isFile) throw IllegalStateException("A ferramenta qemu-img não foi instalada")
+            if (freeBytes() < 1024L * 1024L * 1024L) {
+                throw IllegalStateException("Libere pelo menos 1 GB para criar os metadados do disco virtual")
             }
-            val free = freeBytes()
-            if (free < 8L * 1024L * 1024L * 1024L) {
-                throw IllegalStateException("Libere pelo menos 8 GB para começar a instalar o Windows no disco virtual")
+
+            // QCOW2: 40 GB of virtual capacity, physical file grows as Windows writes.
+            // Existing RAW disks are preserved and never converted or overwritten.
+            val temporary = File(root, "windows10.qcow2.part")
+            if (temporary.exists()) temporary.delete()
+            val command = listOf(
+                installer.linkerPath(),
+                imageTool.absolutePath,
+                "create",
+                "-f", "qcow2",
+                "-o", "compat=1.1,preallocation=off",
+                temporary.absolutePath,
+                DISK_SIZE_GB.toString() + "G"
+            )
+            val builder = ProcessBuilder(command)
+                .directory(root)
+                .redirectErrorStream(true)
+                .redirectOutput(imageToolLog)
+            builder.environment().putAll(installer.environment())
+            builder.environment()["HOME"] = root.absolutePath
+            builder.environment()["TMPDIR"] = File(root, "tmp").apply { mkdirs() }.absolutePath
+            val process = builder.start()
+            if (!process.waitFor(120, java.util.concurrent.TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                throw IllegalStateException("qemu-img demorou demais para criar o disco")
             }
-            val temp = File(root, "windows10.raw.part")
-            RandomAccessFile(temp, "rw").use { it.setLength(DISK_SIZE_GB.toLong() * 1024L * 1024L * 1024L) }
-            if (diskFile.exists()) diskFile.delete()
-            if (!temp.renameTo(diskFile)) throw IllegalStateException("Não foi possível criar o disco virtual")
-            Result.success(diskFile)
+            if (process.exitValue() != 0 || !temporary.isFile || temporary.length() < 65536L) {
+                val log = try { imageToolLog.readText().takeLast(1200) } catch (_: Exception) { "" }
+                temporary.delete()
+                throw IllegalStateException("Falha ao criar o disco QCOW2. " + log)
+            }
+            if (expandableDisk.exists()) expandableDisk.delete()
+            if (!temporary.renameTo(expandableDisk)) {
+                temporary.delete()
+                throw IllegalStateException("Não foi possível salvar o disco expansível")
+            }
+            Result.success(expandableDisk)
         } catch (error: Exception) {
-            Log.e("NEVOZ-WINDOWS", "Disk creation failed", error)
+            Log.e("NEVOZ-WINDOWS", "QCOW2 disk creation failed", error)
             Result.failure(error)
         }
     }
-
 
     /**
      * Keep the VM conservative on 4 GB phones. Larger devices can give Windows
@@ -133,7 +147,7 @@ class NevozWindowsVmController(context: Context) {
             if (isRunning) return Result.success(Unit)
             if (!installer.isInstalled) throw IllegalStateException("Instale o motor QEMU primeiro")
             if (!diskFile.isFile) throw IllegalStateException("Crie o disco virtual primeiro")
-            if (bootInstaller && !isoFile.isFile) throw IllegalStateException("Selecione uma ISO do Windows 10 primeiro")
+            if (bootInstaller && (!isoFile.isFile || isoFile.length() < 1024L * 1024L * 1024L)) throw IllegalStateException("A ISO oficial ainda não está pronta")
 
             val binary = installer.qemuBinary()
             if (!binary.isFile) throw IllegalStateException("Executável QEMU não encontrado")
@@ -149,7 +163,7 @@ class NevozWindowsVmController(context: Context) {
                 "-vga", "std",
                 "-display", "none",
                 "-vnc", VNC_HOST + ":1",
-                "-drive", "file=" + diskFile.absolutePath + ",format=raw,if=ide",
+                "-drive", "file=" + diskFile.absolutePath + ",format=" + diskFormat + ",if=ide",
                 "-boot", if (bootInstaller) "order=d,menu=on" else "order=c,menu=on",
                 "-netdev", "user,id=net0",
                 "-device", "e1000,netdev=net0",
