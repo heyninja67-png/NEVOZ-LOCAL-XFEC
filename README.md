@@ -33,6 +33,12 @@ O NEVOZ tenta KVM primeiro quando o Android expõe `/dev/kvm` com permissão de 
 
 O Windows não é incluído no NEVOZ. O atalho no app abre a página da Microsoft para obter a mídia; depois, selecione o arquivo ISO salvo. Não é obrigatório inserir a chave durante a instalação: quando a opção aparecer, escolha “Não tenho uma chave do produto”. Para ativar, é necessária uma licença digital ou chave válida. O suporte regular do Windows 10 terminou em 14 de outubro de 2025; considere os riscos de segurança antes de usá-lo.
 
+### Atalho experimental para Roblox no Windows
+
+A tela do Windows ganhou o botão **ROBLOX PC · ABRIR DOWNLOAD**. Com o Windows iniciado e a tela VNC conectada, ele usa o atalho Win+R para abrir `roblox.com/download` no navegador do próprio Windows. O usuário ainda precisa baixar e instalar o cliente oficial de PC.
+
+**Importante:** o atalho não garante que o Roblox PC execute. A Roblox exige Windows 10/11 de 64 bits e DirectX 10 ou superior; o vídeo virtual atual do QEMU não fornece aceleração 3D/DirectX 10 garantida, e o processador x86_64 é emulado em ARM64. Por isso, o instalador ou o jogo pode falhar ou ficar muito lento, sobretudo em aparelhos com 4 GB de RAM. O teste é experimental, não uma promessa de compatibilidade. A alternativa mais realista para jogar neste aparelho é a versão Android da Roblox, fora do Windows.
+
 ## Ambientes disponíveis
 
 - **Arch Linux ARM64** — instalação original preservada para quem já a possui.
