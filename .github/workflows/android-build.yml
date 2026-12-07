@@ -226,14 +226,8 @@ jobs:
           if build_text.count("version '8.7.3'") != 2:
               raise SystemExit("Could not uniquely locate both pinned Android Gradle Plugin versions")
           build_text = build_text.replace("version '8.7.3'", "version '8.13.2'")
-          old_clean = """          task clean(type: Delete) {
-              delete rootProject.buildDir
-          }
-          """
-          new_clean = """          tasks.register("clean", Delete) {
-              delete rootProject.layout.buildDirectory
-          }
-          """
+          old_clean = "task clean(type: Delete) {\\n    delete rootProject.buildDir\\n}\\n"
+          new_clean = 'tasks.register("clean", Delete) {\\n    delete rootProject.layout.buildDirectory\\n}\\n'
           if old_clean not in build_text:
               raise SystemExit("Could not locate deprecated Gradle clean task")
           build_file.write_text(build_text.replace(old_clean, new_clean, 1), encoding="utf-8")
