@@ -1,0 +1,574 @@
+package com.nevoz.app.windows
+
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.InputMethodManager
+import android.content.Context
+import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import android.net.Uri
+import android.util.TypedValue
+import android.text.Editable
+import android.text.TextWatcher
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.math.min
+
+class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
+    companion object {
+        private const val REQUEST_WINDOWS_ISO = 4102
+        private const val BG = 0xff071a33.toInt()
+        private const val PANEL = 0xe6102945.toInt()
+        private const val WHITE = 0xfff3f8ff.toInt()
+        private const val MUTED = 0xffb6cbe0.toInt()
+        private const val CYAN = 0xff82e5f4.toInt()
+        private const val GREEN = 0xff7ce4b7.toInt()
+        private const val RED = 0xffff8795.toInt()
+    }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val worker = Executors.newSingleThreadExecutor()
+    private val controller by lazy { NevozWindowsVmController(this) }
+    private var vnc: NevozVncClient? = null
+    private var isConnecting = AtomicBoolean(false)
+    private var rightClick = false
+    private var keyboardVisible = false
+    private var retryCount = 0
+
+    private lateinit var status: TextView
+    private lateinit var details: TextView
+    private lateinit var progress: ProgressBar
+    private lateinit var installQemu: Button
+    private lateinit var chooseIso: Button
+    private lateinit var makeDisk: Button
+    private lateinit var installWindows: Button
+    private lateinit var openWindows: Button
+    private lateinit var stopWindows: Button
+    private lateinit var rightMouse: Button
+    private lateinit var keyboardToggle: Button
+    private lateinit var ctrlAltDel: Button
+    private lateinit var display: ImageView
+    private lateinit var input: EditText
+    private lateinit var displayPanel: FrameLayout
+    private lateinit var controlPanel: LinearLayout
+    private lateinit var page: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        enableFullscreen()
+        buildScreen()
+        refreshState()
+    }
+
+    private fun enableFullscreen() {
+        window.statusBarColor = BG
+        window.navigationBarColor = BG
+        window.decorView.systemUiVisibility =
+            View.SYSTEM_UI_FLAG_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+            View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) enableFullscreen()
+    }
+
+    private fun buildScreen() {
+        page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), dp(7), dp(12), dp(7))
+            setBackgroundColor(BG)
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(text("NEVOZ", 17f, CYAN, true), LinearLayout.LayoutParams(dp(90), dp(30)))
+        header.addView(text("WINDOWS 10  /  QEMU", 8f, MUTED, true),
+            LinearLayout.LayoutParams(0, dp(30), 1f))
+        val back = button("VOLTAR")
+        back.setOnClickListener { finish() }
+        header.addView(back, LinearLayout.LayoutParams(dp(76), dp(32)))
+        page.addView(header)
+
+        val info = text(
+            "Windows 10 x86_64 · emulação TCG · 2 GB RAM · disco virtual 40 GB",
+            8.5f, WHITE, true
+        )
+        val infoParams = LinearLayout.LayoutParams(-1, dp(24))
+        page.addView(info, infoParams)
+
+        val workingArea = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val side = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), dp(9), dp(10), dp(8))
+            background = round(PANEL, 16, 0xff385a7b.toInt())
+        }
+        workingArea.addView(side, LinearLayout.LayoutParams(dp(222), -1))
+
+        status = text("Preparando Windows…", 10f, CYAN, true)
+        side.addView(status, LinearLayout.LayoutParams(-1, dp(28)))
+        details = text(
+            "Selecione sua ISO original do Windows 10. O NEVOZ não inclui a mídia nem a licença.",
+            8f, MUTED, false
+        )
+        details.setLineSpacing(dp(2), 1f)
+        side.addView(details, LinearLayout.LayoutParams(-1, dp(63)))
+
+        progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
+        progress.max = 100
+        progress.progress = 0
+        side.addView(progress, LinearLayout.LayoutParams(-1, dp(5)))
+
+        installQemu = button("1  BAIXAR QEMU")
+        chooseIso = button("2  ESCOLHER ISO")
+        makeDisk = button("3  CRIAR DISCO 40 GB")
+        installWindows = button("4  INSTALAR PELA ISO")
+        openWindows = button("ABRIR PELO DISCO")
+        listOf(installQemu, chooseIso, makeDisk, installWindows, openWindows).forEach { b ->
+            val p = LinearLayout.LayoutParams(-1, dp(36))
+            p.topMargin = dp(6)
+            side.addView(b, p)
+        }
+
+        stopWindows = button("PARAR WINDOWS")
+        val stopParams = LinearLayout.LayoutParams(-1, dp(32))
+        stopParams.topMargin = dp(8)
+        side.addView(stopWindows, stopParams)
+
+        val vmNote = text(
+            "Em celular com 4 GB de RAM, o Windows pode ficar lento. Feche Arch/Debian antes de iniciar.",
+            7.5f, 0xffffd69b.toInt(), false
+        )
+        vmNote.setLineSpacing(dp(2), 1f)
+        val noteParams = LinearLayout.LayoutParams(-1, dp(44))
+        noteParams.topMargin = dp(5)
+        side.addView(vmNote, noteParams)
+
+        displayPanel = FrameLayout(this).apply {
+            background = round(0xff02070e.toInt(), 15, 0xff385a7b.toInt())
+            clipToOutline = true
+        }
+        val displayParams = LinearLayout.LayoutParams(0, -1, 1f)
+        displayParams.leftMargin = dp(8)
+        workingArea.addView(displayPanel, displayParams)
+
+        display = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setBackgroundColor(Color.BLACK)
+            contentDescription = "Tela do Windows 10"
+        }
+        displayPanel.addView(display, FrameLayout.LayoutParams(-1, -1))
+        display.setOnTouchListener { view, event -> handleDisplayTouch(view, event) }
+
+        val overlay = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(5), dp(4), dp(5), dp(4))
+            background = round(0xdd07162a.toInt(), 10, 0xff34506d.toInt())
+        }
+        val overlayParams = FrameLayout.LayoutParams(-1, dp(40), Gravity.BOTTOM)
+        overlayParams.setMargins(dp(8), 0, dp(8), dp(8))
+        displayPanel.addView(overlay, overlayParams)
+
+        keyboardToggle = smallButton("TECLADO")
+        rightMouse = smallButton("BOTÃO DIREITO")
+        ctrlAltDel = smallButton("CTRL + ALT + DEL")
+        stopWindows.setOnClickListener { stopVm() }
+        keyboardToggle.setOnClickListener { toggleKeyboard() }
+        rightMouse.setOnClickListener {
+            rightClick = !rightClick
+            rightMouse.text = if (rightClick) "DIREITO ATIVO" else "BOTÃO DIREITO"
+        }
+        ctrlAltDel.setOnClickListener { vnc?.sendCtrlAltDelete() }
+
+        overlay.addView(keyboardToggle, LinearLayout.LayoutParams(0, -1, 1f))
+        overlay.addView(rightMouse, LinearLayout.LayoutParams(0, -1, 1.3f))
+        overlay.addView(ctrlAltDel, LinearLayout.LayoutParams(0, -1, 1.4f))
+
+        input = EditText(this).apply {
+            setSingleLine(true)
+            textSize = 12f
+            setTextColor(WHITE)
+            setHintTextColor(MUTED)
+            hint = "Toque aqui e digite no Windows"
+            visibility = View.GONE
+            setPadding(dp(8), 0, dp(8), 0)
+            setBackground(round(0xff142c49.toInt(), 8, 0xff47769b.toInt()))
+        }
+        val keyboardParams = LinearLayout.LayoutParams(-1, dp(36))
+        keyboardParams.topMargin = dp(5)
+        page.addView(workingArea, LinearLayout.LayoutParams(-1, 0, 1f))
+        page.addView(input, keyboardParams)
+        input.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(editable: android.text.Editable?) {
+                val value = editable?.toString().orEmpty()
+                if (value.isNotEmpty()) {
+                    value.forEach { vnc?.sendCharacter(it) }
+                    input.removeTextChangedListener(this)
+                    input.setText("")
+                    input.setSelection(0)
+                    input.addTextChangedListener(this)
+                }
+            }
+        })
+        input.setOnKeyListener { _, keyCode, event ->
+            if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
+            when (keyCode) {
+                KeyEvent.KEYCODE_DEL -> { sendKey(0xff08); true }
+                KeyEvent.KEYCODE_ENTER -> { sendKey(0xff0d); true }
+                KeyEvent.KEYCODE_TAB -> { sendKey(0xff09); true }
+                else -> false
+            }
+        }
+
+        setContentView(page)
+
+        installQemu.setOnClickListener { installQemu() }
+        chooseIso.setOnClickListener { chooseIso() }
+        makeDisk.setOnClickListener { createDisk() }
+        installWindows.setOnClickListener { startVm(true) }
+        openWindows.setOnClickListener { startVm(false) }
+    }
+
+    private fun installQemu() {
+        if (controller.installer.isInstalled) {
+            toast("QEMU já está instalado")
+            refreshState()
+            return
+        }
+        setBusy(true, "Baixando o motor QEMU…")
+        worker.execute {
+            val result = kotlinx.coroutines.runBlocking {
+                controller.installer.installQemu { value, message ->
+                    main.post {
+                        progress.progress = value
+                        details.text = message
+                    }
+                }
+            }
+            main.post {
+                setBusy(false, result.fold({ "QEMU pronto" }, { "Falha ao instalar QEMU" }))
+                details.text = result.fold(
+                    { "Motor instalado. Agora escolha sua ISO do Windows 10." },
+                    { it.message ?: "Não foi possível instalar o motor." }
+                )
+                refreshState()
+            }
+        }
+    }
+
+    private fun chooseIso() {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "application/octet-stream"
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        @Suppress("DEPRECATION")
+        startActivityForResult(intent, REQUEST_WINDOWS_ISO)
+    }
+
+    @Deprecated("Deprecated by platform, retained for compatibility with the Android source scaffold")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_WINDOWS_ISO || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        setBusy(true, "Copiando ISO para o armazenamento do NEVOZ…")
+        worker.execute {
+            val result = controller.copyWindowsIso(uri) { value ->
+                main.post {
+                    progress.progress = value
+                    details.text = "Copiando ISO: " + value + "%"
+                }
+            }
+            main.post {
+                setBusy(false, if (result.isSuccess) "ISO pronta" else "Falha ao copiar ISO")
+                details.text = result.fold(
+                    { "ISO salva no perfil Windows 10." },
+                    { it.message ?: "Não foi possível copiar a ISO." }
+                )
+                refreshState()
+            }
+        }
+    }
+
+    private fun createDisk() {
+        setBusy(true, "Criando disco virtual de 40 GB…")
+        worker.execute {
+            val result = controller.createVirtualDisk()
+            main.post {
+                setBusy(false, if (result.isSuccess) "Disco pronto" else "Falha no disco")
+                details.text = result.fold(
+                    { "Disco virtual separado criado. Agora instale pela ISO." },
+                    { it.message ?: "Não foi possível criar o disco." }
+                )
+                refreshState()
+            }
+        }
+    }
+
+    private fun startVm(bootIso: Boolean) {
+        if (controller.isRunning) {
+            connectVnc()
+            return
+        }
+        if (!controller.installer.isInstalled || !controller.diskFile.isFile) {
+            toast("Prepare primeiro o QEMU e o disco virtual")
+            return
+        }
+        if (bootIso && !controller.isoFile.isFile) {
+            toast("Escolha uma ISO do Windows 10 primeiro")
+            return
+        }
+        setBusy(true, "Iniciando Windows 10…")
+        worker.execute {
+            val result = controller.startWindows(bootIso)
+            main.post {
+                setBusy(false, result.fold({ "Conectando à tela do Windows…" }, { "Falha ao iniciar Windows" }))
+                details.text = result.fold(
+                    { if (bootIso) "Instalador do Windows iniciando…" else "Windows iniciando pelo disco…" },
+                    { it.message ?: "O QEMU não conseguiu iniciar." }
+                )
+                if (result.isSuccess) {
+                    retryCount = 0
+                    main.postDelayed({ connectVnc() }, 2500)
+                }
+                refreshState()
+            }
+        }
+    }
+
+    private fun connectVnc() {
+        if (!controller.isRunning) {
+            status.text = "O processo QEMU foi encerrado"
+            details.text = "Verifique o log em files/windows10/qemu.log."
+            refreshState()
+            return
+        }
+        if (!isConnecting.compareAndSet(false, true)) return
+        status.text = "Conectando à tela do Windows…"
+        val client = NevozVncClient(
+            NevozWindowsVmController.VNC_HOST,
+            NevozWindowsVmController.VNC_PORT,
+            this
+        )
+        vnc = client
+        client.connect()
+    }
+
+    private fun stopVm() {
+        vnc?.disconnect()
+        vnc = null
+        controller.stopWindows()
+        isConnecting.set(false)
+        display.setImageDrawable(null)
+        display.setBackgroundColor(Color.BLACK)
+        status.text = "Windows desligado"
+        details.text = "O disco virtual e a ISO continuam salvos."
+        refreshState()
+    }
+
+    private fun handleDisplayTouch(view: View, event: MotionEvent): Boolean {
+        val bitmap = display.drawable ?: return false
+        val frameWidth = bitmap.intrinsicWidth
+        val frameHeight = bitmap.intrinsicHeight
+        if (frameWidth <= 0 || frameHeight <= 0) return false
+
+        val scale = min(view.width.toFloat() / frameWidth, view.height.toFloat() / frameHeight)
+        val shownWidth = frameWidth * scale
+        val shownHeight = frameHeight * scale
+        val offsetX = (view.width - shownWidth) / 2f
+        val offsetY = (view.height - shownHeight) / 2f
+        val x = ((event.x - offsetX) / scale).toInt().coerceIn(0, frameWidth - 1)
+        val y = ((event.y - offsetY) / scale).toInt().coerceIn(0, frameHeight - 1)
+        val mask = when (event.action) {
+            MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> if (rightClick) 4 else 1
+            else -> 0
+        }
+        vnc?.sendPointer(x, y, mask)
+        return true
+    }
+
+    private fun toggleKeyboard() {
+        keyboardVisible = !keyboardVisible
+        input.visibility = if (keyboardVisible) View.VISIBLE else View.GONE
+        if (keyboardVisible) {
+            input.requestFocus()
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                .showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
+        } else {
+            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                .hideSoftInputFromWindow(input.windowToken, 0)
+            display.requestFocus()
+        }
+    }
+
+    private fun sendKey(keySym: Int) {
+        vnc?.sendKey(keySym, true)
+        vnc?.sendKey(keySym, false)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (keyboardVisible) return super.dispatchKeyEvent(event)
+        if (event.action != KeyEvent.ACTION_DOWN) return super.dispatchKeyEvent(event)
+        val symbol = when (event.keyCode) {
+            KeyEvent.KEYCODE_DEL -> 0xff08
+            KeyEvent.KEYCODE_ENTER -> 0xff0d
+            KeyEvent.KEYCODE_TAB -> 0xff09
+            KeyEvent.KEYCODE_ESCAPE -> 0xff1b
+            KeyEvent.KEYCODE_DPAD_LEFT -> 0xff51
+            KeyEvent.KEYCODE_DPAD_UP -> 0xff52
+            KeyEvent.KEYCODE_DPAD_RIGHT -> 0xff53
+            KeyEvent.KEYCODE_DPAD_DOWN -> 0xff54
+            else -> event.unicodeChar.takeIf { it in 32..255 } ?: 0
+        }
+        if (symbol != 0) {
+            sendKey(symbol)
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun refreshState() {
+        installQemu.isEnabled = !controller.installer.isInstalled
+        chooseIso.isEnabled = controller.installer.isInstalled
+        makeDisk.isEnabled = controller.installer.isInstalled
+        installWindows.isEnabled = controller.installer.isInstalled &&
+            controller.diskFile.isFile && controller.isoFile.isFile && !controller.isRunning
+        openWindows.isEnabled = controller.installer.isInstalled &&
+            controller.diskFile.isFile && !controller.isRunning
+        stopWindows.isEnabled = controller.isRunning
+        if (controller.installer.isInstalled && status.text.toString().startsWith("Preparando")) {
+            status.text = "QEMU pronto"
+        }
+    }
+
+    private fun setBusy(busy: Boolean, label: String) {
+        status.text = label
+        progress.visibility = if (busy) View.VISIBLE else View.GONE
+        installQemu.isEnabled = !busy && !controller.installer.isInstalled
+        chooseIso.isEnabled = !busy && controller.installer.isInstalled
+        makeDisk.isEnabled = !busy && controller.installer.isInstalled
+        installWindows.isEnabled = !busy && controller.installer.isInstalled && controller.isoFile.isFile && controller.diskFile.isFile
+        openWindows.isEnabled = !busy && controller.installer.isInstalled && controller.diskFile.isFile
+        stopWindows.isEnabled = !busy && controller.isRunning
+    }
+
+    override fun onConnected(width: Int, height: Int) {
+        main.post {
+            isConnecting.set(false)
+            status.text = "Windows conectado"
+            details.text = "Toque na tela para controlar. Use o teclado quando precisar digitar."
+            progress.visibility = View.GONE
+        }
+    }
+
+    override fun onFrame(bitmap: android.graphics.Bitmap) {
+        main.post {
+            if (!isFinishing) {
+                display.setImageBitmap(bitmap)
+                displayPanel.invalidate()
+            }
+        }
+    }
+
+    override fun onError(message: String) {
+        main.post {
+            isConnecting.set(false)
+            status.text = "Tela do Windows indisponível"
+            details.text = message
+            if (controller.isRunning && retryCount < 4) {
+                retryCount++
+                main.postDelayed({ connectVnc() }, 1500)
+            }
+        }
+    }
+
+    override fun onDisconnected() {
+        main.post {
+            isConnecting.set(false)
+            if (!controller.isRunning) {
+                status.text = "Windows desligado"
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        vnc?.disconnect()
+        controller.stopWindows()
+        worker.shutdownNow()
+        super.onDestroy()
+    }
+
+    private fun text(value: String, size: Float, color: Int, bold: Boolean): TextView =
+        TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            gravity = Gravity.CENTER_VERTICAL
+            includeFontPadding = false
+            if (bold) setTypeface(Typeface.DEFAULT, Typeface.BOLD)
+        }
+
+    private fun button(label: String): Button = Button(this).apply {
+        text = label
+        textSize = 8f
+        isAllCaps = false
+        setTextColor(WHITE)
+        setPadding(dp(4), 0, dp(4), 0)
+        minHeight = dp(32)
+        background = round(0xff183a5a.toInt(), 9, 0xff48749a.toInt())
+    }
+
+    private fun smallButton(label: String): Button = button(label).apply {
+        textSize = 7f
+        setPadding(dp(3), 0, dp(3), 0)
+    }
+
+    private fun round(fill: Int, radius: Int, stroke: Int): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = dp(radius).toFloat()
+            setColor(fill)
+            setStroke(dp(1), stroke)
+        }
+
+    private fun dp(value: Int): Int =
+        TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_DIP, value.toFloat(),
+            resources.displayMetrics
+        ).toInt()
+
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    }
+}
