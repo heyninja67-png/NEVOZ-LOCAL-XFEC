@@ -155,6 +155,11 @@ jobs:
           runtime_libs = config.get("runtime_libs")
           if runtime_libs and not (root / runtime_libs).is_dir():
               raise SystemExit(f"Missing Android runtime libraries directory: {root / runtime_libs}")
+          if runtime_libs:
+              runtime_files = [item for item in (root / runtime_libs).rglob("*") if item.is_file()]
+              print(f"Runtime library files: {len(runtime_files)}")
+              if not runtime_files:
+                  raise SystemExit(f"Android runtime libraries directory is empty: {root / runtime_libs}")
           for required in ("src/android/java", "src/android/res", "src/android/proguard-rules.pro"):
               if not (root / required).exists():
                   raise SystemExit(f"Missing Android packaging input: {root / required}")
