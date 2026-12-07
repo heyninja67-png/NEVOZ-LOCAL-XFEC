@@ -2,11 +2,14 @@ package com.nevoz.app.windows
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
+import android.app.DownloadManager
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
@@ -24,6 +27,9 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.webkit.WebChromeClient
 import android.net.Uri
 import android.util.TypedValue
 import android.text.Editable
@@ -54,6 +60,9 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private var retryCount = 0
     private var vncConnected = false
     private var windowsBootedFromDisk = false
+    private var isoDownloadId: Long = -1L
+    private var isoDownloadPoll: Runnable? = null
+    private var microsoftPortal: Dialog? = null
 
     private lateinit var status: TextView
     private lateinit var headerState: TextView
@@ -752,32 +761,213 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
 
     private fun showIsoOptions() {
         AlertDialog.Builder(this)
-            .setTitle("Imagem do Windows 10")
-            .setItems(arrayOf("Abrir download oficial da Microsoft", "Selecionar ISO já baixada")) { _, which ->
-                if (which == 0) {
-                    setupChooseIsoAction = true
-                    showSetupOverlay(
-                        1,
-                        "Baixe a ISO oficial na Microsoft",
-                        "A página oficial será aberta no navegador. Depois de concluir o download, volte ao NEVOZ e toque em SELECIONAR ISO DO WINDOWS."
-                    )
-                    try {
-                        startActivity(Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("https://www.microsoft.com/pt-br/software-download/windows10")
-                        ))
-                    } catch (error: Exception) {
-                        setupChooseIsoAction = false
-                        hideSetupOverlay()
-                        toast("Não foi possível abrir o site da Microsoft")
+            .setTitle("Windows 10 oficial")
+            .setMessage("O NEVOZ pode baixar a ISO diretamente da página oficial da Microsoft e importá-la automaticamente. Não será necessário procurar o arquivo no armazenamento.")
+            .setPositiveButton("BAIXAR PELO NEVOZ") { _, _ -> showMicrosoftIsoPortal() }
+            .setNeutralButton("USAR ISO JÁ BAIXADA") { _, _ -> chooseIsoFile() }
+            .setNegativeButton("CANCELAR", null)
+            .show()
+    }
+
+    private fun showMicrosoftIsoPortal() {
+        val dialog = Dialog(this)
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(0xff071629.toInt())
+        }
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(6), dp(8), dp(6))
+            background = round(0xff0e2945.toInt(), 0, 0xff476d8f.toInt())
+        }
+        val title = text("MICROSOFT  /  WINDOWS 10 ISO", 8.5f, WHITE, true)
+        toolbar.addView(title, LinearLayout.LayoutParams(0, dp(34), 1f))
+        val external = smallButton("NAVEGADOR")
+        external.setOnClickListener {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://www.microsoft.com/pt-br/software-download/windows10ISO")))
+            } catch (_: Exception) {
+                toast("Não foi possível abrir o navegador")
+            }
+        }
+        toolbar.addView(external, LinearLayout.LayoutParams(dp(92), dp(32)))
+        val close = smallButton("FECHAR")
+        val closeParams = LinearLayout.LayoutParams(dp(72), dp(32))
+        closeParams.leftMargin = dp(6)
+        toolbar.addView(close, closeParams)
+        close.setOnClickListener { dialog.dismiss() }
+        shell.addView(toolbar, LinearLayout.LayoutParams(-1, dp(46)))
+
+        val web = WebView(this)
+        web.settings.javaScriptEnabled = true
+        web.settings.domStorageEnabled = true
+        web.settings.loadsImagesAutomatically = true
+        web.settings.javaScriptCanOpenWindowsAutomatically = true
+        web.settings.setSupportMultipleWindows(false)
+        web.webViewClient = WebViewClient()
+        web.webChromeClient = WebChromeClient()
+        android.webkit.CookieManager.getInstance().setAcceptCookie(true)
+        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
+        web.setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
+            enqueueWindowsIsoDownload(url, userAgent, mimeType, contentLength)
+            dialog.dismiss()
+        }
+        shell.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
+        dialog.setContentView(shell)
+        dialog.setOnDismissListener {
+            try { web.stopLoading(); web.destroy() } catch (_: Exception) {}
+            if (microsoftPortal === dialog) microsoftPortal = null
+        }
+        dialog.show()
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        dialog.window?.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.MATCH_PARENT
+        )
+        microsoftPortal = dialog
+        web.loadUrl("https://www.microsoft.com/pt-br/software-download/windows10ISO")
+    }
+
+    private fun enqueueWindowsIsoDownload(
+        url: String,
+        userAgent: String?,
+        mimeType: String?,
+        contentLength: Long
+    ) {
+        val uri = try { Uri.parse(url) } catch (_: Exception) { null }
+        val host = uri?.host?.lowercase().orEmpty()
+        if (uri == null || uri.scheme != "https" ||
+            !(host.endsWith("microsoft.com") || host.endsWith("windows.com"))) {
+            toast("O endereço de download não parece ser da Microsoft. Abra o site oficial e tente novamente.")
+            return
+        }
+        try {
+            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val directory = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            directory?.mkdirs()
+            val target = java.io.File(directory, "NEVOZ-Windows10-x64.iso")
+            if (target.exists()) target.delete()
+            val request = DownloadManager.Request(uri)
+                .setTitle("ISO oficial do Windows 10")
+                .setDescription("Baixando da Microsoft pelo NEVOZ")
+                .setMimeType(mimeType ?: "application/octet-stream")
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(false)
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS,
+                    "NEVOZ-Windows10-x64.iso")
+            userAgent?.takeIf { it.isNotBlank() }?.let {
+                request.addRequestHeader("User-Agent", it)
+            }
+            isoDownloadId = manager.enqueue(request)
+            showSetupOverlay(1, "Baixando Windows 10 da Microsoft",
+                "Download oficial iniciado. O NEVOZ acompanhará o progresso e importará a ISO automaticamente.")
+            setupChooseIsoAction = false
+            pollWindowsIsoDownload(isoDownloadId)
+        } catch (error: Exception) {
+            toast("Não foi possível iniciar o download: ${error.message ?: "erro desconhecido"}")
+        }
+    }
+
+    private fun pollWindowsIsoDownload(downloadId: Long) {
+        isoDownloadPoll?.let { main.removeCallbacks(it) }
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val poll = object : Runnable {
+            override fun run() {
+                if (isFinishing || downloadId != isoDownloadId) return
+                val query = DownloadManager.Query().setFilterById(downloadId)
+                val cursor = try { manager.query(query) } catch (_: Exception) { null }
+                if (cursor == null) {
+                    showSetupOverlay(1, "Verificando download",
+                        "Aguarde enquanto o Android confirma o estado do arquivo.")
+                    main.postDelayed(this, 900)
+                    return
+                }
+                var finished = false
+                var successful = false
+                var reason = 0
+                var percent: Int? = null
+                cursor.use {
+                    if (it.moveToFirst()) {
+                        val statusIndex = it.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                        val totalIndex = it.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+                        val currentIndex = it.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                        val reasonIndex = it.getColumnIndex(DownloadManager.COLUMN_REASON)
+                        val statusValue = if (statusIndex >= 0) it.getInt(statusIndex) else -1
+                        val total = if (totalIndex >= 0) it.getLong(totalIndex) else -1L
+                        val current = if (currentIndex >= 0) it.getLong(currentIndex) else 0L
+                        if (total > 0) percent = (current * 100L / total).toInt().coerceIn(0, 100)
+                        if (statusValue == DownloadManager.STATUS_SUCCESSFUL) {
+                            finished = true
+                            successful = true
+                        } else if (statusValue == DownloadManager.STATUS_FAILED) {
+                            finished = true
+                            reason = if (reasonIndex >= 0) it.getInt(reasonIndex) else 0
+                        }
+                    } else {
+                        finished = true
+                        reason = -1
                     }
-                } else {
-                    setupChooseIsoAction = false
-                    chooseIsoFile()
+                }
+                when {
+                    successful -> importDownloadedWindowsIso(downloadId, manager)
+                    finished -> {
+                        isoDownloadId = -1L
+                        showSetupOverlay(1, "Download não concluído",
+                            "A Microsoft/Android informou o código $reason. Verifique a conexão e tente novamente.")
+                        setupAction.text = "VER DIAGNÓSTICO"
+                        toast("Falha ao baixar a ISO do Windows")
+                    }
+                    else -> {
+                        showSetupOverlay(1, "Baixando Windows 10 da Microsoft",
+                            "O arquivo está sendo baixado diretamente do servidor oficial.",
+                            percent)
+                        main.postDelayed(this, 650)
+                    }
                 }
             }
-            .setNegativeButton("Cancelar", null)
-            .show()
+        }
+        isoDownloadPoll = poll
+        main.post(poll)
+    }
+
+    private fun importDownloadedWindowsIso(downloadId: Long, manager: DownloadManager) {
+        isoDownloadId = -1L
+        val uri = manager.getUriForDownloadedFile(downloadId)
+        if (uri == null) {
+            showSetupOverlay(1, "Download concluído, mas sem arquivo",
+                "O Android não retornou o arquivo baixado. Abra o diagnóstico para verificar o armazenamento.")
+            return
+        }
+        setBusy(true, "Importando a ISO baixada…")
+        worker.execute {
+            val result = controller.copyWindowsIso(uri) { value ->
+                main.post {
+                    showSetupOverlay(1, "Importando a ISO do Windows",
+                        "Copiando e preparando a imagem oficial no armazenamento privado do NEVOZ.", value)
+                }
+            }
+            main.post {
+                setBusy(false, result.fold({ "ISO pronta" }, { "Falha ao importar ISO" }))
+                details.text = result.fold(
+                    { "ISO oficial importada automaticamente. Agora crie o disco virtual e instale o Windows." },
+                    { it.message ?: "Não foi possível importar a ISO baixada." }
+                )
+                if (result.isSuccess) {
+                    setupChooseIsoAction = false
+                    showSetupOverlay(2, "ISO pronta",
+                        "A imagem foi importada. O próximo passo é criar o disco virtual de 40 GB.")
+                    setupAction.text = "CONTINUAR"
+                    setupAction.setOnClickListener {
+                        hideSetupOverlay()
+                        createDisk()
+                    }
+                }
+                refreshState()
+            }
+        }
     }
 
     private fun chooseIsoFile() {
