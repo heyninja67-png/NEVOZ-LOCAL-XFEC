@@ -54,6 +54,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private var keyboardVisible = false
     private var retryCount = 0
     private var vncConnected = false
+    private var windowsBootedFromDisk = false
 
     private lateinit var status: TextView
     private lateinit var details: TextView
@@ -268,8 +269,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
 
     private fun installFirefox() {
         val client = vnc
-        if (!controller.isRunning || !vncConnected || client == null) {
-            toast("Inicie o Windows 10 e aguarde a conexão antes de instalar o Firefox")
+        if (!controller.isRunning || !vncConnected || !windowsBootedFromDisk || client == null) {
+            toast("Conclua a instalação do Windows e abra pelo disco antes de instalar o Firefox")
             return
         }
 
@@ -414,6 +415,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         worker.execute {
             val result = controller.startWindows(bootIso)
             main.post {
+                if (result.isSuccess) windowsBootedFromDisk = !bootIso
                 setBusy(false, result.fold({ "Conectando à tela do Windows…" }, { "Falha ao iniciar Windows" }))
                 details.text = result.fold(
                     { if (bootIso) "Instalador iniciando. A chave pode ser pulada e informada depois." else "Windows iniciando pelo disco…" },
@@ -448,6 +450,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
 
     private fun stopVm() {
         vncConnected = false
+        windowsBootedFromDisk = false
         firefoxButton.isEnabled = false
         vnc?.disconnect()
         vnc = null
@@ -530,7 +533,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         openWindows.isEnabled = controller.installer.isInstalled &&
             controller.diskFile.isFile && !controller.isRunning
         stopWindows.isEnabled = controller.isRunning
-        firefoxButton.isEnabled = controller.isRunning && vncConnected && !isConnecting.get()
+        firefoxButton.isEnabled = controller.isRunning && vncConnected && windowsBootedFromDisk && !isConnecting.get()
         if (controller.installer.isInstalled && status.text.toString().startsWith("Preparando")) {
             status.text = "QEMU pronto"
         }
@@ -545,7 +548,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         installWindows.isEnabled = !busy && controller.installer.isInstalled && controller.isoFile.isFile && controller.diskFile.isFile
         openWindows.isEnabled = !busy && controller.installer.isInstalled && controller.diskFile.isFile
         stopWindows.isEnabled = !busy && controller.isRunning
-        firefoxButton.isEnabled = !busy && controller.isRunning && vncConnected && !isConnecting.get()
+        firefoxButton.isEnabled = !busy && controller.isRunning && vncConnected && windowsBootedFromDisk && !isConnecting.get()
     }
 
     override fun onConnected(width: Int, height: Int) {
@@ -553,7 +556,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             isConnecting.set(false)
             retryCount = 0
             vncConnected = true
-            firefoxButton.isEnabled = true
+            firefoxButton.isEnabled = windowsBootedFromDisk
             status.text = "Windows conectado"
             details.text = "Toque na tela para controlar. Use o teclado quando precisar digitar."
             progress.visibility = View.GONE
@@ -589,6 +592,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             vncConnected = false
             firefoxButton.isEnabled = false
             if (!controller.isRunning) {
+                windowsBootedFromDisk = false
                 status.text = "Windows desligado"
             }
         }
