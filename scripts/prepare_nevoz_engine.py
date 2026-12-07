@@ -20,7 +20,7 @@ except ImportError as exc:  # pragma: no cover - CI installs PyYAML
     raise SystemExit("PyYAML is required. Install it with: python -m pip install pyyaml") from exc
 
 UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
-VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg")
+VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg", "windows-ambient.svg")
 
 PROGRESS_HTML = r'''<!doctype html>
 <html lang="pt-BR"><head>
@@ -131,6 +131,7 @@ def copy_ui(root: Path, engine: Path) -> None:
             "archlinux": "192",
             "debian": "192",
             "windows10": "192",
+            "windows-ambient": "1920",
         }
         subprocess.run(
             ["rsvg-convert", "--width", widths[source.stem], "--output", str(output), str(source)],
@@ -162,13 +163,14 @@ def configure_manifest(engine: Path) -> None:
             "index.html", "styles.css", "app.js", "manifest.webmanifest",
             "nevoz-cloud-server.png", "nevoz-hero.png", "nevoz-waterwall.png",
             "nevoz-wordmark.png", "windows10.png", "archlinux.png",
-            "debian.png", "setup-progress.html", "unsupported.html",
+            "debian.png", "windows-ambient.png", "setup-progress.html", "unsupported.html",
         }
     ]
     android["assets"] = list(dict.fromkeys(android["assets"] + [
         "assets/nevoz-icon.png", "assets/nevoz-waterwall.png",
         "assets/nevoz-wordmark.png", "assets/archlinux.png", "assets/debian.png",
-        "assets/windows10.png", "assets/setup-progress.html", "assets/unsupported.html",
+        "assets/windows10.png", "assets/windows-ambient.png",
+        "assets/setup-progress.html", "assets/unsupported.html",
     ]))
 
     manifest = android.setdefault("manifest", {})
