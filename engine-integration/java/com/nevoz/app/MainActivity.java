@@ -291,7 +291,7 @@ public final class MainActivity extends Activity {
         View flexible = new View(this);
         card.addView(flexible, new LinearLayout.LayoutParams(1, 0, 1));
         card.addView(text("Windows 10", compact ? 13 : 16, WHITE, true));
-        TextView state = text("ROBLOX PC · EXPERIMENTAL", 7, 0xFFFFD89B, true);
+        TextView state = text("WINDOWS 10 · ISO x64", 7, 0xFFFFD89B, true);
         state.setLetterSpacing(0.05f);
         LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(18));
         stateParams.topMargin = dp(5);
@@ -385,7 +385,7 @@ public final class MainActivity extends Activity {
     private void showWindowsInfo() {
         new AlertDialog.Builder(this)
                 .setTitle("Windows 10")
-                .setMessage("O NEVOZ tenta usar KVM quando o Android permite e, caso não esteja acessível, usa QEMU TCG multi-thread. Abra o link de download da Microsoft na tela seguinte e selecione a ISO x64. Durante a instalação, você pode escolher “Não tenho uma chave do produto” e ativar depois com uma licença. Em aparelhos com 4 GB de RAM, o desempenho ainda pode ser limitado.")
+                .setMessage("Este é o Windows 10 x64 completo iniciado a partir da ISO selecionada e instalado no disco virtual de 40 GB; não é uma tela que imita o Windows. O QEMU emula o PC x64 no Android ARM64 e tenta KVM quando disponível, com TCG multi-thread como alternativa. O Firefox 64-bit pode ser instalado dentro do Windows pela ação da tela da máquina virtual. Durante a instalação do Windows, você pode escolher “Não tenho uma chave do produto” e ativar depois com uma licença.")
                 .setPositiveButton("Entendi", null).show();
     }
 
