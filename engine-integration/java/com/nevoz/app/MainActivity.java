@@ -297,6 +297,10 @@ public final class MainActivity extends Activity {
         card.setOnClickListener(v -> selectDistro(id));
 
         ImageView icon = assetImage(iconName);
+        // Brand colors keep the monochrome Simple Icons marks visible on dark cards.
+        icon.setColorFilter("debian".equals(id)
+                ? Color.rgb(215, 10, 83)
+                : Color.rgb(23, 147, 209));
         LinearLayout.LayoutParams iconParams = new LinearLayout.LayoutParams(dp(34), dp(34));
         iconParams.rightMargin = dp(8);
         card.addView(icon, iconParams);
