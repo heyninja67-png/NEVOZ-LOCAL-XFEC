@@ -56,7 +56,7 @@ h1{font-size:clamp(22px,3.3vw,38px);line-height:1.08;margin:24px 0 9px}
 <section class="left">
 <div class="brand"><img class="logo" src="nevoz-icon.png" alt="NEVOZ"><div>NEVOZ<div class="kicker">LOCAL DESKTOP</div></div></div>
 <h1>Preparando seu<br>ambiente Linux.</h1>
-<p class="desc">O primeiro download prepara o Arch Linux ARM64 e o desktop XFCE no armazenamento deste celular. Depois, o sistema fica salvo para as próximas aberturas.</p>
+<p class="desc">O primeiro download prepara a distribuição Linux ARM64 selecionada e o desktop XFCE no armazenamento deste celular. Depois, o sistema fica salvo para as próximas aberturas.</p>
 <div class="visual"><span class="dot"></span><span>INSTALAÇÃO LOCAL · SEM SERVIDOR</span></div>
 </section>
 <section class="right">
