@@ -33,11 +33,15 @@ O NEVOZ tenta KVM primeiro quando o Android expõe `/dev/kvm` com permissão de 
 
 O Windows não é incluído no NEVOZ. O atalho no app abre a página da Microsoft para obter a mídia; depois, selecione o arquivo ISO salvo. Não é obrigatório inserir a chave durante a instalação: quando a opção aparecer, escolha “Não tenho uma chave do produto”. Para ativar, é necessária uma licença digital ou chave válida. O suporte regular do Windows 10 terminou em 14 de outubro de 2025; considere os riscos de segurança antes de usá-lo.
 
-### Atalho experimental para Roblox no Windows
+### Windows 10 completo e navegador Firefox
 
-A tela do Windows ganhou o botão **ROBLOX PC · ABRIR DOWNLOAD**. Com o Windows iniciado e a tela VNC conectada, ele usa o atalho Win+R para abrir `roblox.com/download` no navegador do próprio Windows. O usuário ainda precisa baixar e instalar o cliente oficial de PC.
+O terceiro card inicia uma máquina QEMU x86_64 e instala o **Windows 10 completo** a partir da ISO x64 selecionada pelo usuário. O arquivo ISO é a mídia de instalação real do Windows; o NEVOZ não cria uma interface que imita o Windows, nem transforma Arch ou Debian em Windows. O conteúdo do Windows é gravado no disco virtual RAW de 40 GB e pode ser iniciado novamente pelo botão **Abrir pelo disco**.
 
-**Importante:** o atalho não garante que o Roblox PC execute. A Roblox exige Windows 10/11 de 64 bits e DirectX 10 ou superior; o vídeo virtual atual do QEMU não fornece aceleração 3D/DirectX 10 garantida, e o processador x86_64 é emulado em ARM64. Por isso, o instalador ou o jogo pode falhar ou ficar muito lento, sobretudo em aparelhos com 4 GB de RAM. O teste é experimental, não uma promessa de compatibilidade. A alternativa mais realista para jogar neste aparelho é a versão Android da Roblox, fora do Windows.
+O Windows não vem embutido no APK. Na primeira configuração, baixe a mídia pela página oficial da Microsoft e selecione a ISO x64. Assim, a edição e os componentes instalados dependem da ISO escolhida. O licenciamento e a ativação continuam sendo responsabilidade do usuário.
+
+A tela da máquina virtual inclui a ação **INSTALAR FIREFOX 64-BIT**. Quando o Windows estiver iniciado e conectado à internet, ela executa no próprio Windows o download oficial da Mozilla para Windows x64 e inicia a instalação silenciosa. O Windows também costuma incluir Microsoft Edge, que pode ser usado para navegar e baixar outros programas. A instalação do Firefox depende da rede da máquina virtual estar funcionando.
+
+Como o telefone é ARM64, o QEMU precisa emular o processador x86_64. O desempenho não é igual ao de um PC, e em aparelhos com 4 GB de RAM a máquina virtual pode ficar limitada. Arch Linux e Debian continuam independentes e não são removidos nem substituídos pelo Windows.
 
 ## Ambientes disponíveis
 
