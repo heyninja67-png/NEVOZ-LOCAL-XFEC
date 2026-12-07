@@ -201,6 +201,33 @@ jobs:
           ! grep -q 'pacman -Q evince' engine/src/core/config.rs
           grep -q 'SENTRY_DSN: &str = ""' engine/src/core/config.rs
 
+      - name: Align generated Java and Kotlin JVM targets
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+
+          source = Path("engine/patches/xbuild/xbuild/src/gradle/mod.rs")
+          text = source.read_text(encoding="utf-8")
+          anchor = """                packagingOptions {{
+          """
+          config = """                compileOptions {{
+                    sourceCompatibility JavaVersion.VERSION_17
+                    targetCompatibility JavaVersion.VERSION_17
+                }}
+                kotlinOptions {{
+                    jvmTarget = '17'
+                }}
+                packagingOptions {{
+          """
+          if text.count(anchor) != 1:
+              raise SystemExit("Could not uniquely locate generated Android app Gradle configuration")
+          source.write_text(text.replace(anchor, config, 1), encoding="utf-8")
+          print("Generated Android app now targets Java 17 and Kotlin 17")
+          PY
+          grep -q 'sourceCompatibility JavaVersion.VERSION_17' engine/patches/xbuild/xbuild/src/gradle/mod.rs
+          grep -q "jvmTarget = '17'" engine/patches/xbuild/xbuild/src/gradle/mod.rs
+
       - name: Install patched xbuild
         run: |
           cargo install --path engine/patches/xbuild/xbuild --force
