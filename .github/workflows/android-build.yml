@@ -136,6 +136,10 @@ jobs:
           grep -q '"-accel", "kvm"' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           grep -q 'VNC_PORT = 5901' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           grep -q 'windows10' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          grep -q 'ROBLOX PC' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'explorer https://www.roblox.com/download' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'DirectX 10' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'ROBLOX PC · EXPERIMENTAL' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'software-download/windows10' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'Não tenho uma chave do produto' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           test -f engine/assets/nevoz-icon.png
