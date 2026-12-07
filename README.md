@@ -4,14 +4,14 @@ Esta versão integra um desktop Linux ARM64 local ao NEVOZ com **interface princ
 
 ## O que foi integrado
 
-- O NEVOZ abre em um painel Android **nativo**, horizontal, em tela cheia e sem rolagem, com uma arte de desktop em arquivo de imagem, cartões com logotipos de distribuições e painel compacto de hardware.
+- O NEVOZ abre em um painel Android **nativo**, horizontal, em tela cheia e sem rolagem, com ilustração vetorial convertida em imagem, logotipos das distribuições e indicadores compactos de hardware.
 - A logo original NEVOZ é usada na tela principal, no progresso da instalação e no ícone do aplicativo.
 - O botão **Instalar e abrir** inicia o instalador; **Abrir meu Linux** inicia uma instalação já concluída.
 - O motor usa PRoot (sem root), Arch Linux ARM64 ou Debian 13 Trixie ARM64, ambos com ambiente gráfico XFCE.
 - O Linux aparece em uma atividade Android nativa, renderizada pelo compositor Wayland do motor.
 - A primeira abertura baixa o root filesystem e instala o desktop. A tela de progresso do instalador continua sendo uma página leve porque o motor upstream envia o progresso por WebSocket.
 - O download de ambos os rootfs usa até seis conexões HTTP Range em paralelo, blocos retomáveis, buffer de escrita de 1 MiB e fallback automático quando o servidor não suporta faixas. Arquivos parciais são preservados entre tentativas.
-- Arch usa até seis downloads paralelos pelo `pacman`; Debian usa `apt-get` com instalação não interativa e sem recomendações opcionais. O primeiro lote foi reduzido ao desktop XFCE, labwc, XWayland, PipeWire, ferramentas de arquivo e fontes.
+- Arch usa até seis downloads paralelos pelo `pacman`; Debian usa `apt-get` em modo não interativo, fila de download concorrente, sem recomendações opcionais e sem iniciar serviços dentro do PRoot. O primeiro lote foi reduzido ao núcleo XFCE, labwc, XWayland, PipeWire, ferramentas de arquivo e fontes.
 - Depois da instalação, tocar em **Abrir [distro]** inicia a sessão local sem baixar novamente o sistema base. As instalações ficam separadas: Arch em `files/arch` e Debian em `files/linux/debian`; trocar de opção não apaga nem substitui o outro sistema.
 - Os arquivos do Linux são guardados no armazenamento privado do aplicativo. Apagar os dados/desinstalar o NEVOZ também apaga esse ambiente.
 - O workflow baixa o motor upstream num commit fixo, aplica a integração NEVOZ e compila o APK ARM64.
@@ -25,13 +25,13 @@ O painel mostra Windows 10 como opção futura/experimental, mas não inicia uma
 - **Arch Linux ARM64** — instalação original preservada para quem já a possui.
 - **Debian 13 Trixie ARM64** — opção adicional com rootfs menor e XFCE instalado por APT.
 
-A primeira tela permite escolher entre as duas. Cada distribuição tem seu próprio diretório de sistema. Alpine não aparece como opção instalável porque o repositório estável ARM64 verificado não oferece a versão de `labwc` exigida por este ambiente gráfico.
+A primeira tela permite escolher entre as duas. **Debian 13 Trixie é o padrão para instalações novas**, porque seu arquivo-base ARM64 é menor. Se o aplicativo detectar um Arch já instalado de uma versão anterior, ele mantém o Arch selecionado. Cada distribuição tem seu próprio diretório; trocar de opção não apaga os arquivos do outro sistema. Alpine não aparece como opção instalável porque o repositório estável ARM64 verificado não oferece a versão de `labwc` exigida por este ambiente gráfico.
 
 ## Importante: isto não é Cloud PC
 
 Os dois sistemas rodam localmente no Android por PRoot, não em uma VM remota ou servidor. CPU, RAM, armazenamento e bateria são recursos do próprio telefone.
 
-Este modo também **não é uma VM remota ou um servidor de Cloud PC**. O próprio celular executa o ambiente Linux. CPU, RAM, armazenamento e bateria são recursos do aparelho. Nenhuma outra pessoa recebe acesso remoto ao telefone por causa desta integração.
+Nenhuma pessoa recebe acesso remoto ao telefone por causa desta integração.
 
 ## Requisitos e impacto no telefone
 
@@ -86,7 +86,7 @@ O código-fonte completo do motor é obtido pelo workflow durante o build, não 
 
 ## O que ainda precisa ser validado
 
-O código e o workflow precisam ser compilados novamente após estas alterações. A interface usa arte rasterizada a partir de SVGs e logotipos reais e foi organizada para caber numa única tela horizontal, sem ScrollView. Ainda precisa de validação visual num Android ARM64 real. O download exibe percentual real quando há bytes transferidos; durante sincronização/instalação de pacotes, mostra a etapa em andamento sem fingir que a barra continua avançando. A velocidade segue limitada pela conexão, pelos mirrors e pelo armazenamento.
+O progresso anterior ficava em 15% porque o motor upstream mostrava a etapa 3 de 13 (instalação dos pacotes), não o percentual real do download. A tela atual calcula o percentual de bytes baixados quando o servidor informa o tamanho e usa uma animação de atividade durante sincronização e instalação, sem inventar um percentual. A interface usa arte em arquivo e logotipos oficiais das distribuições; foi projetada para caber numa única tela horizontal, sem rolagem. Ainda precisa de validação visual num Android ARM64 real. A velocidade continua limitada pela conexão, pelos mirrors e pelo armazenamento.
 
 ## Referências técnicas
 
