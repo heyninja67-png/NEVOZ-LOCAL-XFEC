@@ -101,6 +101,7 @@ class NevozWindowsVmController(context: Context) {
                 "-name", "NEVOZ Windows 10",
                 "-machine", "pc,accel=tcg",
                 "-cpu", "qemu64",
+                "-L", File(installer.usrDir, "share/qemu").absolutePath,
                 "-m", "2048",
                 "-smp", "2",
                 "-vga", "std",
