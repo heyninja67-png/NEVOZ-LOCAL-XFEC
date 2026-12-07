@@ -53,6 +53,10 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private var isConnecting = AtomicBoolean(false)
     private var rightClick = false
     private var keyboardVisible = false
+    private var autoKeyboardEnabled = true
+    private var displayTouchStartX = 0f
+    private var displayTouchStartY = 0f
+    private var displayTouchMoved = false
     private var retryCount = 0
     private var vncConnected = false
     private var windowsBootedFromDisk = false
@@ -101,6 +105,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         super.onCreate(savedInstanceState)
         requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        autoKeyboardEnabled = isoPreferences.getBoolean("auto_keyboard", true)
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         enableFullscreen()
         buildScreen()
         refreshState()
@@ -245,6 +251,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         display = ImageView(this).apply {
             scaleType = ImageView.ScaleType.FIT_CENTER
             setBackgroundColor(Color.BLACK)
+            isFocusableInTouchMode = true
             contentDescription = "Área de trabalho real do Windows 10"
         }
         displayPanel.addView(display, FrameLayout.LayoutParams(-1, -1))
@@ -329,7 +336,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         controlsParams.bottomMargin = dp(12)
         displayPanel.addView(controlPanel, controlsParams)
 
-        keyboardToggle = smallButton("⌨  TECLADO")
+        keyboardToggle = smallButton(if (autoKeyboardEnabled) "⌨  AUTO: ON" else "⌨  AUTO: OFF")
         rightMouse = smallButton("◉  CLIQUE DIREITO")
         ctrlAltDel = smallButton("CTRL + ALT + DEL")
         stopWindows = smallButton("⏻  DESLIGAR")
@@ -342,7 +349,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             if (index > 0) p.leftMargin = dp(6)
             controlPanel.addView(item, p)
         }
-        keyboardToggle.setOnClickListener { toggleKeyboard() }
+        keyboardToggle.setOnClickListener { toggleAutoKeyboard() }
+        keyboardToggle.setOnLongClickListener { toggleKeyboard(); true }
         rightMouse.setOnClickListener {
             rightClick = !rightClick
             rightMouse.text = if (rightClick) "◉  DIREITO ATIVO" else "◉  CLIQUE DIREITO"
@@ -372,7 +380,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             override fun afterTextChanged(editable: Editable?) {
                 val value = editable?.toString().orEmpty()
                 if (value.isNotEmpty()) {
-                    value.forEach { vnc?.sendCharacter(it) }
+                    value.codePoints().forEach { codePoint -> vnc?.sendCharacter(codePoint) }
                     input.removeTextChangedListener(this)
                     input.setText("")
                     input.setSelection(0)
@@ -1246,6 +1254,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     }
 
     private fun stopVm() {
+        hideMobileKeyboard()
         vncConnected = false
         windowsBootedFromDisk = false
         firefoxButton.isEnabled = false
@@ -1282,26 +1291,73 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         val offsetY = (view.height - shownHeight) / 2f
         val x = ((event.x - offsetX) / scale).toInt().coerceIn(0, frameWidth - 1)
         val y = ((event.y - offsetY) / scale).toInt().coerceIn(0, frameHeight - 1)
-        val mask = when (event.action) {
+        val action = event.actionMasked
+        when (action) {
+            MotionEvent.ACTION_DOWN -> {
+                displayTouchStartX = event.x
+                displayTouchStartY = event.y
+                displayTouchMoved = false
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (kotlin.math.hypot(
+                        (event.x - displayTouchStartX).toDouble(),
+                        (event.y - displayTouchStartY).toDouble()
+                    ) > dp(10)) displayTouchMoved = true
+            }
+        }
+        val mask = when (action) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> if (rightClick) 4 else 1
             else -> 0
         }
         vnc?.sendPointer(x, y, mask)
+
+        // VNC only sends mouse events, not the guest's text-field focus. In automatic mode,
+        // open Android's IME just after a tap so the focused Windows field can receive typing.
+        if (action == MotionEvent.ACTION_UP && autoKeyboardEnabled && !displayTouchMoved) {
+            main.postDelayed({
+                if (autoKeyboardEnabled && vncConnected && controller.isRunning) {
+                    showMobileKeyboard()
+                }
+            }, 220)
+        }
         return true
     }
 
+    private fun toggleAutoKeyboard() {
+        autoKeyboardEnabled = !autoKeyboardEnabled
+        isoPreferences.edit().putBoolean("auto_keyboard", autoKeyboardEnabled).apply()
+        keyboardToggle.text = if (autoKeyboardEnabled) "⌨  AUTO: ON" else "⌨  AUTO: OFF"
+        if (!autoKeyboardEnabled && keyboardVisible) hideMobileKeyboard()
+        toast(
+            if (autoKeyboardEnabled) "Teclado automático ativado"
+            else "Automático desligado. Segure o botão para abrir o teclado manualmente."
+        )
+    }
+
     private fun toggleKeyboard() {
-        keyboardVisible = !keyboardVisible
-        input.visibility = if (keyboardVisible) View.VISIBLE else View.GONE
-        if (keyboardVisible) {
-            input.requestFocus()
-            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-                .showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)
-        } else {
-            (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
-                .hideSoftInputFromWindow(input.windowToken, 0)
-            display.requestFocus()
+        if (keyboardVisible) hideMobileKeyboard() else showMobileKeyboard()
+    }
+
+    private fun showMobileKeyboard() {
+        if (!vncConnected || isFinishing || isDestroyed) return
+        keyboardVisible = true
+        input.visibility = View.VISIBLE
+        input.requestFocus()
+        input.post {
+            if (isFinishing || isDestroyed || !vncConnected) return@post
+            val manager = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            if (!manager.showSoftInput(input, InputMethodManager.SHOW_IMPLICIT)) {
+                manager.showSoftInput(input, InputMethodManager.SHOW_FORCED)
+            }
         }
+    }
+
+    private fun hideMobileKeyboard() {
+        keyboardVisible = false
+        val manager = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        manager.hideSoftInputFromWindow(input.windowToken, 0)
+        input.visibility = View.GONE
+        display.requestFocus()
     }
 
     private fun sendKey(keySym: Int) {
@@ -1425,7 +1481,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             status.text = "Windows conectado"
             headerState.text = "●  TELA CONECTADA"
             headerState.setTextColor(GREEN)
-            details.text = "Toque na tela para controlar. Use o teclado quando precisar digitar."
+            details.text = if (autoKeyboardEnabled) "Toque na tela: o teclado do celular abre automaticamente para digitar. O modo AUTO pode ser desligado no controle inferior." else "Toque para controlar. Segure o botão do teclado para abrir a digitação manualmente."
             progress.visibility = View.GONE
             showSetupOverlay(3, "Tela conectada", "Recebendo a imagem real do Windows…")
         }
