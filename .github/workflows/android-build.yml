@@ -27,6 +27,9 @@ jobs:
           ref: 94249de31cd8051700182f60de8bb15086fab793
           path: engine
 
+      - name: Remove broken optional upstream submodule metadata
+        run: rm -f engine/.gitmodules
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
@@ -81,8 +84,35 @@ jobs:
 
       - name: Prepare NEVOZ integration
         run: |
+          set -euo pipefail
           python scripts/prepare_nevoz_engine.py --engine engine
           python -m py_compile scripts/prepare_nevoz_engine.py
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          manifest = Path("engine/manifest.yaml")
+          config = yaml.safe_load(manifest.read_text(encoding="utf-8"))
+          application = config.setdefault("android", {}).setdefault("manifest", {}).setdefault("application", {})
+          activities = application.get("activities", [])
+          # The upstream manifest contains an empty activity placeholder for xbuild.
+          # NEVOZ supplies both named activities itself; remove the leftover {} entry.
+          application["activities"] = [
+              activity for activity in activities
+              if isinstance(activity, dict)
+              and isinstance(activity.get("name"), str)
+              and activity["name"].strip()
+          ]
+          manifest.write_text(
+              yaml.safe_dump(config, sort_keys=False, allow_unicode=True, width=120),
+              encoding="utf-8",
+          )
+          names = [activity["name"] for activity in application["activities"]]
+          assert "com.nevoz.app.MainActivity" in names, names
+          assert "android.app.NativeActivity" in names, names
+          assert all(names), names
+          print("Android activities validated:", ", ".join(names))
+          PY
           test -f engine/src/android/java/com/nevoz/app/MainActivity.java
           test -f engine/assets/index.html
           grep -q 'SENTRY_DSN: &str = ""' engine/src/core/config.rs
