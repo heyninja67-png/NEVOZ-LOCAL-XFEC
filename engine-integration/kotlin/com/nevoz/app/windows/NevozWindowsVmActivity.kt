@@ -289,7 +289,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                 details.text = "Solicitando a instalação do Firefox dentro do Windows…"
                 main.postDelayed({
                     if (controller.isRunning && vncConnected && vnc === client) {
-                        val command = "powershell -NoProfile -Command \"[Net.ServicePointManager]::SecurityProtocol=3072;\\$p=\\$env:TEMP+'\\\\NEVOZ-Firefox.exe';(New-Object Net.WebClient).DownloadFile('https://download.mozilla.org/?product=firefox-latest&os=win64&lang=pt-BR',\\$p);Start-Process -FilePath \\$p -ArgumentList '/S' -Wait\""
+                        val command = "powershell -NoProfile -Command \"[Net.ServicePointManager]::SecurityProtocol=3072;\$p=\$env:TEMP+'\\NEVOZ-Firefox.exe';(New-Object Net.WebClient).DownloadFile('https://download.mozilla.org/?product=firefox-latest&os=win64&lang=pt-BR',\$p);Start-Process -FilePath \$p -ArgumentList '/S' -Wait\""
                         command.forEach { character -> client.sendCharacter(character) }
                         client.sendKey(0xff0d, true)
                         client.sendKey(0xff0d, false)
@@ -587,7 +587,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         main.post {
             isConnecting.set(false)
             vncConnected = false
-            robloxPc.isEnabled = false
+            firefoxButton.isEnabled = false
             if (!controller.isRunning) {
                 status.text = "Windows desligado"
             }
