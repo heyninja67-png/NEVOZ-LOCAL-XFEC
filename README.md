@@ -4,21 +4,21 @@ Esta versão integra um desktop Linux ARM64 local ao NEVOZ com **interface princ
 
 ## O que foi integrado
 
-- O NEVOZ abre em um painel Android **nativo**, horizontal, em tela cheia e sem rolagem, com cartões compactos para Linux e Windows 10.
+- O NEVOZ abre em um painel Android **nativo**, horizontal, em tela cheia e sem rolagem, com um painel de sistemas lado a lado, ilustração de desktop desenhada no Android e cartões compactos para Linux e Windows 10.
 - A logo original NEVOZ é usada na tela principal, no progresso da instalação e no ícone do aplicativo.
 - O botão **Instalar e abrir** inicia o instalador; **Abrir meu Linux** inicia uma instalação já concluída.
 - O motor usa PRoot (sem root), Arch Linux ARM64 e o ambiente gráfico XFCE.
 - O Linux aparece em uma atividade Android nativa, renderizada pelo compositor Wayland do motor.
 - A primeira abertura baixa o root filesystem e instala o desktop. A tela de progresso do instalador continua sendo uma página leve porque o motor upstream envia o progresso por WebSocket.
-- O download do sistema tenta quatro conexões HTTP Range em paralelo, com arquivos de bloco retomáveis, buffer de escrita de 1 MiB e fallback automático para uma conexão quando o servidor não suporta faixas. Arquivos parciais são preservados entre tentativas/reaberturas.
-- O `pacman` usa até cinco downloads paralelos. A instalação inicial foi reduzida para o núcleo XFCE, Wayland, teclado virtual, ferramentas de arquivo e áudio; Firefox e Evince foram retirados do primeiro lote para diminuir downloads adicionais.
+- O download do sistema tenta seis conexões HTTP Range em paralelo, com blocos retomáveis, buffer de escrita de 1 MiB e fallback automático para uma conexão quando o servidor não suporta faixas. Arquivos parciais são preservados entre tentativas/reaberturas.
+- O `pacman` usa até seis downloads paralelos. O primeiro lote foi enxugado para o núcleo XFCE, Wayland, ferramentas de arquivo, fontes leves e áudio. O teclado virtual extra e os portais de desktop foram retirados porque a edição Android já fornece o teclado do aparelho; Firefox e Evince também ficam fora da instalação inicial.
 - Depois da instalação, tocar em **Abrir meu Linux** inicia a sessão local sem baixar novamente o sistema base.
 - Os arquivos do Linux são guardados no armazenamento privado do aplicativo. Apagar os dados/desinstalar o NEVOZ também apaga esse ambiente.
 - O workflow baixa o motor upstream num commit fixo, aplica a integração NEVOZ e compila o APK ARM64.
 
 ## Windows 10: cartão experimental, não instalador ativo
 
-O painel mostra Windows 10 como opção futura/experimental, mas não inicia uma VM nesta versão. O motor NEVOZ atual executa Arch Linux ARM64 em PRoot, sem root. Um exemplo de Windows 10 ARM64 em Android com aceleração QEMU/KVM exige kernel com KVM, `/dev/kvm` e acesso privilegiado; esses requisitos não são garantidos em Android comum. O uso de QEMU sem aceleração pode ser muito lento e consumir muita memória e armazenamento. Além disso, o suporte normal do Windows 10 terminou em 14 de outubro de 2025. Veja as fontes da Microsoft e os requisitos do exemplo QEMU na seção de referências.
+O painel mostra Windows 10 como opção futura/experimental, mas não inicia uma VM nesta versão. O motor NEVOZ atual executa Arch Linux ARM64 em PRoot, sem root. Um exemplo de Windows 10 ARM64 em Android com aceleração QEMU/KVM exige kernel com KVM, `/dev/kvm` e acesso privilegiado; esses requisitos não são garantidos em Android comum. Projetos que tentam iniciar Windows por QEMU sem virtualização apontam consumo elevado de memória, armazenamento e desempenho reduzido; um projeto atual de Windows em Android recomenda 8 GB de RAM e cerca de 35 GB livres. Por isso, não é correto prometer uma VM de Windows 10 utilizável num celular com 4 GB. O cartão é informativo e mostra os requisitos, sem iniciar uma instalação falsa. Veja as fontes na seção de referências.
 
 ## Importante: isto não é Linux Mint nem Cloud PC
 
@@ -82,7 +82,7 @@ O código-fonte completo do motor é obtido pelo workflow durante o build, não 
 
 ## O que ainda precisa ser validado
 
-O código e o workflow precisam ser compilados novamente após estas alterações. A interface nativa ainda precisa de teste visual num Android ARM64 real, especialmente proporção horizontal, toque, instalação inicial, abertura do XFCE, teclado, som, suspensão/retomada e persistência do root filesystem. O ajuste de download reduz reinícios e operações de escrita, mas não garante uma taxa de transferência maior que a conexão e o servidor.
+O código e o workflow precisam ser compilados novamente após estas alterações. A interface nativa foi organizada para caber numa única tela horizontal sem ScrollView, mas ainda precisa de validação visual num Android ARM64 real. O ajuste de download usa seis faixas paralelas quando suportadas, retoma blocos interrompidos e reduz pacotes do primeiro início; ainda assim, não garante taxa maior que a conexão, o espelho de pacotes ou o armazenamento do aparelho.
 
 ## Referências técnicas
 
