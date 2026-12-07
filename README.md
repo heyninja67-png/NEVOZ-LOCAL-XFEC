@@ -4,21 +4,23 @@ Esta versão integra um desktop Linux ARM64 local ao NEVOZ com **interface princ
 
 ## O que foi integrado
 
-- O NEVOZ abre em um painel Android **nativo**, horizontal, em tela cheia e sem rolagem, com ilustração vetorial convertida em imagem, logotipos das distribuições e indicadores compactos de hardware.
+- O fundo de gotas azuis é uma arte vetorial original inspirada na referência enviada. A imagem de referência continha marca d’água Dreamstime e não foi redistribuída no APK.
+- O wordmark NEVOZ usa contornos vetoriais gerados a partir da fonte Melon Squishy fornecida no ZIP; o arquivo OTF não é incluído no repositório nem no APK.
+- O NEVOZ abre em um painel Android **nativo**, horizontal e em tela cheia, com fundo original de gotas azuis, wordmark Melon Squishy e cards de sistema inspirados na biblioteca de consoles.
 - A logo original NEVOZ é usada na tela principal, no progresso da instalação e no ícone do aplicativo.
 - O botão **Instalar e abrir** inicia o instalador; **Abrir meu Linux** inicia uma instalação já concluída.
 - O motor usa PRoot (sem root), Arch Linux ARM64 ou Debian 13 Trixie ARM64, ambos com ambiente gráfico XFCE.
 - O Linux aparece em uma atividade Android nativa, renderizada pelo compositor Wayland do motor.
 - A primeira abertura baixa o root filesystem e instala o desktop. A tela de progresso do instalador continua sendo uma página leve porque o motor upstream envia o progresso por WebSocket.
 - O download de ambos os rootfs usa até seis conexões HTTP Range em paralelo, blocos retomáveis, buffer de escrita de 1 MiB e fallback automático quando o servidor não suporta faixas. Arquivos parciais são preservados entre tentativas.
-- Arch usa até seis downloads paralelos pelo `pacman`; Debian usa `apt-get` em modo não interativo, fila de download concorrente, sem recomendações opcionais e sem iniciar serviços dentro do PRoot. O primeiro lote foi reduzido ao núcleo XFCE, labwc, XWayland, PipeWire, ferramentas de arquivo e fontes.
+- Arch usa até seis downloads paralelos pelo `pacman`; Debian usa `apt-get` em modo não interativo, fila de download concorrente, sem recomendações opcionais e sem iniciar serviços dentro do PRoot. O primeiro lote inclui XFCE, labwc, XWayland, PipeWire, ferramentas de arquivo, fontes e Firefox (Firefox ESR no Debian).
 - Depois da instalação, tocar em **Abrir [distro]** inicia a sessão local sem baixar novamente o sistema base. As instalações ficam separadas: Arch em `files/arch` e Debian em `files/linux/debian`; trocar de opção não apaga nem substitui o outro sistema.
 - Os arquivos do Linux são guardados no armazenamento privado do aplicativo. Apagar os dados/desinstalar o NEVOZ também apaga esse ambiente.
 - O workflow baixa o motor upstream num commit fixo, aplica a integração NEVOZ e compila o APK ARM64.
 
 ## Windows 10: cartão experimental, não instalador ativo
 
-O painel mostra Windows 10 como opção futura/experimental, mas não inicia uma VM nesta versão. O motor NEVOZ atual executa Arch Linux ARM64 em PRoot, sem root. Um exemplo de Windows 10 ARM64 em Android com aceleração QEMU/KVM exige kernel com KVM, `/dev/kvm` e acesso privilegiado; esses requisitos não são garantidos em Android comum. Projetos que tentam iniciar Windows por QEMU sem virtualização apontam consumo elevado de memória, armazenamento e desempenho reduzido; um projeto atual de Windows em Android recomenda 8 GB de RAM e cerca de 35 GB livres. Por isso, não é correto prometer uma VM de Windows 10 utilizável num celular com 4 GB. O cartão é informativo e mostra os requisitos, sem iniciar uma instalação falsa. Veja as fontes na seção de referências.
+O painel mostra Windows 10 como um terceiro card, marcado como em desenvolvimento, mas não inicia uma VM nesta versão. O motor NEVOZ atual executa Arch Linux ARM64 em PRoot, sem root. Um exemplo de Windows 10 ARM64 em Android com aceleração QEMU/KVM exige kernel com KVM, `/dev/kvm` e acesso privilegiado; esses requisitos não são garantidos em Android comum. Projetos que tentam iniciar Windows por QEMU sem virtualização apontam consumo elevado de memória, armazenamento e desempenho reduzido; um projeto atual de Windows em Android recomenda 8 GB de RAM e cerca de 35 GB livres. Por isso, não é correto prometer uma VM de Windows 10 utilizável num celular com 4 GB. O cartão é informativo e mostra os requisitos, sem iniciar uma instalação falsa. Veja as fontes na seção de referências.
 
 ## Distribuições disponíveis
 
@@ -28,6 +30,8 @@ O painel mostra Windows 10 como opção futura/experimental, mas não inicia uma
 A primeira tela permite escolher entre as duas. **Debian 13 Trixie é o padrão para instalações novas**, porque seu arquivo-base ARM64 é menor. Se o aplicativo detectar um Arch já instalado de uma versão anterior, ele mantém o Arch selecionado. Cada distribuição tem seu próprio diretório; trocar de opção não apaga os arquivos do outro sistema. Alpine não aparece como opção instalável porque o repositório estável ARM64 verificado não oferece a versão de `labwc` exigida por este ambiente gráfico.
 
 ## Importante: isto não é Cloud PC
+
+**Navegador:** Firefox foi adicionado à checagem e à instalação do Arch; Firefox ESR foi adicionado ao Debian. Ao abrir novamente um Arch já instalado com esta versão, o instalador deve detectar o navegador ausente e instalar o pacote. Isso exige internet e pode adicionar um download considerável.
 
 Os dois sistemas rodam localmente no Android por PRoot, não em uma VM remota ou servidor. CPU, RAM, armazenamento e bateria são recursos do próprio telefone.
 
