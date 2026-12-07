@@ -22,61 +22,58 @@ UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
 UI_IMAGES = ("nevoz-hero.png",)
 
 PROGRESS_HTML = r'''<!doctype html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="color-scheme" content="dark"><title>NEVOZ · Instalação</title>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark"><title>NEVOZ · Instalando Linux</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}
-html,body{width:100%;height:100%;margin:0;overflow:hidden}
-body{background:radial-gradient(ellipse at 12% 8%,#123f5b 0%,transparent 48%),radial-gradient(ellipse at 90% 92%,#172451 0%,transparent 42%),#060c19;color:#eef7ff;font:13px system-ui,Arial,sans-serif;padding:10px}
-.shell{height:100%;width:100%;display:grid;grid-template-columns:minmax(190px,.8fr) minmax(260px,1.2fr);gap:10px}
-.brand,.work{border:1px solid #254766;border-radius:17px;background:linear-gradient(145deg,#122a43eF,#0c1729f5);box-shadow:0 16px 40px #0006;min-height:0}
-.brand{display:flex;flex-direction:column;justify-content:center;padding:clamp(14px,3vw,28px);position:relative;overflow:hidden}
-.brand:after{content:"";position:absolute;width:190px;height:190px;border-radius:50%;border:1px solid #45c5e533;right:-90px;top:-90px;box-shadow:0 0 0 18px #45c5e511,0 0 0 38px #45c5e509}
-.logo{width:54px;height:54px;object-fit:contain;background:#071323;border:1px solid #2a5572;border-radius:15px;padding:5px}
-.name{font-weight:900;letter-spacing:3px;color:#7ae6f5;margin-top:12px;font-size:13px}
-h1{font-size:clamp(18px,3vw,29px);line-height:1.08;margin:8px 0}
-.note{color:#9eb5ce;line-height:1.45;font-size:11px;max-width:34ch}
-.tag{display:inline-flex;align-items:center;width:max-content;margin-top:14px;padding:6px 9px;border-radius:20px;background:#0c3b3a;border:1px solid #226e60;color:#8af1c9;font-size:9px;font-weight:800}
-.work{padding:clamp(13px,2.6vw,24px);display:flex;flex-direction:column;justify-content:center;gap:12px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.kicker{font-size:9px;letter-spacing:1.5px;font-weight:800;color:#6edaf2}
-.step{color:#a7bfd7;font-size:10px}
-.state{font-size:clamp(14px,2.5vw,19px);font-weight:800;margin-top:3px}
-.message{font-size:11px;color:#a9bdd4;line-height:1.45;min-height:32px;max-height:58px;overflow:hidden}
-.bar{height:10px;border-radius:20px;background:#1c304a;border:1px solid #2c4869;overflow:hidden}
-.fill{height:100%;width:0;background:linear-gradient(90deg,#36acd8,#7ce9d4);box-shadow:0 0 18px #4acbe888;transition:width .25s}
-.stats{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#9eb5ce}
-.stats b{font-size:16px;color:#eafaff}
-.log{height:46px;overflow:hidden;border-top:1px solid #29415c;padding-top:7px;font:9px/1.5 ui-monospace,monospace;color:#6e8ba9}
-.footer{font-size:9px;line-height:1.4;color:#748ca8}
-@media(max-height:300px){body{padding:6px}.shell{gap:6px}.brand,.work{border-radius:12px}.work{gap:7px;padding:10px}.logo{width:38px;height:38px}.name{margin-top:6px}.tag{margin-top:7px}.message{min-height:24px;max-height:34px}.log{height:30px}}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{background:#050b18;color:#edf6ff;font:14px system-ui,Arial,sans-serif}
+.screen{width:100%;height:100%;display:flex;align-items:center;gap:5vw;padding:5vh 6vw;background:radial-gradient(ellipse at 15% 10%,#173f60 0,transparent 40%),radial-gradient(ellipse at 90% 100%,#17274f 0,transparent 38%),#050b18}
+.left{width:42%;min-width:0}.brand{display:flex;align-items:center;gap:12px;color:#67dff2;font-weight:900;letter-spacing:3px;font-size:18px}
+.logo{width:42px;height:42px;object-fit:contain;border-radius:12px;background:#0c1c31;padding:5px;border:1px solid #28506c}
+.kicker{font-size:9px;letter-spacing:2px;color:#8baac2;margin-top:2px}
+h1{font-size:clamp(22px,3.3vw,38px);line-height:1.08;margin:24px 0 9px}
+.desc{color:#9db3cb;line-height:1.5;font-size:clamp(10px,1.2vw,14px);max-width:390px}
+.visual{margin-top:20px;display:flex;gap:8px;align-items:center;color:#80dff0;font-size:9px;letter-spacing:1px}
+.dot{height:6px;width:6px;border-radius:50%;background:#61e3b2;box-shadow:0 0 12px #61e3b2}
+.right{flex:1;min-width:0;border:1px solid #264460;border-radius:22px;padding:clamp(16px,3vw,30px);background:linear-gradient(145deg,#10243cdd,#0b1629ee);box-shadow:0 24px 60px #0008}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tag{color:#67dff2;font-size:9px;letter-spacing:1.5px;font-weight:800}
+.percent{font-size:clamp(24px,4vw,42px);font-weight:800;color:#e9f7ff;font-variant-numeric:tabular-nums}
+.track{height:9px;background:#1c3550;border-radius:20px;overflow:hidden;margin:10px 0 12px}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#39bce7,#70e6bc);border-radius:20px;box-shadow:0 0 16px #3bcce8aa;transition:width .2s}
+.phase{font-size:clamp(14px,1.8vw,20px);font-weight:750;margin-bottom:5px}
+.message{min-height:34px;color:#a6bad0;font-size:clamp(10px,1.1vw,13px);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.steps{display:flex;gap:6px;margin-top:16px}
+.step{height:4px;flex:1;border-radius:9px;background:#1b344d}
+.step.active{background:#58d3e9;box-shadow:0 0 8px #58d3e977}
+.foot{margin-top:16px;color:#647f9e;font-size:9px;line-height:1.4}
+@media(max-height:320px){.screen{padding:3vh 5vw}.logo{width:34px;height:34px}h1{margin:12px 0 6px}.visual{margin-top:10px}.right{padding:13px}.steps{margin-top:9px}.foot{margin-top:8px}}
 </style></head>
-<body><main class="shell">
-<section class="brand">
-<img class="logo" src="nevoz-icon.png" alt="NEVOZ">
-<div class="name">NEVOZ · LOCAL DESKTOP</div>
-<h1>Preparando seu Linux.</h1>
-<div class="note">O ambiente Arch Linux ARM64 + XFCE está sendo preparado neste aparelho. Não feche o aplicativo.</div>
-<div class="tag">● INSTALAÇÃO NO DISPOSITIVO</div>
+<body><main class="screen">
+<section class="left">
+<div class="brand"><img class="logo" src="nevoz-icon.png" alt="NEVOZ"><div>NEVOZ<div class="kicker">LOCAL DESKTOP</div></div></div>
+<h1>Preparando seu<br>ambiente Linux.</h1>
+<p class="desc">O primeiro download prepara o Arch Linux ARM64 e o desktop XFCE no armazenamento deste celular. Depois, o sistema fica salvo para as próximas aberturas.</p>
+<div class="visual"><span class="dot"></span><span>INSTALAÇÃO LOCAL · SEM SERVIDOR</span></div>
 </section>
-<section class="work">
-<div class="top"><span class="kicker">CONFIGURAÇÃO DO AMBIENTE</span><span class="step" id="status">CONECTANDO…</span></div>
-<div class="state" id="headline">Iniciando o instalador</div>
-<div class="message" id="message">Conectando ao serviço local de instalação…</div>
-<div class="bar"><div class="fill" id="fill"></div></div>
-<div class="stats"><span id="detail">Aguardando dados do instalador</span><b id="percent">0%</b></div>
-<div class="log" id="log">O progresso aparecerá aqui.</div>
-<div class="footer">A primeira instalação pode demorar conforme a conexão e o armazenamento. Depois, o sistema fica salvo e não precisa ser baixado novamente.</div>
-</section>
-</main>
+<section class="right">
+<div class="top"><span class="tag">NEVOZ SETUP / ARM64</span><span id="percent" class="percent">0%</span></div>
+<div class="track"><div class="fill" id="fill"></div></div>
+<div class="phase" id="status">Conectando ao instalador…</div>
+<div class="message" id="message">Iniciando o ambiente local…</div>
+<div class="steps"><i class="step active"></i><i class="step"></i><i class="step"></i><i class="step"></i></div>
+<div class="foot">Não feche o NEVOZ enquanto o sistema estiver sendo preparado. A duração depende da conexão, do armazenamento e do processador do aparelho.</div>
+</section></main>
 <script>
-(()=>{const q=new URLSearchParams(location.search),port=q.get('port');const fill=document.getElementById('fill'),percent=document.getElementById('percent'),status=document.getElementById('status'),message=document.getElementById('message'),log=document.getElementById('log'),headline=document.getElementById('headline'),detail=document.getElementById('detail');
-if(!port){message.textContent='Não foi possível localizar a porta do instalador.';status.textContent='ERRO';return;}
-let ws;try{ws=new WebSocket('ws://127.0.0.1:'+port,'rust-websocket')}catch(e){message.textContent='Falha ao conectar: '+e;status.textContent='ERRO';return;}
-ws.onmessage=e=>{try{const d=JSON.parse(e.data),p=Math.max(0,Math.min(100,Number(d.progress)||0));fill.style.width=p+'%';percent.textContent=p+'%';status.textContent=d.isError?'ATENÇÃO':(p===100?'CONCLUÍDO':'EM ANDAMENTO');headline.textContent=d.isError?'A instalação encontrou um problema':(p===100?'Ambiente preparado':'Instalando o ambiente Linux');message.textContent=d.message||'Processando…';detail.textContent=d.message||'Processando';log.textContent=(new Date().toLocaleTimeString('pt-BR')+'  '+(d.message||''));if(d.isError){log.style.color='#ff969d';}else{log.style.color='#6e8ba9';}}catch(_){message.textContent='Resposta inválida recebida do instalador.'}};
-ws.onerror=()=>{status.textContent='SEM CONEXÃO';message.textContent='Não foi possível receber o progresso. Verifique a conexão e tente novamente.'};ws.onclose=()=>{if(Number(percent.textContent.replace('%',''))<100)status.textContent='PAUSADO';};})();
+(()=>{const q=new URLSearchParams(location.search),port=q.get('port'),fill=document.getElementById('fill'),percent=document.getElementById('percent'),status=document.getElementById('status'),message=document.getElementById('message'),steps=[...document.querySelectorAll('.step')];
+if(!port){status.textContent='Instalador indisponível';message.textContent='Não foi possível encontrar a conexão de progresso.';return;}
+let ws;try{ws=new WebSocket('ws://127.0.0.1:'+port,'rust-websocket')}catch(e){status.textContent='Falha ao conectar';message.textContent=String(e);return;}
+ws.onmessage=e=>{try{const d=JSON.parse(e.data);const p=Math.max(0,Math.min(100,Number(d.progress)||0));fill.style.width=p+'%';percent.textContent=p+'%';status.textContent=d.isError?'A instalação encontrou um erro':p>=100?'Instalação concluída':'Instalando o ambiente Linux';message.textContent=d.message||'Processando…';steps.forEach((node,i)=>node.classList.toggle('active',p>=i*25));if(d.isError){status.style.color='#ff8995'}else{status.style.color='#edf6ff'}}catch(_){message.textContent='Resposta inválida recebida do instalador.'}};
+ws.onerror=()=>{status.textContent='Falha de comunicação';message.textContent='Verifique a internet e tente abrir o desktop novamente.'};
+ws.onclose=()=>{if(Number(percent.textContent.replace('%',''))<100)status.textContent='Conexão com o instalador encerrada';};
+})();
 </script></body></html>'''
 
 UNSUPPORTED_HTML = r'''<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NEVOZ · Compatibilidade</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#080d1b;color:#edf5ff;font:15px system-ui;padding:24px}.card{max-width:560px;padding:30px;border:1px solid #29405f;border-radius:20px;background:#111e32}h1{margin:0 0 12px}p{color:#9eb0c9;line-height:1.65}</style></head><body><main class="card"><h1>Este aparelho não é compatível</h1><p>O NEVOZ Linux local requer Android 7 ou superior e arquitetura ARM64 (arm64-v8a). Nenhum arquivo do sistema foi instalado.</p></main></body></html>'''
@@ -187,7 +184,7 @@ fn download_arch_fs_parallel(
     destination: &Path,
     sender: &Sender<SetupMessage>,
 ) -> Result<(), String> {
-    const PARTS: u64 = 4;
+    const PARTS: u64 = 6;
     const MIN_SIZE: u64 = 16 * 1024 * 1024;
 
     let client = reqwest::blocking::Client::builder()
@@ -237,7 +234,7 @@ fn download_arch_fs_parallel(
     let progress = Arc::new(Mutex::new(already_downloaded));
     let last_report = Arc::new(Mutex::new(already_downloaded / (8 * 1024 * 1024)));
     let _ = sender.send(SetupMessage::Progress(format!(
-        "Downloading Arch Linux ARM64 using 4 parallel connections ({:.0} MB)...",
+        "Downloading Arch Linux ARM64 using 6 parallel connections ({:.0} MB)...",
         total as f64 / 1024.0 / 1024.0
     )));
 
@@ -322,7 +319,7 @@ fn download_arch_fs_parallel(
                                 };
                                 if should_report {
                                     let _ = sender.send(SetupMessage::Progress(format!(
-                                        "Downloading Arch Linux ARM64: {:.0} / {:.0} MB (4 connections)",
+                                        "Downloading Arch Linux ARM64: {:.0} / {:.0} MB (6 connections)",
                                         total_now as f64 / 1024.0 / 1024.0,
                                         total as f64 / 1024.0 / 1024.0
                                     )));
@@ -608,11 +605,11 @@ def patch_lean_install(engine: Path) -> None:
     config = config_path.read_text(encoding="utf-8")
 
     check = r'''fn default_check() -> String {
-    "pacman -Q noto-fonts && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q xdg-desktop-portal && pacman -Q xdg-desktop-portal-gtk && pacman -Q squeekboard && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard"
+    "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard"
         .to_string()
 }'''
     install = r'''fn default_install() -> String {
-    "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar noto-fonts xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland xdg-desktop-portal xdg-desktop-portal-gtk squeekboard pipewire pipewire-audio pipewire-alsa wl-clipboard"
+    "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard"
         .to_string()
 }'''
     config, count_check = re.subn(
@@ -656,7 +653,7 @@ fn configure_pacman_parallel_downloads() {
             output.push_str(line);
             output.push('\n');
             if !inserted {
-                output.push_str("ParallelDownloads = 5\n");
+                output.push_str("ParallelDownloads = 6\n");
                 inserted = true;
             }
             continue;
@@ -675,7 +672,7 @@ fn configure_pacman_parallel_downloads() {
     }
 
     if !inserted {
-        output.push_str("\n[options]\nParallelDownloads = 5\n");
+        output.push_str("\n[options]\nParallelDownloads = 6\n");
     }
     if let Err(error) = fs::write(&path, output) {
         log::warn!("Could not enable parallel pacman downloads: {error}");
