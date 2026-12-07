@@ -22,26 +22,36 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout NEVOZ
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout pinned Local Desktop engine
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: localdesktop/localdesktop.github.io
           ref: 94249de31cd8051700182f60de8bb15086fab793
           path: engine
 
       - name: Remove broken optional upstream submodule metadata
-        run: rm -f engine/.gitmodules
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The pinned upstream checkout contains an optional stale gitlink without
+          # a matching .gitmodules URL. Remove gitlinks from this temporary checkout's
+          # index (not the source files) so checkout cleanup does not try to recurse.
+          while IFS= read -r submodule_path; do
+            [ -n "$submodule_path" ] || continue
+            git -C engine rm --cached --force -r -- "$submodule_path"
+          done < <(git -C engine ls-files --stage | awk '$1 == "160000" {print $4}')
+          rm -f engine/.gitmodules
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Setup Gradle 8.14.3
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.14.3'
 
@@ -56,7 +66,7 @@ jobs:
           workspaces: "engine -> engine/target"
 
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.x'
 
@@ -103,6 +113,9 @@ jobs:
           manifest = Path("engine/manifest.yaml")
           config = yaml.safe_load(manifest.read_text(encoding="utf-8"))
           application = config.setdefault("android", {}).setdefault("manifest", {}).setdefault("application", {})
+          # AGP 8+ replaces the deprecated manifest attribute with the Gradle DSL
+          # packaging.jniLibs.useLegacyPackaging, which remains enabled by xbuild.
+          application.pop("extract_native_libs", None)
           activities = application.get("activities", [])
           # The upstream manifest contains an empty activity placeholder for xbuild.
           # NEVOZ supplies both named activities itself; remove the leftover {} entry.
@@ -201,32 +214,62 @@ jobs:
           ! grep -q 'pacman -Q evince' engine/src/core/config.rs
           grep -q 'SENTRY_DSN: &str = ""' engine/src/core/config.rs
 
-      - name: Align generated Java and Kotlin JVM targets
+      - name: Patch Android Gradle configuration and native packaging
         run: |
           set -euo pipefail
           python - <<'PY'
           from pathlib import Path
 
-          source = Path("engine/patches/xbuild/xbuild/src/gradle/mod.rs")
-          text = source.read_text(encoding="utf-8")
-          anchor = """                packagingOptions {{
+          gradle_root = Path("engine/patches/xbuild/xbuild/src/gradle")
+          build_file = gradle_root / "build.gradle"
+          build_text = build_file.read_text(encoding="utf-8")
+          if build_text.count("version '8.7.3'") != 2:
+              raise SystemExit("Could not uniquely locate both pinned Android Gradle Plugin versions")
+          build_text = build_text.replace("version '8.7.3'", "version '8.13.2'")
+          old_clean = """          task clean(type: Delete) {
+              delete rootProject.buildDir
+          }
           """
-          config = """                compileOptions {{
+          new_clean = """          tasks.register("clean", Delete) {
+              delete rootProject.layout.buildDirectory
+          }
+          """
+          if old_clean not in build_text:
+              raise SystemExit("Could not locate deprecated Gradle clean task")
+          build_file.write_text(build_text.replace(old_clean, new_clean, 1), encoding="utf-8")
+
+          source = gradle_root / "mod.rs"
+          text = source.read_text(encoding="utf-8")
+          old_android_packaging = """                packagingOptions {{
+                    jniLibs {{
+                        useLegacyPackaging true
+                    }}
+                }}
+          """
+          new_android_packaging = """                compileOptions {{
                     sourceCompatibility JavaVersion.VERSION_17
                     targetCompatibility JavaVersion.VERSION_17
                 }}
                 kotlinOptions {{
                     jvmTarget = '17'
                 }}
-                packagingOptions {{
+                packaging {{
+                    jniLibs {{
+                        useLegacyPackaging true
+                        keepDebugSymbols += ['**/*.so']
+                    }}
+                }}
           """
-          if text.count(anchor) != 1:
-              raise SystemExit("Could not uniquely locate generated Android app Gradle configuration")
-          source.write_text(text.replace(anchor, config, 1), encoding="utf-8")
-          print("Generated Android app now targets Java 17 and Kotlin 17")
+          if text.count(old_android_packaging) != 1:
+              raise SystemExit("Could not uniquely locate generated Android packaging configuration")
+          source.write_text(text.replace(old_android_packaging, new_android_packaging, 1), encoding="utf-8")
+          print("AGP 8.13.2, Gradle 8.14-compatible clean task, Java/Kotlin 17 and explicit native library packaging configured")
           PY
+          grep -q "version '8.13.2'" engine/patches/xbuild/xbuild/src/gradle/build.gradle
+          grep -q 'tasks.register("clean", Delete)' engine/patches/xbuild/xbuild/src/gradle/build.gradle
           grep -q 'sourceCompatibility JavaVersion.VERSION_17' engine/patches/xbuild/xbuild/src/gradle/mod.rs
           grep -q "jvmTarget = '17'" engine/patches/xbuild/xbuild/src/gradle/mod.rs
+          grep -q "keepDebugSymbols += \['\*\*/\*.so'\]" engine/patches/xbuild/xbuild/src/gradle/mod.rs
 
       - name: Install patched xbuild
         run: |
