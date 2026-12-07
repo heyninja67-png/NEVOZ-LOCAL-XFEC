@@ -56,7 +56,9 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private var windowsBootedFromDisk = false
 
     private lateinit var status: TextView
+    private lateinit var headerState: TextView
     private lateinit var details: TextView
+    private lateinit var machineInfo: TextView
     private lateinit var progress: ProgressBar
     private lateinit var installQemu: Button
     private lateinit var chooseIso: Button
@@ -121,14 +123,14 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             letterSpacing = 0.04f
         }
         header.addView(brand, LinearLayout.LayoutParams(dp(112), dp(38)))
-        header.addView(text("ESPAÇO WINDOWS", 9f, MUTED, true),
+        header.addView(text("WINDOWS 10  /  PC VIRTUAL", 9f, MUTED, true),
             LinearLayout.LayoutParams(0, dp(34), 1f))
-        val statePill = text("●  PRONTO PARA CONFIGURAR", 8f, GREEN, true).apply {
+        headerState = text("●  CONFIGURAÇÃO", 8f, GREEN, true).apply {
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(7), dp(12), dp(7))
             background = round(0x222bd49a, 30, 0x6659d7ae)
         }
-        header.addView(statePill, LinearLayout.LayoutParams(-2, dp(30)))
+        header.addView(headerState, LinearLayout.LayoutParams(-2, dp(30)))
         val back = button("VOLTAR").apply {
             textSize = 9f
             setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0)
@@ -151,7 +153,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
 
         side.addView(text("WINDOWS 10", 17f, WHITE, true),
             LinearLayout.LayoutParams(-1, dp(22)))
-        side.addView(text("Prepare sua máquina virtual", 9f, MUTED, false),
+        side.addView(text("x64  ·  ISO REAL  ·  QEMU LOCAL", 8f, CYAN, true),
             LinearLayout.LayoutParams(-1, dp(16)))
 
         status = text("Tudo pronto para começar", 9f, CYAN, true).apply {
@@ -163,7 +165,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         side.addView(status, statusParams)
 
         details = text(
-            "Configure os três itens abaixo. Depois, instale o Windows pela sua ISO original.",
+            "Prepare o QEMU, selecione a ISO original e crie o disco virtual. O desempenho depende da aceleração disponível no aparelho.",
             8.5f, MUTED, false
         )
         details.setLineSpacing(dp(2).toFloat(), 1f)
@@ -202,11 +204,16 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         openParams.topMargin = dp(6)
         side.addView(openWindowsAction, openParams)
 
-        val foot = text("Windows x64 emulado • desempenho depende do aparelho", 7f, 0xff91abc3.toInt(), false)
+        val foot = text("EMULAÇÃO x64  ·  PODE SER LENTA SEM KVM", 7f, 0xffffd69b.toInt(), true)
         foot.gravity = Gravity.CENTER
         val footParams = LinearLayout.LayoutParams(-1, dp(18))
         footParams.topMargin = dp(2)
         side.addView(foot, footParams)
+        machineInfo = text("VER DIAGNÓSTICO DO QEMU", 7f, CYAN, true).apply {
+            gravity = Gravity.CENTER
+            setOnClickListener { showDiagnostics() }
+        }
+        side.addView(machineInfo, LinearLayout.LayoutParams(-1, dp(18)))
 
         displayPanel = FrameLayout(this).apply {
             background = round(0xff071326.toInt(), 22, 0x667ba8ca)
@@ -225,58 +232,67 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         display.setOnTouchListener { view, event -> handleDisplayTouch(view, event) }
 
         placeholder = FrameLayout(this).apply {
+            background = round(0xff071326.toInt(), 22, 0xff345a7d.toInt())
+        }
+        val wallpaper = ImageView(this).apply {
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            contentDescription = "Arte de fundo da área Windows do NEVOZ"
+            try {
+                assets.open("windows-ambient.png").use { stream ->
+                    setImageDrawable(android.graphics.drawable.Drawable.createFromStream(stream, null))
+                }
+            } catch (_: Exception) {
+                setBackgroundColor(0xff071326.toInt())
+            }
+        }
+        placeholder.addView(wallpaper, FrameLayout.LayoutParams(-1, -1))
+        val shade = View(this).apply {
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xff0c2543.toInt(), 0xff123b5d.toInt(), 0xff08172d.toInt())
+                intArrayOf(0xc8041025.toInt(), 0x6206122a, 0xe6050d1b.toInt())
             )
         }
-        val glowA = View(this).apply {
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(0x2238bdf8)
-            }
-        }
-        val glowB = View(this).apply {
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.OVAL
-                setColor(0x1c8b5cf6)
-            }
-        }
-        val glowAParams = FrameLayout.LayoutParams(dp(330), dp(330), Gravity.TOP or Gravity.END)
-        glowAParams.rightMargin = dp(-90)
-        glowAParams.topMargin = dp(-140)
-        placeholder.addView(glowA, glowAParams)
-        val glowBParams = FrameLayout.LayoutParams(dp(250), dp(250), Gravity.BOTTOM or Gravity.START)
-        glowBParams.leftMargin = dp(-90)
-        glowBParams.bottomMargin = dp(-110)
-        placeholder.addView(glowB, glowBParams)
+        placeholder.addView(shade, FrameLayout.LayoutParams(-1, -1))
 
         val welcome = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(20), dp(24), dp(54))
         }
-        val mark = windowsMark()
-        welcome.addView(mark, LinearLayout.LayoutParams(dp(76), dp(76)))
-        val welcomeTitle = text("Seu espaço Windows", 22f, WHITE, true).apply {
+        val eyebrow = text("NEVOZ  /  LOCAL PC EXPERIENCE", 8f, CYAN, true).apply {
             gravity = Gravity.CENTER
+            letterSpacing = 0.16f
         }
-        val titleParams = LinearLayout.LayoutParams(-1, dp(38))
-        titleParams.topMargin = dp(18)
+        welcome.addView(eyebrow, LinearLayout.LayoutParams(-1, dp(18)))
+        val mark = windowsMark()
+        welcome.addView(mark, LinearLayout.LayoutParams(dp(68), dp(66)))
+        val welcomeTitle = text("Seu espaço Windows", 24f, WHITE, true).apply {
+            gravity = Gravity.CENTER
+            letterSpacing = -0.02f
+        }
+        val titleParams = LinearLayout.LayoutParams(-1, dp(40))
+        titleParams.topMargin = dp(10)
         welcome.addView(welcomeTitle, titleParams)
         val welcomeSub = text(
-            "Instale uma vez. Depois, inicie pelo disco virtual.",
-            10f, 0xffbfd6e9.toInt(), false
+            "Instale pela ISO original e volte a iniciar pelo disco virtual.",
+            10f, 0xffd0e2f3.toInt(), false
         ).apply { gravity = Gravity.CENTER }
-        welcome.addView(welcomeSub, LinearLayout.LayoutParams(-1, dp(24)))
-        val chip = text("MÁQUINA VIRTUAL  •  WINDOWS 10", 8f, CYAN, true).apply {
+        welcome.addView(welcomeSub, LinearLayout.LayoutParams(-1, dp(25)))
+        val chip = text("WINDOWS 10  ·  x64  ·  QEMU", 8f, CYAN, true).apply {
             gravity = Gravity.CENTER
-            setPadding(dp(13), dp(8), dp(13), dp(8))
+            setPadding(dp(14), dp(8), dp(14), dp(8))
             background = round(0x3324a9d6, 30, 0x6654bce5)
         }
         val chipParams = LinearLayout.LayoutParams(-2, dp(31))
-        chipParams.topMargin = dp(15)
+        chipParams.topMargin = dp(14)
         welcome.addView(chip, chipParams)
+        val welcomeHint = text(
+            "A tela real do Windows será exibida aqui quando a conexão estiver pronta.",
+            8.5f, 0xffb9cde2.toInt(), false
+        ).apply { gravity = Gravity.CENTER }
+        val hintParams = LinearLayout.LayoutParams(-1, dp(24))
+        hintParams.topMargin = dp(10)
+        welcome.addView(welcomeHint, hintParams)
         placeholder.addView(welcome, FrameLayout.LayoutParams(-1, -1))
         displayPanel.addView(placeholder, FrameLayout.LayoutParams(-1, -1))
 
@@ -438,6 +454,26 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             addView(line)
         }
         elevation = dp(12).toFloat()
+    }
+
+    private fun showDiagnostics() {
+        val log = controller.readLogTail()
+        val report = buildString {
+            appendLine("Motor QEMU: ${if (controller.installer.isInstalled) "instalado" else "não instalado"}")
+            appendLine("Aceleração: ${controller.acceleratorLabel()}")
+            appendLine("Máquina virtual: ${if (controller.isRunning) "em execução" else "desligada"}")
+            appendLine("Tela VNC: ${if (vncConnected) "conectada" else "sem conexão"}")
+            appendLine("ISO: ${if (controller.isoFile.isFile) "selecionada" else "não selecionada"}")
+            appendLine("Disco: ${if (controller.diskFile.isFile) "criado" else "não criado"}")
+            appendLine()
+            appendLine("ÚLTIMAS MENSAGENS DO QEMU")
+            append(log.ifBlank { "Ainda não há mensagens no log." })
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Diagnóstico da máquina virtual")
+            .setMessage(report)
+            .setPositiveButton("FECHAR", null)
+            .show()
     }
 
     private fun installFirefox() {
@@ -635,6 +671,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         controlPanel.visibility = View.GONE
         firefoxButton.visibility = View.GONE
         status.text = "Windows desligado"
+        headerState.text = "●  WINDOWS DESLIGADO"
+        headerState.setTextColor(MUTED)
         details.text = "O disco virtual e a ISO continuam salvos."
         refreshState()
     }
@@ -701,6 +739,13 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     }
 
     private fun refreshState() {
+        headerState.text = when {
+            vncConnected -> "●  TELA CONECTADA"
+            controller.isRunning -> "●  QEMU ATIVO"
+            controller.installer.isInstalled -> "●  MOTOR PRONTO"
+            else -> "●  CONFIGURAÇÃO"
+        }
+        machineInfo.text = "QEMU  ·  ${controller.acceleratorLabel()}  ·  TOQUE PARA VER LOG"
         installQemu.isEnabled = !controller.installer.isInstalled
         chooseIso.isEnabled = controller.installer.isInstalled
         makeDisk.isEnabled = controller.installer.isInstalled
@@ -719,6 +764,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
 
     private fun setBusy(busy: Boolean, label: String) {
         status.text = label
+        headerState.text = if (busy) "●  EM PREPARAÇÃO" else "●  ATUALIZANDO"
+        headerState.setTextColor(if (busy) CYAN else GREEN)
         progress.visibility = if (busy) View.VISIBLE else View.GONE
         installQemu.isEnabled = !busy && !controller.installer.isInstalled
         chooseIso.isEnabled = !busy && controller.installer.isInstalled
@@ -740,6 +787,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             firefoxButton.visibility = if (windowsBootedFromDisk) View.VISIBLE else View.GONE
             controlPanel.visibility = View.VISIBLE
             status.text = "Windows conectado"
+            headerState.text = "●  TELA CONECTADA"
+            headerState.setTextColor(GREEN)
             details.text = "Toque na tela para controlar. Use o teclado quando precisar digitar."
             progress.visibility = View.GONE
         }
@@ -764,6 +813,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             controlPanel.visibility = View.GONE
             placeholder.visibility = View.VISIBLE
             status.text = "Tela do Windows indisponível"
+            headerState.text = "●  SEM IMAGEM VNC"
+            headerState.setTextColor(RED)
             details.text = message
             if (controller.isRunning && retryCount < 4) {
                 retryCount++
@@ -783,6 +834,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                 placeholder.visibility = View.VISIBLE
                 windowsBootedFromDisk = false
                 status.text = "Windows desligado"
+                headerState.text = "●  WINDOWS DESLIGADO"
+                headerState.setTextColor(MUTED)
             }
         }
     }
