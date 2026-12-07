@@ -591,7 +591,7 @@ fn download_arch_fs(
     if start < 0 or end < 0:
         raise RuntimeError("Could not safely locate the original Arch Linux download block")
     source = source[:start] + (
-        '                    download_arch_fs_parallel(ARCH_FS_ARCHIVE, &partial_file, &mpsc_sender)\n'
+        '                    download_arch_fs_parallel(config::rootfs_archive_url(&distro_id), &partial_file, &mpsc_sender)\n'
         '                        .expect("Failed to download Arch Linux FS after resumable retries");\n'
         '                    fs::rename(&partial_file, &temp_file)\n'
         '                        .expect("Failed to finalize downloaded Arch Linux FS archive");'
@@ -870,6 +870,7 @@ pub fn default_distro_install(distro_id: &str) -> String {
     new_temp = '''    let distro_id = context.local_config.distro_id.clone();
     let archive_name = format!("{distro_id}-fs.tar.xz");
     let temp_file = context.data_dir.join(&archive_name);
+    let partial_file = context.data_dir.join(format!("{archive_name}.part"));
     let fs_root = Path::new(arch_fs_root());
     let extracted_dir = context.data_dir.join(config::rootfs_extracted_dir(&distro_id));'''
     if old_temp in setup:
@@ -938,9 +939,9 @@ def main() -> int:
         raise SystemExit("Engine checkout is incomplete: " + ", ".join(missing))
     copy_ui(root, engine)
     configure_manifest(engine)
-    patch_fast_arch_download(engine)
     patch_lean_install(engine)
     patch_multi_distro_support(engine)
+    patch_fast_arch_download(engine)
     disable_telemetry(engine)
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
