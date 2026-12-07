@@ -181,6 +181,231 @@ def patch_fast_arch_download(engine: Path) -> None:
     )
     if "fn download_arch_fs(" not in source:
         insertion = r'''
+/// Download the root filesystem as four independent resumable HTTP ranges.
+fn download_arch_fs_parallel(
+    url: &str,
+    destination: &Path,
+    sender: &Sender<SetupMessage>,
+) -> Result<(), String> {
+    const PARTS: u64 = 4;
+    const MIN_SIZE: u64 = 16 * 1024 * 1024;
+
+    let client = reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(30))
+        .timeout(Duration::from_secs(6 * 60 * 60))
+        .tcp_nodelay(true)
+        .build()
+        .map_err(|error| format!("Could not create HTTP client: {error}"))?;
+
+    let probe = client.get(url)
+        .header(reqwest::header::RANGE, "bytes=0-0")
+        .send();
+    let total = match probe {
+        Ok(response) if response.status().as_u16() == 206
+            && content_range_start(&response) == Some(0) => content_range_total(&response),
+        _ => None,
+    };
+
+    let Some(total) = total.filter(|size| *size >= MIN_SIZE) else {
+        let _ = sender.send(SetupMessage::Progress(
+            "Using the standard resumable download connection...".to_string()
+        ));
+        return download_arch_fs(url, destination, sender);
+    };
+
+    let chunk_size = (total + PARTS - 1) / PARTS;
+    let mut chunks: Vec<(PathBuf, u64, u64)> = Vec::new();
+    let mut already_downloaded = 0u64;
+
+    for index in 0..PARTS {
+        let start = index * chunk_size;
+        if start >= total { continue; }
+        let end = ((index + 1) * chunk_size).min(total) - 1;
+        let mut name = destination.as_os_str().to_os_string();
+        name.push(format!(".chunk{index}"));
+        let path = PathBuf::from(name);
+        let expected = end - start + 1;
+        let mut existing = fs::metadata(&path).map(|meta| meta.len()).unwrap_or(0);
+        if existing > expected {
+            let _ = fs::remove_file(&path);
+            existing = 0;
+        }
+        already_downloaded += existing;
+        chunks.push((path, start, end));
+    }
+
+    let progress = Arc::new(Mutex::new(already_downloaded));
+    let last_report = Arc::new(Mutex::new(already_downloaded / (8 * 1024 * 1024)));
+    let _ = sender.send(SetupMessage::Progress(format!(
+        "Downloading Arch Linux ARM64 using 4 parallel connections ({:.0} MB)...",
+        total as f64 / 1024.0 / 1024.0
+    )));
+
+    let parallel_result: Result<(), String> = thread::scope(|scope| {
+        let mut handles = Vec::new();
+
+        for (path, start, end) in chunks.iter().cloned() {
+            let client = client.clone();
+            let url = url.to_string();
+            let progress = Arc::clone(&progress);
+            let last_report = Arc::clone(&last_report);
+            let sender = sender.clone();
+
+            handles.push(scope.spawn(move || -> Result<(), String> {
+                const MAX_ATTEMPTS: u32 = 5;
+                const BUFFER_SIZE: usize = 1024 * 1024;
+                const REPORT_INTERVAL: u64 = 8 * 1024 * 1024;
+
+                let target = end - start + 1;
+                let mut have = fs::metadata(&path).map(|meta| meta.len()).unwrap_or(0);
+                if have > target {
+                    let _ = fs::remove_file(&path);
+                    have = 0;
+                }
+                if have == target { return Ok(()); }
+
+                for attempt in 1..=MAX_ATTEMPTS {
+                    let range_start = start + have;
+                    let mut response = match client.get(&url)
+                        .header(reqwest::header::RANGE, format!("bytes={range_start}-{end}"))
+                        .send()
+                    {
+                        Ok(response) => response,
+                        Err(error) => {
+                            if attempt == MAX_ATTEMPTS {
+                                return Err(format!("Download chunk failed: {error}"));
+                            }
+                            thread::sleep(Duration::from_secs(u64::from(attempt) * 2));
+                            continue;
+                        }
+                    };
+
+                    if response.status().as_u16() != 206
+                        || content_range_start(&response) != Some(range_start)
+                    {
+                        return Err(format!("HTTP range unsupported at byte {range_start}"));
+                    }
+
+                    let file = OpenOptions::new()
+                        .create(true)
+                        .write(true)
+                        .append(have > 0)
+                        .truncate(have == 0)
+                        .open(&path)
+                        .map_err(|error| format!("Could not open download chunk: {error}"))?;
+                    let mut writer = BufWriter::with_capacity(BUFFER_SIZE, file);
+                    let mut buffer = vec![0u8; BUFFER_SIZE];
+                    let mut read_error: Option<String> = None;
+
+                    while have < target {
+                        match response.read(&mut buffer) {
+                            Ok(0) => break,
+                            Ok(count) => {
+                                writer.write_all(&buffer[..count])
+                                    .map_err(|error| format!("Could not write download chunk: {error}"))?;
+                                have += count as u64;
+
+                                let total_now = {
+                                    let mut current = progress.lock().map_err(|_| "Progress lock poisoned".to_string())?;
+                                    *current += count as u64;
+                                    *current
+                                };
+                                let bucket = total_now / REPORT_INTERVAL;
+                                let should_report = {
+                                    let mut previous = last_report.lock().map_err(|_| "Progress report lock poisoned".to_string())?;
+                                    if bucket > *previous {
+                                        *previous = bucket;
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                };
+                                if should_report {
+                                    let _ = sender.send(SetupMessage::Progress(format!(
+                                        "Downloading Arch Linux ARM64: {:.0} / {:.0} MB (4 connections)",
+                                        total_now as f64 / 1024.0 / 1024.0,
+                                        total as f64 / 1024.0 / 1024.0
+                                    )));
+                                }
+                            }
+                            Err(error) => {
+                                read_error = Some(error.to_string());
+                                break;
+                            }
+                        }
+                    }
+
+                    writer.flush().map_err(|error| format!("Could not flush download chunk: {error}"))?;
+                    drop(writer);
+
+                    if have == target { return Ok(()); }
+                    if attempt == MAX_ATTEMPTS {
+                        return Err(format!("Incomplete download chunk: {have}/{target} bytes ({:?})", read_error));
+                    }
+                    let _ = sender.send(SetupMessage::Progress(format!(
+                        "Resuming interrupted download segment ({attempt}/{MAX_ATTEMPTS})..."
+                    )));
+                    thread::sleep(Duration::from_secs(u64::from(attempt) * 2));
+                }
+                Err("Download chunk retry limit reached.".to_string())
+            }));
+        }
+
+        let mut failure: Option<String> = None;
+        for handle in handles {
+            match handle.join() {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => if failure.is_none() { failure = Some(error); },
+                Err(_) => if failure.is_none() {
+                    failure = Some("A parallel download worker stopped unexpectedly.".to_string());
+                },
+            }
+        }
+        match failure {
+            Some(error) => Err(error),
+            None => Ok(()),
+        }
+    });
+
+    if let Err(error) = parallel_result {
+        let _ = sender.send(SetupMessage::Progress(format!(
+            "Parallel download unavailable ({error}); switching to resumable download..."
+        )));
+        for (path, _, _) in &chunks {
+            let _ = fs::remove_file(path);
+        }
+        return download_arch_fs(url, destination, sender);
+    }
+
+    let output = File::create(destination)
+        .map_err(|error| format!("Could not assemble Linux archive: {error}"))?;
+    let mut writer = BufWriter::with_capacity(1024 * 1024, output);
+    for (path, _, _) in &chunks {
+        let mut input = File::open(path)
+            .map_err(|error| format!("Could not open completed download chunk: {error}"))?;
+        std::io::copy(&mut input, &mut writer)
+            .map_err(|error| format!("Could not assemble Linux archive: {error}"))?;
+    }
+    writer.flush().map_err(|error| format!("Could not flush Linux archive: {error}"))?;
+    drop(writer);
+
+    let actual = fs::metadata(destination)
+        .map_err(|error| format!("Could not verify Linux archive: {error}"))?
+        .len();
+    if actual != total {
+        let _ = fs::remove_file(destination);
+        return Err(format!("Linux archive size mismatch: {actual} of {total} bytes."));
+    }
+
+    for (path, _, _) in chunks {
+        let _ = fs::remove_file(path);
+    }
+    let _ = sender.send(SetupMessage::Progress(
+        "Arch Linux ARM64 downloaded. Preparing extraction...".to_string()
+    ));
+    Ok(())
+}
+
 fn content_range_start(response: &reqwest::blocking::Response) -> Option<u64> {
     let value = response.headers().get(reqwest::header::CONTENT_RANGE)?.to_str().ok()?;
     let range = value.strip_prefix("bytes ")?;
@@ -366,7 +591,7 @@ fn download_arch_fs(
     if start < 0 or end < 0:
         raise RuntimeError("Could not safely locate the original Arch Linux download block")
     source = source[:start] + (
-        '                    download_arch_fs(ARCH_FS_ARCHIVE, &partial_file, &mpsc_sender)\n'
+        '                    download_arch_fs_parallel(ARCH_FS_ARCHIVE, &partial_file, &mpsc_sender)\n'
         '                        .expect("Failed to download Arch Linux FS after resumable retries");\n'
         '                    fs::rename(&partial_file, &temp_file)\n'
         '                        .expect("Failed to finalize downloaded Arch Linux FS archive");'
