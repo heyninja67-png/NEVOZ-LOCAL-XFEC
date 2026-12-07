@@ -63,7 +63,7 @@ jobs:
       - name: Install LLVM and Python YAML
         run: |
           sudo apt-get update
-          sudo apt-get install -y llvm curl unzip
+          sudo apt-get install -y llvm curl unzip librsvg2-bin
           python -m pip install pyyaml
 
       - name: Download Android NDK r28
@@ -125,9 +125,16 @@ jobs:
           test -f engine/src/android/java/com/nevoz/app/MainActivity.java
           test -f engine/assets/nevoz-icon.png
           test -f engine/assets/nevoz-hero.png
+          test -f engine/assets/archlinux.png
+          test -f engine/assets/debian.png
           test -f engine/assets/setup-progress.html
+          grep -q 'DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
+          grep -q 'default_distro_install' engine/src/core/config.rs
+          grep -q 'linux_distro' engine/src/android/utils/settings.rs
+          grep -q 'create_dir_all(fs_root.parent().unwrap())' engine/src/android/proot/setup.rs
           grep -q 'ParallelDownloads = 6' engine/src/android/proot/setup.rs
           grep -q '6 parallel connections' engine/src/android/proot/setup.rs
+          grep -q 'Arch Linux ARM64' engine/assets/setup-progress.html
           grep -q 'pacman -Q xfce4-session' engine/src/core/config.rs
           grep -q 'pacman -Q ttf-dejavu' engine/src/core/config.rs
           ! grep -q 'pacman -Q noto-fonts' engine/src/core/config.rs
