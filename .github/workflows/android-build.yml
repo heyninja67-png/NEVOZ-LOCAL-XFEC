@@ -103,7 +103,7 @@ jobs:
 
       - name: Prepare NEVOZ integration
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           python scripts/prepare_nevoz_engine.py --engine engine
           python -m py_compile scripts/prepare_nevoz_engine.py
           python - <<'PY'
