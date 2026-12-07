@@ -11,6 +11,7 @@ Esta versão integra um desktop Linux ARM64 local ao NEVOZ com **interface princ
 - O botão **Instalar e abrir** inicia o instalador; **Abrir meu Linux** inicia uma instalação já concluída.
 - O motor usa PRoot (sem root), Arch Linux ARM64 ou Debian 13 Trixie ARM64, ambos com ambiente gráfico XFCE.
 - O Linux aparece em uma atividade Android nativa, renderizada pelo compositor Wayland do motor.
+- **Teclado Android no Linux:** o teclado virtual do celular é habilitado por padrão. O Firefox é iniciado com suporte nativo a Wayland para que o foco dos campos de texto possa solicitar o teclado Android automaticamente, sem depender do teclado virtual separado do desktop.
 - A primeira abertura baixa o root filesystem e instala o desktop. A tela de progresso do instalador continua sendo uma página leve porque o motor upstream envia o progresso por WebSocket.
 - O download de ambos os rootfs usa até seis conexões HTTP Range em paralelo, blocos retomáveis, buffer de escrita de 1 MiB e fallback automático quando o servidor não suporta faixas. Arquivos parciais são preservados entre tentativas.
 - Arch usa até seis downloads paralelos pelo `pacman`; Debian usa `apt-get` em modo não interativo, fila de download concorrente, sem recomendações opcionais e sem iniciar serviços dentro do PRoot. O primeiro lote inclui XFCE, labwc, XWayland, PipeWire, ferramentas de arquivo, fontes e Firefox (Firefox ESR no Debian).
@@ -28,6 +29,7 @@ O Windows 10 agora tem uma tela própria no terceiro card da interface. O ambien
 - **Memória:** aparelhos com menos de 6 GB de RAM reservam 2 GB e 2 vCPUs para o convidado; aparelhos com mais memória podem usar até 3 GB e 4 vCPUs. Feche Arch/Debian e outros aplicativos antes de iniciar o Windows.
 - **Primeiro boot:** use **Instalar pela ISO**. Quando o instalador terminar e o QEMU parar no reinício, toque em **Abrir pelo disco** para iniciar o Windows instalado.
 - **Controles:** a tela usa VNC local do próprio QEMU com toque, mouse, teclado e Ctrl+Alt+Del.
+- **Teclado Android no Windows:** no modo `AUTO: ON`, o teclado do celular aparece após um toque curto na tela do Windows. Como o VNC não informa se o ponto tocado é um campo de texto, o modo pode abrir também após outros toques; desligue `AUTO` no controle inferior e segure o botão do teclado para abri-lo manualmente.
 
 O controlador verifica se `/dev/kvm` existe e está acessível antes de escolher a aceleração. Com KVM, tenta virtualização por hardware e mantém TCG como fallback; sem KVM, inicia diretamente em TCG multi-thread com buffer de tradução de 128 MiB para reduzir a pressão de memória. O modo TCG continua traduzindo instruções x86_64 para ARM64 por software e não equivale à aceleração de hardware. Em telefone com 4 GB de RAM, os 2 GB do convidado deixam pouca memória livre para o Android; a máquina pode ficar extremamente lenta, aquecer, consumir bateria ou não ser prática para uso diário.
 
