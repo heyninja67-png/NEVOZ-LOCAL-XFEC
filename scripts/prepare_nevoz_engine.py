@@ -137,6 +137,11 @@ def patch_fast_arch_download(engine: Path) -> None:
     source = source.replace("fs::{self, File},", "fs::{self, File, OpenOptions},")
     source = source.replace("io::{ErrorKind, Read, Write},", "io::{BufWriter, ErrorKind, Read, Write},")
     source = source.replace("time::{SystemTime, UNIX_EPOCH},", "time::{Duration, SystemTime, UNIX_EPOCH},")
+    source = source.replace(
+        'let temp_file = context.data_dir.join("archlinux-fs.tar.xz");\n    let fs_root',
+        'let temp_file = context.data_dir.join("archlinux-fs.tar.xz");\n    let partial_file = context.data_dir.join("archlinux-fs.tar.xz.part");\n    let fs_root',
+        1,
+    )
     if "fn download_arch_fs(" not in source:
         insertion = r'''
 fn content_range_start(response: &reqwest::blocking::Response) -> Option<u64> {
@@ -324,8 +329,10 @@ fn download_arch_fs(
     if start < 0 or end < 0:
         raise RuntimeError("Could not safely locate the original Arch Linux download block")
     source = source[:start] + (
-        '                    download_arch_fs(ARCH_FS_ARCHIVE, &temp_file, &mpsc_sender)\n'
-        '                        .expect("Failed to download Arch Linux FS after resumable retries");'
+        '                    download_arch_fs(ARCH_FS_ARCHIVE, &partial_file, &mpsc_sender)\n'
+        '                        .expect("Failed to download Arch Linux FS after resumable retries");\n'
+        '                    fs::rename(&partial_file, &temp_file)\n'
+        '                        .expect("Failed to finalize downloaded Arch Linux FS archive");'
     ) + source[end:]
     path.write_text(source, encoding="utf-8")
 
