@@ -723,6 +723,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                     main.post {
                         progress.progress = value
                         details.text = message
+                        showSetupOverlay(0, "Baixando o motor QEMU", message, value)
                     }
                 }
             }
@@ -779,6 +780,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                 main.post {
                     progress.progress = value
                     details.text = "Copiando ISO: " + value + "%"
+                    showSetupOverlay(1, "Importando a ISO do Windows", "Copiando a imagem selecionada para o armazenamento privado do NEVOZ.", value)
                 }
             }
             main.post {
@@ -848,6 +850,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         }
         if (!isConnecting.compareAndSet(false, true)) return
         status.text = "Conectando à tela do Windows…"
+        showSetupOverlay(3, "Conectando à tela do Windows", "O QEMU já iniciou. Aguarde a imagem real do instalador ou do Windows pelo VNC local.")
         headerState.text = "●  CONECTANDO TELA"
         headerState.setTextColor(CYAN)
         val client = NevozVncClient(
@@ -869,10 +872,12 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         isConnecting.set(false)
         display.setImageDrawable(null)
         display.setBackgroundColor(Color.BLACK)
+        hideSetupOverlay()
         placeholder.visibility = View.VISIBLE
         controlPanel.visibility = View.GONE
         firefoxButton.visibility = View.GONE
         status.text = "Windows desligado"
+        hideSetupOverlay()
         headerState.text = "●  WINDOWS DESLIGADO"
         headerState.setTextColor(MUTED)
         details.text = "O disco virtual e a ISO continuam salvos."
@@ -970,11 +975,28 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         }
     }
 
+    private fun setupStageFor(label: String): Int = when {
+        label.contains("QEMU", ignoreCase = true) || label.contains("motor", ignoreCase = true) -> 0
+        label.contains("ISO", ignoreCase = true) || label.contains("copiando", ignoreCase = true) -> 1
+        label.contains("disco", ignoreCase = true) -> 2
+        else -> 3
+    }
+
     private fun setBusy(busy: Boolean, label: String) {
         status.text = label
         headerState.text = if (busy) "●  EM PREPARAÇÃO" else "●  ATUALIZANDO"
         headerState.setTextColor(if (busy) CYAN else GREEN)
         progress.visibility = if (busy) View.VISIBLE else View.GONE
+        if (busy) {
+            val stage = setupStageFor(label)
+            showSetupOverlay(stage, label, details.text?.toString().orEmpty().ifBlank {
+                "O NEVOZ está executando esta etapa. Aguarde."
+            })
+        } else if (controller.isRunning && !vncConnected) {
+            showSetupOverlay(3, "Iniciando o Windows", "O QEMU está ativo. Aguardando a primeira imagem real do instalador ou da área de trabalho.")
+        } else {
+            hideSetupOverlay()
+        }
         installQemu.isEnabled = !busy && !controller.installer.isInstalled
         chooseIso.isEnabled = !busy && controller.installer.isInstalled
         makeDisk.isEnabled = !busy && controller.installer.isInstalled
@@ -999,6 +1021,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             headerState.setTextColor(GREEN)
             details.text = "Toque na tela para controlar. Use o teclado quando precisar digitar."
             progress.visibility = View.GONE
+            showSetupOverlay(3, "Tela conectada", "Recebendo a imagem real do Windows…")
         }
     }
 
@@ -1007,6 +1030,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             if (!isFinishing) {
                 display.setImageBitmap(bitmap)
                 placeholder.visibility = View.GONE
+                hideSetupOverlay()
                 displayPanel.invalidate()
             }
         }
@@ -1024,6 +1048,9 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             headerState.text = "●  SEM IMAGEM VNC"
             headerState.setTextColor(RED)
             details.text = message
+            if (controller.isRunning) {
+                showSetupOverlay(3, "Não foi possível receber a tela", message)
+            }
             if (controller.isRunning && retryCount < 4) {
                 retryCount++
                 main.postDelayed({ connectVnc() }, 1500)
