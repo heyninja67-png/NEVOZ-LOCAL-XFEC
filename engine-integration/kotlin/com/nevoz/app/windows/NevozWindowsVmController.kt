@@ -1,0 +1,149 @@
+package com.nevoz.app.windows
+
+import android.content.Context
+import android.net.Uri
+import android.os.StatFs
+import android.util.Log
+import java.io.File
+import java.io.FileOutputStream
+import java.io.RandomAccessFile
+import java.util.concurrent.atomic.AtomicReference
+
+class NevozWindowsVmController(context: Context) {
+    private val app = context.applicationContext
+    val root = File(app.filesDir, "windows10")
+    val isoFile = File(root, "windows10.iso")
+    val diskFile = File(root, "windows10.raw")
+    val logFile = File(root, "qemu.log")
+    val installer = NevozQemuInstaller(app)
+
+    companion object {
+        const val VNC_HOST = "127.0.0.1"
+        const val VNC_PORT = 5901
+        const val DISK_SIZE_GB = 40
+        private val activeProcess = AtomicReference<Process?>(null)
+    }
+
+    init {
+        root.mkdirs()
+    }
+
+    val isRunning: Boolean
+        get() = activeProcess.get()?.isAlive == true
+
+    fun freeBytes(): Long = StatFs(root.absolutePath).availableBytes
+
+    fun copyWindowsIso(uri: Uri, progress: (Int) -> Unit): Result<File> {
+        return try {
+            val resolver = app.contentResolver
+            val total = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+            val temporary = File(root, "windows10.iso.part")
+            var copied = 0L
+            resolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(temporary).use { output ->
+                    val buffer = ByteArray(512 * 1024)
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        output.write(buffer, 0, read)
+                        copied += read
+                        if (total > 0) progress((copied * 100 / total).toInt().coerceIn(0, 100))
+                    }
+                    output.fd.sync()
+                }
+            } ?: throw IllegalStateException("Não foi possível ler a ISO selecionada")
+            if (copied < 100L * 1024L * 1024L) {
+                temporary.delete()
+                throw IllegalStateException("O arquivo selecionado é pequeno demais para uma ISO do Windows")
+            }
+            if (isoFile.exists()) isoFile.delete()
+            if (!temporary.renameTo(isoFile)) throw IllegalStateException("Não foi possível salvar a ISO")
+            Result.success(isoFile)
+        } catch (error: Exception) {
+            Log.e("NEVOZ-WINDOWS", "ISO copy failed", error)
+            Result.failure(error)
+        }
+    }
+
+    fun createVirtualDisk(): Result<File> {
+        return try {
+            if (diskFile.isFile && diskFile.length() == DISK_SIZE_GB.toLong() * 1024L * 1024L * 1024L) {
+                return Result.success(diskFile)
+            }
+            val free = freeBytes()
+            if (free < 3L * 1024L * 1024L * 1024L) {
+                throw IllegalStateException("Libere pelo menos 3 GB antes de criar o disco virtual")
+            }
+            val temp = File(root, "windows10.raw.part")
+            RandomAccessFile(temp, "rw").use { it.setLength(DISK_SIZE_GB.toLong() * 1024L * 1024L * 1024L) }
+            if (diskFile.exists()) diskFile.delete()
+            if (!temp.renameTo(diskFile)) throw IllegalStateException("Não foi possível criar o disco virtual")
+            Result.success(diskFile)
+        } catch (error: Exception) {
+            Log.e("NEVOZ-WINDOWS", "Disk creation failed", error)
+            Result.failure(error)
+        }
+    }
+
+    @Synchronized
+    fun startWindows(bootInstaller: Boolean): Result<Unit> {
+        return try {
+            if (isRunning) return Result.success(Unit)
+            if (!installer.isInstalled) throw IllegalStateException("Instale o motor QEMU primeiro")
+            if (!diskFile.isFile) throw IllegalStateException("Crie o disco virtual primeiro")
+            if (bootInstaller && !isoFile.isFile) throw IllegalStateException("Selecione uma ISO do Windows 10 primeiro")
+
+            val binary = installer.qemuBinary()
+            if (!binary.isFile) throw IllegalStateException("Executável QEMU não encontrado")
+            val args = mutableListOf(
+                installer.linkerPath(),
+                binary.absolutePath,
+                "-name", "NEVOZ Windows 10",
+                "-machine", "pc,accel=tcg",
+                "-cpu", "qemu64",
+                "-m", "2048",
+                "-smp", "2",
+                "-vga", "std",
+                "-display", "none",
+                "-vnc", VNC_HOST + ":1",
+                "-drive", "file=" + diskFile.absolutePath + ",format=raw,if=ide",
+                "-boot", if (bootInstaller) "order=d,menu=on" else "order=c,menu=on",
+                "-netdev", "user,id=net0",
+                "-device", "e1000,netdev=net0",
+                "-usb",
+                "-device", "usb-tablet",
+                "-rtc", "base=localtime,clock=host",
+                "-no-reboot"
+            )
+            if (bootInstaller) {
+                args.addAll(listOf("-cdrom", isoFile.absolutePath))
+            }
+
+            val builder = ProcessBuilder(args)
+                .directory(root)
+                .redirectErrorStream(true)
+                .redirectOutput(logFile)
+            builder.environment().putAll(installer.environment())
+            builder.environment()["HOME"] = root.absolutePath
+            builder.environment()["TMPDIR"] = File(root, "tmp").apply { mkdirs() }.absolutePath
+            val process = builder.start()
+            activeProcess.set(process)
+            Result.success(Unit)
+        } catch (error: Exception) {
+            Log.e("NEVOZ-WINDOWS", "QEMU launch failed", error)
+            Result.failure(error)
+        }
+    }
+
+    @Synchronized
+    fun stopWindows() {
+        val process = activeProcess.getAndSet(null) ?: return
+        try {
+            process.destroy()
+            if (!process.waitFor(3, java.util.concurrent.TimeUnit.SECONDS)) process.destroyForcibly()
+        } catch (error: Exception) {
+            Log.w("NEVOZ-WINDOWS", "QEMU stop failed", error)
+            process.destroyForcibly()
+        }
+    }
+}
