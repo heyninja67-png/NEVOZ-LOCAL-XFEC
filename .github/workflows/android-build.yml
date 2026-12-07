@@ -118,8 +118,10 @@ jobs:
           test -f engine/assets/nevoz-hero.png
           test -f engine/assets/setup-progress.html
           grep -q 'ParallelDownloads = 5' engine/src/android/proot/setup.rs
+          grep -q '4 parallel connections' engine/src/android/proot/setup.rs
           grep -q 'pacman -Q xfce4-session' engine/src/core/config.rs
           ! grep -q 'pacman -Q firefox' engine/src/core/config.rs
+          ! grep -q 'pacman -Q evince' engine/src/core/config.rs
           grep -q 'SENTRY_DSN: &str = ""' engine/src/core/config.rs
 
       - name: Install patched xbuild
