@@ -10,7 +10,7 @@ Esta versão integra um desktop Linux ARM64 local ao NEVOZ com **interface princ
 - O motor usa PRoot (sem root), Arch Linux ARM64 e o ambiente gráfico XFCE.
 - O Linux aparece em uma atividade Android nativa, renderizada pelo compositor Wayland do motor.
 - A primeira abertura baixa o root filesystem e instala o desktop. A tela de progresso do instalador continua sendo uma página leve porque o motor upstream envia o progresso por WebSocket.
-- O download do sistema usa buffer de escrita de 1 MiB e retomada por HTTP Range quando o servidor oferece suporte. Arquivos parciais são preservados entre tentativas/reaberturas.
+- O download do sistema tenta quatro conexões HTTP Range em paralelo, com arquivos de bloco retomáveis, buffer de escrita de 1 MiB e fallback automático para uma conexão quando o servidor não suporta faixas. Arquivos parciais são preservados entre tentativas/reaberturas.
 - O `pacman` usa até cinco downloads paralelos. A instalação inicial foi reduzida para o núcleo XFCE, Wayland, teclado virtual, ferramentas de arquivo e áudio; Firefox e Evince foram retirados do primeiro lote para diminuir downloads adicionais.
 - Depois da instalação, tocar em **Abrir meu Linux** inicia a sessão local sem baixar novamente o sistema base.
 - Os arquivos do Linux são guardados no armazenamento privado do aplicativo. Apagar os dados/desinstalar o NEVOZ também apaga esse ambiente.
