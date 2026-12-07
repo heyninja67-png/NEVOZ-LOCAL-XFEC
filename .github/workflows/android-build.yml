@@ -137,6 +137,29 @@ jobs:
           grep -q 'Debian 13 Trixie ARM64' engine/src/android/java/com/nevoz/app/MainActivity.java
           ! grep -q 'ScrollView' engine/src/android/java/com/nevoz/app/MainActivity.java
           ! grep -q 'Canvas' engine/src/android/java/com/nevoz/app/MainActivity.java
+          python - <<'PY'
+          from pathlib import Path
+          import yaml
+
+          root = Path("engine")
+          config = yaml.safe_load((root / "manifest.yaml").read_text(encoding="utf-8"))
+          android = config.get("android", {})
+          assets = android.get("assets", [])
+          missing = [str(root / asset) for asset in assets if not (root / asset).is_file()]
+          print(f"Android manifest declares {len(assets)} assets")
+          if missing:
+              raise SystemExit("Missing Android assets: " + ", ".join(missing))
+          icon = config.get("icon")
+          if icon and not (root / icon).is_file():
+              raise SystemExit(f"Missing Android app icon: {root / icon}")
+          runtime_libs = config.get("runtime_libs")
+          if runtime_libs and not (root / runtime_libs).is_dir():
+              raise SystemExit(f"Missing Android runtime libraries directory: {root / runtime_libs}")
+          for required in ("src/android/java", "src/android/res", "src/android/proguard-rules.pro"):
+              if not (root / required).exists():
+                  raise SystemExit(f"Missing Android packaging input: {root / required}")
+          print("Android packaging inputs validated")
+          PY
           grep -q 'ParallelDownloads = 6' engine/src/android/proot/setup.rs
           grep -q '6 parallel connections' engine/src/android/proot/setup.rs
           grep -q 'Arch Linux ARM64' engine/assets/setup-progress.html
