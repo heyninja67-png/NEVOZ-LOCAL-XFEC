@@ -763,11 +763,11 @@ def patch_lean_install(engine: Path) -> None:
     config = config_path.read_text(encoding="utf-8")
 
     check = r'''fn default_check() -> String {
-    "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard"
+    "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard && pacman -Q squeekboard"
         .to_string()
 }'''
     install = r'''fn default_install() -> String {
-    "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard"
+    "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard squeekboard"
         .to_string()
 }'''
     config, count_check = re.subn(
@@ -878,15 +878,15 @@ pub fn rootfs_extracted_dir(distro_id: &str) -> &'static str {
 
 pub fn default_distro_check(distro_id: &str) -> String {
     match distro_id {
-        "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-settings-manager && command -v xfce4-terminal && command -v thunar && command -v xfdesktop && command -v labwc && command -v wlr-randr && command -v Xwayland && command -v pipewire && command -v wl-paste && command -v firefox-esr".to_string(),
-        _ => "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard && pacman -Q firefox".to_string(),
+        "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-settings-manager && command -v xfce4-terminal && command -v thunar && command -v xfdesktop && command -v labwc && command -v wlr-randr && command -v Xwayland && command -v pipewire && command -v wl-paste && command -v squeekboard && command -v firefox-esr".to_string(),
+        _ => "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard && pacman -Q squeekboard && pacman -Q firefox".to_string(),
     }
 }
 
 pub fn default_distro_install(distro_id: &str) -> String {
     match distro_id {
-        "debian" => "set -e; mkdir -p /etc/apt/apt.conf.d; printf 'Acquire::Queue-Mode \"access\";\\nAcquire::Retries \"3\";\\nAcquire::Languages \"none\";\\n' > /etc/apt/apt.conf.d/99nevoz-download; printf '#!/bin/sh\\nexit 101\\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard fonts-dejavu-core firefox-esr; apt-get clean; rm -rf /var/lib/apt/lists/*".to_string(),
-        _ => "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard firefox".to_string(),
+        "debian" => "set -e; mkdir -p /etc/apt/apt.conf.d; printf 'Acquire::Queue-Mode \"access\";\\nAcquire::Retries \"3\";\\nAcquire::Languages \"none\";\\n' > /etc/apt/apt.conf.d/99nevoz-download; printf '#!/bin/sh\\nexit 101\\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard squeekboard fonts-dejavu-core firefox-esr; apt-get clean; rm -rf /var/lib/apt/lists/*".to_string(),
+        _ => "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard squeekboard firefox".to_string(),
     }
 }
 '''
@@ -1131,6 +1131,110 @@ def patch_mobile_keyboard(engine: Path) -> None:
         raise RuntimeError("Could not route the Wayland-enabled Linux session command")
     launch_path.write_text(launch, encoding="utf-8")
 
+    # The Android IME relay depends on Squeekboard reporting focused text fields.
+    setup_path = engine / "src/android/proot/setup.rs"
+    setup = setup_path.read_text(encoding="utf-8")
+    required_keyboard_hooks = (
+        'Exec=squeekboard',
+        'localdesktop-keyboard-relay >/tmp/localdesktop-keyboard-relay.log 2>&1 &',
+    )
+    missing = [hook for hook in required_keyboard_hooks if hook not in setup]
+    if missing:
+        raise RuntimeError("Android keyboard relay setup is incomplete: " + ", ".join(missing))
+
+
+def patch_low_memory_rendering(engine: Path) -> None:
+    """Cap mobile guest rendering resolution without changing external monitor output."""
+    wayland_path = engine / "src/android/backend/wayland/mod.rs"
+    wayland = wayland_path.read_text(encoding="utf-8")
+    marker = "pub use winit_backend::{bind, WinitGraphicsBackend};"
+    helper = r'''
+/// Keep the nested Linux framebuffer near 1.15 megapixels on high-density phones.
+/// The native Android window remains full size; only the guest desktop mode is reduced.
+pub fn optimize_mobile_output(width: i32, height: i32) -> (i32, i32, f64) {
+    let width = width.max(1);
+    let height = height.max(1);
+    let scale = (1600.0 / width as f64)
+        .min(900.0 / height as f64)
+        .min((1_152_000.0 / (width as f64 * height as f64)).sqrt())
+        .min(1.0);
+    (
+        (width as f64 * scale).round().max(1.0) as i32,
+        (height as f64 * scale).round().max(1.0) as i32,
+        scale,
+    )
+}
+'''
+    if "pub fn optimize_mobile_output(" not in wayland:
+        if wayland.count(marker) != 1:
+            raise RuntimeError("Could not locate the Wayland module export point")
+        wayland = wayland.replace(marker, marker + "\n" + helper, 1)
+        wayland_path.write_text(wayland, encoding="utf-8")
+
+    run_path = engine / "src/android/app/run.rs"
+    run = run_path.read_text(encoding="utf-8")
+    import_marker = "            bind, centralize, centralize_injected_keyboard, dispatch_clients, handle, idle,"
+    if "optimize_mobile_output," not in run:
+        if run.count(import_marker) != 1:
+            raise RuntimeError("Could not add the low-memory output helper to run.rs")
+        run = run.replace(
+            import_marker,
+            "            bind, centralize, centralize_injected_keyboard, dispatch_clients, handle, idle,\n"
+            "            optimize_mobile_output,",
+            1,
+        )
+    old_size = "    let window_size = winit.output_size();\n    let size = (window_size.w, window_size.h);"
+    new_size = '''    let window_size = winit.output_size();
+    let (output_width, output_height, resolution_scale) =
+        if winit.external_surface().is_none() {
+            optimize_mobile_output(window_size.w, window_size.h)
+        } else {
+            (window_size.w, window_size.h, 1.0)
+        };
+    let size = (output_width, output_height);'''
+    if old_size in run:
+        run = run.replace(old_size, new_size, 1)
+    elif "optimize_mobile_output(window_size.w, window_size.h)" not in run:
+        raise RuntimeError("Could not cap the nested Linux output resolution")
+    old_density = "            ndk::scale_factor(&backend.android_app),"
+    new_density = "            ndk::scale_factor(&backend.android_app) * resolution_scale,"
+    if old_density in run:
+        run = run.replace(old_density, new_density, 1)
+    elif "ndk::scale_factor(&backend.android_app) * resolution_scale" not in run:
+        raise RuntimeError("Could not preserve guest UI scaling after output optimization")
+    run = run.replace(
+        "write_guest_output_state(window_size.w, window_size.h, guest_scale, touch_keyboard);",
+        "write_guest_output_state(size.0, size.1, guest_scale, touch_keyboard);",
+        1,
+    )
+    run = run.replace(
+        "configure_toplevel(surface, window_size.w, window_size.h);",
+        "configure_toplevel(surface, size.0, size.1);",
+        1,
+    )
+    run_path.write_text(run, encoding="utf-8")
+
+    handler_path = engine / "src/android/backend/wayland/event_handler.rs"
+    handler = handler_path.read_text(encoding="utf-8")
+    import_marker = "        hardware_buffer, write_guest_output_state, CentralizedEvent, FrameClock, TouchMode,"
+    if "optimize_mobile_output," not in handler:
+        if handler.count(import_marker) != 1:
+            raise RuntimeError("Could not add output optimization to keyboard resizing")
+        handler = handler.replace(
+            import_marker,
+            "        hardware_buffer, optimize_mobile_output, write_guest_output_state, CentralizedEvent, FrameClock, TouchMode,",
+            1,
+        )
+    old_resize = "    let size: Size<i32, Physical> = (window.w, (window.h - backend.keyboard_inset).max(1)).into();"
+    new_resize = '''    let (width, height, scale) = optimize_mobile_output(window.w, window.h);
+    let scaled_inset = (backend.keyboard_inset as f64 * scale).round() as i32;
+    let size: Size<i32, Physical> = (width, (height - scaled_inset).max(1)).into();'''
+    if old_resize in handler:
+        handler = handler.replace(old_resize, new_resize, 1)
+    elif "let scaled_inset = (backend.keyboard_inset as f64 * scale).round() as i32;" not in handler:
+        raise RuntimeError("Could not preserve keyboard insets with the reduced desktop resolution")
+    handler_path.write_text(handler, encoding="utf-8")
+
 
 def add_java_bridge(root: Path, engine: Path) -> None:
     destination = engine / "src/android/java/com/nevoz/app/MainActivity.java"
@@ -1161,6 +1265,7 @@ def main() -> int:
     patch_fast_arch_download(engine)
     disable_telemetry(engine)
     patch_mobile_keyboard(engine)
+    patch_low_memory_rendering(engine)
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
     print("Launcher: com.nevoz.app.MainActivity | Linux desktop: android.app.NativeActivity")
