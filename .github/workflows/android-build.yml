@@ -234,29 +234,29 @@ jobs:
 
           source = gradle_root / "mod.rs"
           text = source.read_text(encoding="utf-8")
-          old_android_packaging = """                packagingOptions {{
-                    jniLibs {{
-                        useLegacyPackaging true
-                    }}
-                }}
-          """
-          new_android_packaging = """                compileOptions {{
-                    sourceCompatibility JavaVersion.VERSION_17
-                    targetCompatibility JavaVersion.VERSION_17
-                }}
-                kotlinOptions {{
-                    jvmTarget = '17'
-                }}
-                packaging {{
-                    jniLibs {{
-                        useLegacyPackaging true
-                        keepDebugSymbols += ['**/*.so']
-                    }}
-                }}
-          """
-          if text.count(old_android_packaging) != 1:
+          packaging_anchor = "                packagingOptions {{"
+          generated_prefix = "\\n".join([
+              "                compileOptions {{",
+              "                    sourceCompatibility JavaVersion.VERSION_17",
+              "                    targetCompatibility JavaVersion.VERSION_17",
+              "                }}",
+              "                kotlinOptions {{",
+              "                    jvmTarget = '17'",
+              "                }}",
+              "                packaging {{",
+          ])
+          if text.count(packaging_anchor) != 1:
               raise SystemExit("Could not uniquely locate generated Android packaging configuration")
-          source.write_text(text.replace(old_android_packaging, new_android_packaging, 1), encoding="utf-8")
+          text = text.replace(packaging_anchor, generated_prefix, 1)
+          legacy_packaging = "                        useLegacyPackaging true"
+          if text.count(legacy_packaging) != 1:
+              raise SystemExit("Could not uniquely locate native library packaging flag")
+          text = text.replace(
+              legacy_packaging,
+              legacy_packaging + "\\n                        keepDebugSymbols += ['**/*.so']",
+              1,
+          )
+          source.write_text(text, encoding="utf-8")
           print("AGP 8.13.2, Gradle 8.14-compatible clean task, Java/Kotlin 17 and explicit native library packaging configured")
           PY
           grep -q "version '8.13.2'" engine/patches/xbuild/xbuild/src/gradle/build.gradle
