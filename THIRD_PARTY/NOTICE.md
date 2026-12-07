@@ -8,7 +8,7 @@
 - O workflow baixa o código-fonte desse commit para `engine/` antes de compilar. O NEVOZ não afirma ser autor do motor Local Desktop.
 - O código de integração NEVOZ usa uma Activity inicial Android nativa, mantém apenas a tela de progresso de instalação em WebView, adiciona seleção de distro e desativa o endpoint Sentry do upstream.
 
-A licença completa GPL-3.0 está em `LICENSE`. Consulte também os avisos de licenças dos pacotes Linux instalados dinamicamente no aparelho e das dependências do motor upstream. O root filesystem Arch Linux ARM e seus pacotes não são redistribuídos dentro deste ZIP.
+A licença completa GPL-3.0 está em `LICENSE`. Consulte também os avisos de licenças dos pacotes Linux instalados dinamicamente no aparelho e das dependências do motor upstream. Consulte `THIRD_PARTY/MELON-SQUISHY-NOTICE.md` para a restrição de uso pessoal do wordmark tipográfico e `THIRD_PARTY/SIMPLE-ICONS-NOTICE.md` para os símbolos das distribuições. O root filesystem Arch Linux ARM e seus pacotes não são redistribuídos dentro deste ZIP.
 
 ## Componentes Linux instalados na primeira execução
 
