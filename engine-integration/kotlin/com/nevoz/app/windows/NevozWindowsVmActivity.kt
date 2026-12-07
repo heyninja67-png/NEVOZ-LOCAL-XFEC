@@ -295,7 +295,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         rightMouse = smallButton("◉  CLIQUE DIREITO")
         ctrlAltDel = smallButton("CTRL + ALT + DEL")
         stopWindows = smallButton("⏻  DESLIGAR")
-        firefoxButton = smallButton("FIREFOX")
+        firefoxButton = smallButton("INSTALAR FIREFOX")
         firefoxButton.visibility = View.GONE
         listOf(keyboardToggle, rightMouse, ctrlAltDel, firefoxButton, stopWindows).forEachIndexed { index, item ->
             val p = LinearLayout.LayoutParams(-2, -1)
@@ -368,7 +368,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                          action: String, target: Button) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), dp(7), dp(10), dp(7))
+            setPadding(dp(9), dp(5), dp(9), dp(5))
             background = round(0x66304e6c, 12, 0x446b92b5)
         }
         val row = LinearLayout(this).apply {
@@ -387,16 +387,16 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         labels.addView(text(title, 9.5f, WHITE, true))
         labels.addView(text(subtitle, 7f, MUTED, false))
         row.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
-        card.addView(row, LinearLayout.LayoutParams(-1, dp(31)))
+        card.addView(row, LinearLayout.LayoutParams(-1, dp(28)))
         target.text = action
         target.textSize = 7f
         target.minHeight = dp(25)
         target.setPadding(dp(5), 0, dp(5), 0)
         target.background = round(0x99385f80.toInt(), 8, 0x667aa5c7)
-        val actionParams = LinearLayout.LayoutParams(-1, dp(26))
+        val actionParams = LinearLayout.LayoutParams(-1, dp(23))
         actionParams.topMargin = dp(5)
         card.addView(target, actionParams)
-        val params = LinearLayout.LayoutParams(-1, dp(69))
+        val params = LinearLayout.LayoutParams(-1, dp(60))
         params.topMargin = dp(5)
         parent.addView(card, params)
     }
