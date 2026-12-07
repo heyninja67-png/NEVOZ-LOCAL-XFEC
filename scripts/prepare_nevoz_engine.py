@@ -925,11 +925,16 @@ pub fn default_distro_install(distro_id: &str) -> String {
         'fn setup_account_files(_: &SetupOptions) -> StageOutput {\n    if get_application_context().local_config.distro_id != "arch" { return None; }\n    let hooks_dir',
         1,
     )
-    rename_marker = "            fs::rename(&extracted_dir, fs_root)\n                .expect(\\"Failed to rename extracted files to final destination\\");"
+    rename_marker = (
+        '            fs::rename(&extracted_dir, fs_root)\n'
+        '                .expect("Failed to rename extracted files to final destination");'
+    )
     if "fs::create_dir_all(fs_root.parent().unwrap())" not in setup:
         setup = setup.replace(
             rename_marker,
-            "            fs::create_dir_all(fs_root.parent().unwrap())\n                .expect(\\"Failed to create the selected Linux environment directory\\");\n" + rename_marker,
+            '            fs::create_dir_all(fs_root.parent().unwrap())\n'
+            '                .expect("Failed to create the selected Linux environment directory");\n'
+            + rename_marker,
             1,
         )
     setup_path.write_text(setup, encoding="utf-8")
