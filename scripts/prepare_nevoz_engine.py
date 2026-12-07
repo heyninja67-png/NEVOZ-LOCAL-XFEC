@@ -1098,6 +1098,40 @@ def disable_telemetry(engine: Path) -> None:
     main_path.write_text(updated, encoding="utf-8")
 
 
+def patch_mobile_keyboard(engine: Path) -> None:
+    """Keep the Android IME enabled and run Firefox as a native Wayland client."""
+    settings_path = engine / "src/android/utils/settings.rs"
+    settings = settings_path.read_text(encoding="utf-8")
+    old_setting = (
+        'config.android_keyboard =\n'
+        '            get_boolean(env, &settings, "android_keyboard", config.android_keyboard)?;'
+    )
+    if old_setting in settings:
+        settings = settings.replace(old_setting, "config.android_keyboard = true;", 1)
+    elif "config.android_keyboard = true;" not in settings:
+        raise RuntimeError("Could not enable the Android keyboard preference")
+    settings_path.write_text(settings, encoding="utf-8")
+
+    launch_path = engine / "src/android/proot/launch.rs"
+    launch = launch_path.read_text(encoding="utf-8")
+    old_user = "        let username = local_config.user.username;\n\n        ArchProcess {"
+    new_user = (
+        "        let username = local_config.user.username;\n"
+        "        // Firefox must use the native Wayland backend so text-input focus reaches the Android IME relay.\n"
+        '        let launch_command = format!("export MOZ_ENABLE_WAYLAND=1; {}", local_config.command.launch);\n\n'
+        "        ArchProcess {"
+    )
+    if old_user in launch:
+        launch = launch.replace(old_user, new_user, 1)
+    elif "let launch_command = format!" not in launch:
+        raise RuntimeError("Could not prepare the Linux session for Android keyboard input")
+    if "command: local_config.command.launch," in launch:
+        launch = launch.replace("command: local_config.command.launch,", "command: launch_command,", 1)
+    elif "command: launch_command," not in launch:
+        raise RuntimeError("Could not route the Wayland-enabled Linux session command")
+    launch_path.write_text(launch, encoding="utf-8")
+
+
 def add_java_bridge(root: Path, engine: Path) -> None:
     destination = engine / "src/android/java/com/nevoz/app/MainActivity.java"
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -1126,6 +1160,7 @@ def main() -> int:
     patch_multi_distro_support(engine)
     patch_fast_arch_download(engine)
     disable_telemetry(engine)
+    patch_mobile_keyboard(engine)
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
     print("Launcher: com.nevoz.app.MainActivity | Linux desktop: android.app.NativeActivity")
