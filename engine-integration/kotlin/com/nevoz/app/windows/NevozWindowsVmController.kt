@@ -37,6 +37,10 @@ class NevozWindowsVmController(context: Context) {
         return try {
             val resolver = app.contentResolver
             val total = resolver.openAssetFileDescriptor(uri, "r")?.use { it.length } ?: -1L
+            val available = freeBytes()
+            if (total > 0 && total + 512L * 1024L * 1024L > available) {
+                throw IllegalStateException("Não há espaço livre suficiente para copiar esta ISO")
+            }
             val temporary = File(root, "windows10.iso.part")
             var copied = 0L
             resolver.openInputStream(uri)?.use { input ->
@@ -52,9 +56,9 @@ class NevozWindowsVmController(context: Context) {
                     output.fd.sync()
                 }
             } ?: throw IllegalStateException("Não foi possível ler a ISO selecionada")
-            if (copied < 100L * 1024L * 1024L) {
+            if (copied < 1024L * 1024L * 1024L) {
                 temporary.delete()
-                throw IllegalStateException("O arquivo selecionado é pequeno demais para uma ISO do Windows")
+                throw IllegalStateException("A imagem selecionada é pequena demais para uma ISO do Windows")
             }
             if (isoFile.exists()) isoFile.delete()
             if (!temporary.renameTo(isoFile)) throw IllegalStateException("Não foi possível salvar a ISO")
