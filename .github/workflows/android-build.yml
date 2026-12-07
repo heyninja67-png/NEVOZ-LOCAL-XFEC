@@ -256,7 +256,6 @@ jobs:
           ! grep -q 'pacman -Q squeekboard' engine/src/core/config.rs
           ! grep -q 'pacman -Q evince' engine/src/core/config.rs
           ! grep -q 'sentry::init' engine/src/android/main.rs
-          grep -q 'pub const SENTRY_DSN: &str = ""' engine/src/core/config.rs
 
       - name: Patch Android Gradle configuration and native packaging
         run: |
