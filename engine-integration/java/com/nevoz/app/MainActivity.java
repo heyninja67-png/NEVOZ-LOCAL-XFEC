@@ -291,7 +291,7 @@ public final class MainActivity extends Activity {
         View flexible = new View(this);
         card.addView(flexible, new LinearLayout.LayoutParams(1, 0, 1));
         card.addView(text("Windows 10", compact ? 13 : 16, WHITE, true));
-        TextView state = text("QEMU · ISO PRÓPRIA", 7, 0xFFFFD89B, true);
+        TextView state = text("WINDOWS 10 · QEMU", 7, 0xFFFFD89B, true);
         state.setLetterSpacing(0.05f);
         LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(18));
         stateParams.topMargin = dp(5);
@@ -385,7 +385,7 @@ public final class MainActivity extends Activity {
     private void showWindowsInfo() {
         new AlertDialog.Builder(this)
                 .setTitle("Windows 10")
-                .setMessage("O NEVOZ usa QEMU com emulação x86_64 por software. Você precisa selecionar sua própria ISO e ter uma licença válida. O desempenho pode ser lento, principalmente em aparelhos com 4 GB de RAM.")
+                .setMessage("O NEVOZ tenta usar KVM quando o Android permite e, caso não esteja acessível, usa QEMU TCG multi-thread. Abra o link de download da Microsoft na tela seguinte e selecione a ISO x64. Durante a instalação, você pode escolher “Não tenho uma chave do produto” e ativar depois com uma licença. Em aparelhos com 4 GB de RAM, o desempenho ainda pode ser limitado.")
                 .setPositiveButton("Entendi", null).show();
     }
 
