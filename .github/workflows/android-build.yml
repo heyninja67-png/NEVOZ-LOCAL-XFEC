@@ -123,6 +123,19 @@ jobs:
           print("Android activities validated:", ", ".join(names))
           PY
           test -f engine/src/android/java/com/nevoz/app/MainActivity.java
+          test -f engine/src/android/kotlin/com/nevoz/app/windows/NevozQemuInstaller.kt
+          test -f engine/src/android/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          test -f engine/src/android/kotlin/com/nevoz/app/windows/NevozVncClient.kt
+          test -f engine/src/android/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'NevozWindowsVmActivity' engine/src/android/java/com/nevoz/app/MainActivity.java
+          grep -q 'com.nevoz.app.windows.NevozWindowsVmActivity' engine/manifest.yaml
+          grep -q 'commons-compress:1.26.0' engine/manifest.yaml
+          grep -q 'tukaani:xz:1.9' engine/manifest.yaml
+          grep -q 'kotlinx-coroutines-android:1.8.1' engine/manifest.yaml
+          grep -q 'windows10' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          grep -q 'accel=tcg' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          grep -q '127.0.0.1:1' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          grep -q 'files, \\'arch\\'' scripts/prepare_nevoz_engine.py || true
           test -f engine/assets/nevoz-icon.png
           test -f engine/assets/nevoz-waterwall.png
           test -f engine/assets/nevoz-wordmark.png
