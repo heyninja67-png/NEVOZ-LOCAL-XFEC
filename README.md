@@ -37,7 +37,11 @@ A ISO do Windows não é embutida nem redistribuída dentro do APK. Para evitar 
 
 ### Mobox e aplicativos Windows
 
-O item **APPS WINDOWS** abre o guia oficial do Mobox e explica a diferença entre os motores. Mobox roda programas Windows usando Wine e Box64 dentro do Termux; precisa de Termux-X11 e Input Bridge para controles por toque. Ele não é um acelerador do QEMU e ainda não está integrado como motor interno do NEVOZ. A compatibilidade e a velocidade dependem muito da GPU e do driver gráfico. O projeto Mobox diz que VirGL pode funcionar em vários celulares, mas recomenda Snapdragon com Adreno para melhor desempenho e compatibilidade com Turnip/DXVK.
+O item **APPS WINDOWS** agora oferece ações para preparar e iniciar o Mobox pelo serviço oficial `RUN_COMMAND` do Termux. Ao escolher **PREPARAR MOBOX NO TERMUX**, o NEVOZ pede confirmação e envia ao Termux o comando de instalação indicado pelo projeto Mobox; **INICIAR MOBOX** envia o comando `mobox`. O NEVOZ não instala o Termux nem seus complementos em silêncio.
+
+Para permitir a comunicação, o usuário precisa instalar e abrir o Termux, conceder ao NEVOZ a permissão Android **Executar comandos no Termux** e ativar `allow-external-apps=true` em `~/.termux/termux.properties`; depois, reiniciar o Termux. Também são necessários o aplicativo Termux:X11 e o pacote correspondente no Termux. Para controles de toque, é necessário o Input Bridge. Use a mesma origem de assinatura para Termux e seus complementos.
+
+Mobox executa programas Windows usando Wine e Box64 no Termux; ele é um ambiente separado e não é um acelerador do QEMU. O projeto informa que VirGL pode funcionar em muitos celulares, mas recomenda Snapdragon com Adreno para melhor compatibilidade com Turnip/DXVK. Em uma GPU Mali, não há garantia de que jogos ou aplicativos específicos funcionem nem de que a aceleração seja rápida. O comando é enviado ao Termux, portanto ainda precisa ser testado em um aparelho físico com os complementos instalados.
 
 ### Quando o aparelho não oferece KVM
 
@@ -54,6 +58,10 @@ O Windows não vem embutido no APK. Na configuração, escolha **Baixar pelo NEV
 A tela da máquina virtual inclui a ação **INSTALAR FIREFOX 64-BIT**. Quando o Windows estiver iniciado e conectado à internet, ela executa no próprio Windows o download oficial da Mozilla para Windows x64 e inicia a instalação silenciosa. O Windows também costuma incluir Microsoft Edge, que pode ser usado para navegar e baixar outros programas. A instalação do Firefox depende da rede da máquina virtual estar funcionando.
 
 Como o telefone é ARM64, o QEMU precisa emular o processador x86_64. O desempenho não é igual ao de um PC, e em aparelhos com 4 GB de RAM a máquina virtual pode ficar limitada. Arch Linux e Debian continuam independentes e não são removidos nem substituídos pelo Windows.
+
+## Interface visual
+
+A biblioteca inicial usa um layout horizontal inspirado em interfaces de console: área de destaque, navegação superior e cartões com capas visuais próprias para Arch Linux, Debian 13 e Windows 10. A tela de instalação Linux usa o mesmo fundo do sistema selecionado e mantém as quatro fases de progresso. A tela Windows tem seu próprio fluxo e progresso para baixar/importar a ISO oficial, criar o disco e iniciar a VM.
 
 ## Ambientes disponíveis
 
