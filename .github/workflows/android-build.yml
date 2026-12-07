@@ -142,6 +142,11 @@ jobs:
           test -f engine/src/android/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'NevozWindowsVmActivity' engine/src/android/java/com/nevoz/app/MainActivity.java
           grep -q 'config.android_keyboard = true;' engine/src/android/utils/settings.rs
+          grep -q 'Exec=squeekboard' engine/src/android/proot/setup.rs
+          grep -q 'localdesktop-keyboard-relay' engine/src/android/proot/setup.rs
+          grep -q 'optimize_mobile_output' engine/src/android/backend/wayland/mod.rs
+          grep -q 'optimize_mobile_output(window_size.w, window_size.h)' engine/src/android/app/run.rs
+          grep -q 'squeekboard' engine/src/core/config.rs
           grep -q 'MOZ_ENABLE_WAYLAND=1' engine/src/android/proot/launch.rs
           grep -q 'autoKeyboardEnabled' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'showMobileKeyboard' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
@@ -151,7 +156,11 @@ jobs:
           grep -q 'commons-compress:1.26.0' engine/manifest.yaml
           grep -q 'tukaani:xz:1.9' engine/manifest.yaml
           grep -q 'kotlinx-coroutines-android:1.8.1' engine/manifest.yaml
-          grep -q 'tcg,thread=multi,tb-size=128' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          grep -q 'tcgThreadMode = "single"' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          grep -q 'translationCacheMiB = 32' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          grep -q 'MAX_FRAME_PIXELS' engine-integration/kotlin/com/nevoz/app/windows/NevozVncClient.kt
+          grep -q 'Bitmap.Config.RGB_565' engine-integration/kotlin/com/nevoz/app/windows/NevozVncClient.kt
+          grep -q 'sink.writeByte(16)' engine-integration/kotlin/com/nevoz/app/windows/NevozVncClient.kt
           grep -q '"-accel", "kvm"' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           grep -q 'VNC_PORT = 5901' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           grep -q 'windows10' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
