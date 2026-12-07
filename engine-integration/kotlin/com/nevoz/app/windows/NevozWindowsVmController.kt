@@ -40,6 +40,7 @@ class NevozWindowsVmController(context: Context) {
 
     init {
         root.mkdirs()
+        appDownloads?.mkdirs()
     }
 
     val isRunning: Boolean

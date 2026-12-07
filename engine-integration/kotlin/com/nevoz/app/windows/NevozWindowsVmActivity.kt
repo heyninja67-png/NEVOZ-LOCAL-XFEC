@@ -2,9 +2,7 @@ package com.nevoz.app.windows
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.app.Dialog
 import android.app.DownloadManager
-import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.Typeface
@@ -27,20 +25,18 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.webkit.WebChromeClient
 import android.net.Uri
 import android.util.TypedValue
 import android.text.Editable
 import android.text.TextWatcher
+import java.io.File
+import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.min
 
 class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     companion object {
-        private const val REQUEST_WINDOWS_ISO = 4102
         private const val BG = 0xff071a33.toInt()
         private const val PANEL = 0xe6102945.toInt()
         private const val WHITE = 0xfff3f8ff.toInt()
@@ -62,7 +58,10 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private var windowsBootedFromDisk = false
     private var isoDownloadId: Long = -1L
     private var isoDownloadPoll: Runnable? = null
-    private var microsoftPortal: Dialog? = null
+    private var isoResolveInProgress = false
+    private val isoVerificationRunning = AtomicBoolean(false)
+    private val isoPreferences by lazy { getSharedPreferences("nevoz.windows", MODE_PRIVATE) }
+    private val isoStateFile by lazy { controller.isoStateFile }
 
     private lateinit var status: TextView
     private lateinit var headerState: TextView
@@ -77,7 +76,6 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private lateinit var setupSteps: List<TextView>
     private lateinit var setupAction: Button
     private var setupStage: Int = 0
-    private var setupChooseIsoAction: Boolean = false
     private var setupActionCallback: (() -> Unit)? = null
     private lateinit var installQemu: Button
     private lateinit var chooseIso: Button
@@ -85,6 +83,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private lateinit var installWindows: Button
     private lateinit var openWindows: Button
     private lateinit var firefoxButton: Button
+    private lateinit var googleDriveButton: Button
     private lateinit var stopWindows: Button
     private lateinit var rightMouse: Button
     private lateinit var keyboardToggle: Button
@@ -105,6 +104,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         enableFullscreen()
         buildScreen()
         refreshState()
+        restoreWindowsIsoState()
     }
 
     private fun enableFullscreen() {
@@ -184,7 +184,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         side.addView(status, statusParams)
 
         details = text(
-            "Prepare o QEMU, selecione a ISO original e crie o disco virtual. O desempenho depende da aceleração disponível no aparelho.",
+            "O NEVOZ mantém a ISO salva e retoma o download após reiniciar. O disco C: é privado e só cresce conforme o Windows usa espaço.",
             8.5f, MUTED, false
         )
         details.setLineSpacing(dp(2).toFloat(), 1f)
@@ -204,7 +204,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         chooseIso = Button(this)
         makeDisk = Button(this)
         stepCard(side, "01", "Motor QEMU", "Preparar o emulador do PC", "BAIXAR QEMU", installQemu)
-        stepCard(side, "02", "ISO do Windows", "Selecionar sua imagem original", "ESCOLHER ISO", chooseIso)
+        stepCard(side, "02", "ISO do Windows", "Download oficial salvo no app", "GERENCIAR ISO", chooseIso)
         stepCard(side, "03", "Disco virtual", "Espaço reservado de 40 GB", "CRIAR DISCO", makeDisk)
 
         val divider = View(this).apply { setBackgroundColor(0x337ca4c6) }
@@ -333,9 +333,11 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         rightMouse = smallButton("◉  CLIQUE DIREITO")
         ctrlAltDel = smallButton("CTRL + ALT + DEL")
         stopWindows = smallButton("⏻  DESLIGAR")
-        firefoxButton = smallButton("INSTALAR FIREFOX")
+        firefoxButton = smallButton("FIREFOX")
+        googleDriveButton = smallButton("☁ DRIVE")
         firefoxButton.visibility = View.GONE
-        listOf(keyboardToggle, rightMouse, ctrlAltDel, firefoxButton, stopWindows).forEachIndexed { index, item ->
+        googleDriveButton.visibility = View.GONE
+        listOf(keyboardToggle, rightMouse, ctrlAltDel, firefoxButton, googleDriveButton, stopWindows).forEachIndexed { index, item ->
             val p = LinearLayout.LayoutParams(-2, -1)
             if (index > 0) p.leftMargin = dp(6)
             controlPanel.addView(item, p)
@@ -400,6 +402,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         installWindowsAction.setOnClickListener { startVm(true) }
         openWindowsAction.setOnClickListener { startVm(false) }
         firefoxButton.setOnClickListener { installFirefox() }
+        googleDriveButton.setOnClickListener { installGoogleDrive() }
     }
 
     private fun buildSetupOverlay(): FrameLayout {
@@ -510,10 +513,6 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                 if (nextAction != null) {
                     setupActionCallback = null
                     nextAction()
-                } else if (setupChooseIsoAction) {
-                    setupChooseIsoAction = false
-                    hideSetupOverlay()
-                    chooseIsoFile()
                 } else {
                     showDiagnostics()
                 }
@@ -564,7 +563,6 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         setupOverlay.visibility = View.VISIBLE
         setupAction.text = when {
             setupActionCallback != null -> "CONTINUAR"
-            setupChooseIsoAction -> "SELECIONAR ISO DO WINDOWS"
             else -> "VER DIAGNÓSTICO"
         }
         setupHeading.text = heading
@@ -590,7 +588,6 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
 
     private fun hideSetupOverlay() {
         setupOverlay.visibility = View.GONE
-        setupChooseIsoAction = false
         setupActionCallback = null
     }
 
@@ -694,8 +691,11 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             appendLine("Aceleração: ${controller.acceleratorLabel()}")
             appendLine("Máquina virtual: ${if (controller.isRunning) "em execução" else "desligada"}")
             appendLine("Tela VNC: ${if (vncConnected) "conectada" else "sem conexão"}")
-            appendLine("ISO: ${if (controller.isoFile.isFile) "selecionada" else "não selecionada"}")
-            appendLine("Disco: ${if (controller.diskFile.isFile) "criado" else "não criado"}")
+            appendLine("ISO: ${isoStorageLabel()}")
+            appendLine("Arquivo ISO: ${if (controller.isoFile.isFile) controller.isoFile.absolutePath else "não salvo"}")
+            appendLine("Disco: ${if (controller.diskFile.isFile) controller.diskFormatLabel() else "não criado"}")
+            appendLine("Espaço físico ocupado pelo C:: ${if (controller.diskFile.isFile) String.format(java.util.Locale.US, "%.2f GB", controller.diskFile.length() / 1073741824.0) else "0 GB"}")
+            appendLine("Arquivo de estado da ISO: ${if (isoStateFile.isFile) "salvo" else "ainda não criado"}")
             appendLine()
             appendLine("ÚLTIMAS MENSAGENS DO QEMU")
             append(log.ifBlank { "Ainda não há mensagens no log." })
@@ -741,6 +741,39 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             .show()
     }
 
+    private fun installGoogleDrive() {
+        val client = vnc
+        if (!controller.isRunning || !vncConnected || !windowsBootedFromDisk || client == null) {
+            toast("Inicie o Windows pelo disco virtual antes de instalar a unidade de nuvem")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Google Drive dentro do Windows")
+            .setMessage(
+                "O NEVOZ baixa o instalador oficial dentro do próprio Windows. " +
+                    "Depois da instalação, entre na sua conta Google para criar a unidade virtual no Explorador de Arquivos. " +
+                    "Ela guarda arquivos na nuvem e não compartilha as pastas pessoais do Android."
+            )
+            .setNegativeButton("CANCELAR", null)
+            .setPositiveButton("INSTALAR DRIVE") { _, _ ->
+                client.sendKey(0xffeb, true)
+                client.sendCharacter('r')
+                client.sendKey(0xffeb, false)
+                details.text = "Abrindo o instalador oficial do Google Drive dentro do Windows…"
+                main.postDelayed({
+                    if (controller.isRunning && vncConnected && vnc === client) {
+                        val command =
+                            "powershell -NoProfile -ExecutionPolicy Bypass -Command \"[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;\$ProgressPreference='SilentlyContinue';\$p=Join-Path \$env:TEMP 'GoogleDriveSetup.exe';Invoke-WebRequest -UseBasicParsing -Uri 'https://dl.google.com/drive-file-stream/GoogleDriveSetup.exe' -OutFile \$p;Start-Process -FilePath \$p\""
+                        command.forEach { character -> client.sendCharacter(character) }
+                        client.sendKey(0xff0d, true)
+                        client.sendKey(0xff0d, false)
+                        details.text = "O instalador do Google Drive foi iniciado dentro do Windows. Conclua a instalação e entre na sua conta Google."
+                    }
+                }, 1200)
+            }
+            .show()
+    }
+
     private fun installQemu() {
         if (controller.installer.isInstalled) {
             toast("QEMU já está instalado")
@@ -761,7 +794,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             main.post {
                 setBusy(false, result.fold({ "QEMU pronto" }, { "Falha ao instalar QEMU" }))
                 details.text = result.fold(
-                    { "Motor instalado. Baixe a ISO oficial ou selecione uma já salva." },
+                    { "QEMU e qemu-img prontos. A ISO oficial será baixada e salva pelo NEVOZ." },
                     { it.message ?: "Não foi possível instalar o motor." }
                 )
                 refreshState()
@@ -770,130 +803,183 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     }
 
     private fun showIsoOptions() {
-        AlertDialog.Builder(this)
-            .setTitle("Windows 10 oficial")
-            .setMessage("O NEVOZ pode baixar a ISO diretamente da página oficial da Microsoft e importá-la automaticamente. Não será necessário procurar o arquivo no armazenamento.")
-            .setPositiveButton("BAIXAR PELO NEVOZ") { _, _ -> showMicrosoftIsoPortal() }
-            .setNeutralButton("USAR ISO JÁ BAIXADA") { _, _ -> chooseIsoFile() }
-            .setNegativeButton("CANCELAR", null)
-            .show()
+        if (isWindowsIsoReady()) {
+            AlertDialog.Builder(this)
+                .setTitle("ISO oficial salva no NEVOZ")
+                .setMessage(
+                    "A ISO está guardada no espaço do aplicativo e continua disponível offline, " +
+                        "mesmo depois de desligar o celular. O arquivo de estado mantém o histórico do download. " +
+                        "O Windows instalado no disco C: não depende da ISO para iniciar."
+                )
+                .setPositiveButton("MANTER ISO", null)
+                .setNeutralButton("APAGAR ISO E LIBERAR ESPAÇO") { _, _ -> confirmDeleteWindowsIso() }
+                .setNegativeButton("FECHAR", null)
+                .show()
+        } else {
+            val active = isoDownloadId > 0L
+            AlertDialog.Builder(this)
+                .setTitle("Windows 10 22H2 · x64 · Português (Brasil)")
+                .setMessage(
+                    "O NEVOZ solicita o link temporário diretamente à Microsoft e baixa a ISO sem abrir navegador. " +
+                        "O Android mantém a transferência em segundo plano e o NEVOZ salva o ID e o estado para recuperar após reiniciar. " +
+                        "O download usa somente Wi-Fi."
+                )
+                .setPositiveButton(if (active) "VER DOWNLOAD" else "BAIXAR / RETOMAR") { _, _ ->
+                    if (active) pollWindowsIsoDownload(isoDownloadId) else startOfficialIsoDownload()
+                }
+                .setNegativeButton("FECHAR", null)
+                .show()
+        }
     }
 
-    private fun showMicrosoftIsoPortal() {
-        val dialog = Dialog(this)
-        val shell = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xff071629.toInt())
-        }
-        val toolbar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(6), dp(8), dp(6))
-            background = round(0xff0e2945.toInt(), 0, 0xff476d8f.toInt())
-        }
-        val title = text("MICROSOFT  /  WINDOWS 10 ISO", 8.5f, WHITE, true)
-        toolbar.addView(title, LinearLayout.LayoutParams(0, dp(34), 1f))
-        val external = smallButton("NAVEGADOR")
-        external.setOnClickListener {
-            setupChooseIsoAction = true
-            showSetupOverlay(1, "Baixe a ISO oficial na Microsoft",
-                "Depois do download no navegador, volte ao NEVOZ e toque em SELECIONAR ISO DO WINDOWS.")
-            try {
-                startActivity(Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://www.microsoft.com/pt-br/software-download/windows10ISO")))
-                dialog.dismiss()
-            } catch (_: Exception) {
-                setupChooseIsoAction = false
-                hideSetupOverlay()
-                toast("Não foi possível abrir o navegador")
-            }
-        }
-        toolbar.addView(external, LinearLayout.LayoutParams(dp(92), dp(32)))
-        val close = smallButton("FECHAR")
-        val closeParams = LinearLayout.LayoutParams(dp(72), dp(32))
-        closeParams.leftMargin = dp(6)
-        toolbar.addView(close, closeParams)
-        close.setOnClickListener { dialog.dismiss() }
-        shell.addView(toolbar, LinearLayout.LayoutParams(-1, dp(46)))
-
-        val web = WebView(this)
-        web.settings.javaScriptEnabled = true
-        web.settings.domStorageEnabled = true
-        web.settings.loadsImagesAutomatically = true
-        web.settings.javaScriptCanOpenWindowsAutomatically = true
-        web.settings.setSupportMultipleWindows(false)
-        web.webViewClient = WebViewClient()
-        web.webChromeClient = WebChromeClient()
-        android.webkit.CookieManager.getInstance().setAcceptCookie(true)
-        android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(web, true)
-        web.setDownloadListener { url, userAgent, contentDisposition, mimeType, contentLength ->
-            enqueueWindowsIsoDownload(url, userAgent, mimeType, contentLength)
-            dialog.dismiss()
-        }
-        shell.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
-        dialog.setContentView(shell)
-        dialog.setOnDismissListener {
-            try { web.stopLoading(); web.destroy() } catch (_: Exception) {}
-            if (microsoftPortal === dialog) microsoftPortal = null
-        }
-        dialog.show()
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        dialog.window?.setLayout(
-            WindowManager.LayoutParams.MATCH_PARENT,
-            WindowManager.LayoutParams.MATCH_PARENT
-        )
-        microsoftPortal = dialog
-        web.loadUrl("https://www.microsoft.com/pt-br/software-download/windows10ISO")
+    private fun isoStorageLabel(): String = when {
+        isWindowsIsoReady() -> "salva e pronta"
+        isoDownloadId > 0L -> "download ativo/pausado"
+        isoResolveInProgress -> "obtendo link oficial"
+        isoStateFile.isFile -> "estado salvo"
+        else -> "ainda não baixada"
     }
 
-    private fun enqueueWindowsIsoDownload(
-        url: String,
-        userAgent: String?,
-        mimeType: String?,
-        contentLength: Long
+    private fun writeIsoState(
+        state: String,
+        downloadedBytes: Long = 0L,
+        totalBytes: Long = 0L,
+        sha256: String = "",
+        error: String = ""
     ) {
-        val sizeHint = if (contentLength > 0L) {
-            String.format(java.util.Locale.US, " · %.1f GB", contentLength / 1073741824.0)
-        } else ""
-        val uri = try { Uri.parse(url) } catch (_: Exception) { null }
-        val host = uri?.host?.lowercase().orEmpty()
-        val isMicrosoftHost = host == "microsoft.com" ||
-            host.endsWith(".microsoft.com") ||
-            host == "windows.com" ||
-            host.endsWith(".windows.com")
-        if (uri == null || uri.scheme != "https" || !isMicrosoftHost) {
-            toast("O endereço de download não parece ser da Microsoft. Abra o site oficial e tente novamente.")
+        try {
+            isoStateFile.parentFile?.mkdirs()
+            val json = JSONObject()
+                .put("schemaVersion", 1)
+                .put("product", "Windows 10 22H2 Home/Pro")
+                .put("architecture", "x64")
+                .put("language", "pt-BR")
+                .put("source", "Microsoft official software-download connector")
+                .put("isoFileName", controller.isoFile.name)
+                .put("downloadManagerId", isoDownloadId)
+                .put("state", state)
+                .put("downloadedBytes", downloadedBytes)
+                .put("totalBytes", totalBytes)
+                .put("sha256", sha256)
+                .put("isoPresent", controller.isoFile.isFile)
+                .put("updatedAtEpochMs", System.currentTimeMillis())
+                .put("lastError", error)
+            val temporary = File(isoStateFile.parentFile, isoStateFile.name + ".tmp")
+            temporary.writeText(json.toString(2), Charsets.UTF_8)
+            if (isoStateFile.exists()) isoStateFile.delete()
+            if (!temporary.renameTo(isoStateFile)) {
+                isoStateFile.writeText(json.toString(2), Charsets.UTF_8)
+                temporary.delete()
+            }
+        } catch (_: Exception) { }
+    }
+
+    private fun isWindowsIsoReady(): Boolean {
+        val f = controller.isoFile
+        if (!f.isFile || f.length() < 1024L * 1024L * 1024L) return false
+        return controller.isoFileIsLegacy || isoPreferences.getBoolean("iso_verified", false)
+    }
+
+    private fun restoreWindowsIsoState() {
+        val savedId = isoPreferences.getLong("iso_download_id", -1L)
+        if (savedId > 0L) {
+            isoDownloadId = savedId
+            writeIsoState("recovering")
+            pollWindowsIsoDownload(savedId)
             return
         }
-        try {
-            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-            val directory = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-            directory?.mkdirs()
-            val target = java.io.File(directory, "NEVOZ-Windows10-x64.iso")
-            if (target.exists()) target.delete()
-            val request = DownloadManager.Request(uri)
-                .setTitle("ISO oficial do Windows 10")
-                .setDescription("Baixando da Microsoft pelo NEVOZ$sizeHint")
-                .setMimeType(mimeType ?: "application/octet-stream")
-                .setAllowedOverMetered(true)
-                .setAllowedOverRoaming(false)
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
-                .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS,
-                    "NEVOZ-Windows10-x64.iso")
-            userAgent?.takeIf { it.isNotBlank() }?.let {
-                request.addRequestHeader("User-Agent", it)
+        if (controller.isoFile.isFile && controller.isoFile.length() >= 1024L * 1024L * 1024L) {
+            if (isWindowsIsoReady()) {
+                details.text = "ISO encontrada e salva no NEVOZ. Ela permanece disponível mesmo quando o celular fica offline ou é desligado."
+                refreshState()
+            } else if (!controller.isoFileIsLegacy) {
+                verifyCachedWindowsIso()
             }
-            android.webkit.CookieManager.getInstance().getCookie(url)
-                ?.takeIf { it.isNotBlank() }
-                ?.let { request.addRequestHeader("Cookie", it) }
-            request.addRequestHeader("Referer", "https://www.microsoft.com/")
-            isoDownloadId = manager.enqueue(request)
-            showSetupOverlay(1, "Baixando Windows 10 da Microsoft",
-                "Download oficial iniciado. O NEVOZ acompanhará o progresso e importará a ISO automaticamente.")
-            setupChooseIsoAction = false
+            return
+        }
+        if (!isoPreferences.getBoolean("iso_user_deleted", false)) startOfficialIsoDownload()
+        else {
+            details.text = "A ISO foi removida por você. O Windows e o disco C: continuam salvos; use GERENCIAR ISO para baixar novamente."
+            refreshState()
+        }
+    }
+
+    private fun startOfficialIsoDownload() {
+        if (isWindowsIsoReady()) {
+            toast("A ISO do Windows já está salva")
+            refreshState()
+            return
+        }
+        if (isoResolveInProgress || isoVerificationRunning.get()) return
+        if (isoDownloadId > 0L) {
             pollWindowsIsoDownload(isoDownloadId)
+            return
+        }
+        if (!controller.usesDownloadManager) {
+            showIsoDownloadFailure("O armazenamento privado externo do aplicativo está indisponível. Libere espaço e tente novamente.")
+            return
+        }
+        val free = controller.freeIsoBytes()
+        val minimumFree = 7L * 1024L * 1024L * 1024L
+        if (free < minimumFree) {
+            showIsoDownloadFailure(
+                "Há apenas %.1f GB livres no espaço do NEVOZ. Libere pelo menos 7 GB antes de baixar a ISO.".format(
+                    free / 1073741824.0
+                )
+            )
+            return
+        }
+        isoResolveInProgress = true
+        isoPreferences.edit().putBoolean("iso_user_deleted", false).apply()
+        setBusy(true, "Consultando a Microsoft…")
+        details.text = "Solicitando um link oficial e temporário da ISO Windows 10 22H2 em Português (Brasil)."
+        writeIsoState("resolving")
+        val resolver = NevozWindowsIsoDownloader()
+        worker.execute {
+            val result = resolver.resolveWindows10X64PtBr()
+            main.post {
+                isoResolveInProgress = false
+                if (isFinishing || isDestroyed) return@post
+                val url = result.getOrNull()?.url
+                if (url == null) showIsoDownloadFailure(result.exceptionOrNull()?.message ?: "A Microsoft não retornou um link para a ISO.")
+                else enqueueOfficialWindowsIso(url)
+            }
+        }
+    }
+
+    private fun enqueueOfficialWindowsIso(url: String) {
+        try {
+            val uri = Uri.parse(url)
+            val host = uri.host?.lowercase().orEmpty()
+            val approvedHost = host == "microsoft.com" || host.endsWith(".microsoft.com") ||
+                host == "windows.com" || host.endsWith(".windows.com")
+            if (uri.scheme != "https" || !approvedHost || !uri.path.orEmpty().contains(".iso", true)) {
+                throw IllegalStateException("O endereço recebido não é um link ISO HTTPS oficial da Microsoft.")
+            }
+            if (controller.isoFile.exists() && !controller.isoFileIsLegacy) controller.isoFile.delete()
+            val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+            val request = DownloadManager.Request(uri)
+                .setTitle("Windows 10 22H2 · Português (Brasil) · x64")
+                .setDescription("ISO oficial da Microsoft · NEVOZ · somente Wi-Fi")
+                .setMimeType("application/octet-stream")
+                .setAllowedOverMetered(false)
+                .setAllowedOverRoaming(false)
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalFilesDir(this, Environment.DIRECTORY_DOWNLOADS, "NEVOZ-Windows10-x64.iso")
+            request.addRequestHeader("Referer", "https://www.microsoft.com/software-download/windows10")
+            request.addRequestHeader("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36")
+            isoDownloadId = manager.enqueue(request)
+            isoPreferences.edit().putLong("iso_download_id", isoDownloadId)
+                .putBoolean("iso_verified", false).putBoolean("iso_user_deleted", false).commit()
+            writeIsoState("queued")
+            setBusy(false, "Download oficial iniciado")
+            details.text = "O Android está baixando a ISO no espaço do NEVOZ. A transferência pode continuar em segundo plano e será recuperada quando o app abrir novamente."
+            showSetupOverlay(1, "Baixando Windows 10 da Microsoft",
+                "Download oficial pelo Android. Se ficar sem Wi-Fi ou desligar o aparelho, o estado fica salvo para recuperar a transferência.")
+            pollWindowsIsoDownload(isoDownloadId)
+            refreshState()
         } catch (error: Exception) {
-            toast("Não foi possível iniciar o download: ${error.message ?: "erro desconhecido"}")
+            showIsoDownloadFailure("Não foi possível iniciar o download: " + (error.message ?: "erro desconhecido"))
         }
     }
 
@@ -902,55 +988,71 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
         val poll = object : Runnable {
             override fun run() {
-                if (isFinishing || downloadId != isoDownloadId) return
-                val query = DownloadManager.Query().setFilterById(downloadId)
-                val cursor = try { manager.query(query) } catch (_: Exception) { null }
+                if (isFinishing || isDestroyed || downloadId != isoDownloadId) return
+                val cursor = try { manager.query(DownloadManager.Query().setFilterById(downloadId)) } catch (_: Exception) { null }
                 if (cursor == null) {
-                    showSetupOverlay(1, "Verificando download",
-                        "Aguarde enquanto o Android confirma o estado do arquivo.")
-                    main.postDelayed(this, 900)
+                    showSetupOverlay(1, "Recuperando download", "O NEVOZ está consultando o estado que o Android salvou.")
+                    main.postDelayed(this, 1500)
                     return
                 }
+                var statusValue = -1
+                var reason = 0
+                var downloaded = 0L
+                var total = 0L
                 var finished = false
                 var successful = false
-                var reason = 0
-                var percent: Int? = null
                 cursor.use {
                     if (it.moveToFirst()) {
-                        val statusIndex = it.getColumnIndex(DownloadManager.COLUMN_STATUS)
-                        val totalIndex = it.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-                        val currentIndex = it.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
-                        val reasonIndex = it.getColumnIndex(DownloadManager.COLUMN_REASON)
-                        val statusValue = if (statusIndex >= 0) it.getInt(statusIndex) else -1
-                        val total = if (totalIndex >= 0) it.getLong(totalIndex) else -1L
-                        val current = if (currentIndex >= 0) it.getLong(currentIndex) else 0L
-                        if (total > 0) percent = (current * 100L / total).toInt().coerceIn(0, 100)
+                        val si = it.getColumnIndex(DownloadManager.COLUMN_STATUS)
+                        val ti = it.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
+                        val ci = it.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
+                        val ri = it.getColumnIndex(DownloadManager.COLUMN_REASON)
+                        statusValue = if (si >= 0) it.getInt(si) else -1
+                        total = if (ti >= 0) it.getLong(ti) else -1L
+                        downloaded = if (ci >= 0) it.getLong(ci) else 0L
+                        reason = if (ri >= 0) it.getInt(ri) else 0
                         if (statusValue == DownloadManager.STATUS_SUCCESSFUL) {
                             finished = true
                             successful = true
-                        } else if (statusValue == DownloadManager.STATUS_FAILED) {
-                            finished = true
-                            reason = if (reasonIndex >= 0) it.getInt(reasonIndex) else 0
-                        }
+                        } else if (statusValue == DownloadManager.STATUS_FAILED) finished = true
                     } else {
                         finished = true
                         reason = -1
                     }
                 }
                 when {
-                    successful -> importDownloadedWindowsIso(downloadId, manager)
+                    successful -> {
+                        writeIsoState("downloaded", downloaded, total)
+                        isoDownloadPoll = null
+                        verifyDownloadedWindowsIso(downloadId, manager)
+                    }
                     finished -> {
-                        isoDownloadId = -1L
-                        showSetupOverlay(1, "Download não concluído",
-                            "A Microsoft/Android informou o código $reason. Verifique a conexão e tente novamente.")
-                        setupAction.text = "VER DIAGNÓSTICO"
-                        toast("Falha ao baixar a ISO do Windows")
+                        manager.remove(downloadId)
+                        showIsoDownloadFailure(
+                            "O Android informou o código $reason. O link da Microsoft pode ter expirado. Tente novamente para obter um link oficial novo."
+                        )
                     }
                     else -> {
-                        showSetupOverlay(1, "Baixando Windows 10 da Microsoft",
-                            "O arquivo está sendo baixado diretamente do servidor oficial.",
-                            percent)
-                        main.postDelayed(this, 650)
+                        val percent = if (total > 0L) (downloaded * 100L / total).toInt().coerceIn(0, 100) else null
+                        val waitingForWifi = statusValue == DownloadManager.STATUS_PAUSED &&
+                            (reason == DownloadManager.PAUSED_QUEUED_FOR_WIFI ||
+                                reason == DownloadManager.PAUSED_WAITING_FOR_NETWORK)
+                        val paused = statusValue == DownloadManager.STATUS_PAUSED
+                        val heading = when {
+                            waitingForWifi -> "Aguardando Wi-Fi"
+                            paused -> "Download pausado · estado salvo"
+                            statusValue == DownloadManager.STATUS_PENDING -> "Download na fila do Android"
+                            else -> "Baixando Windows 10 da Microsoft"
+                        }
+                        val message = when {
+                            waitingForWifi -> "O download usa apenas Wi-Fi. Conecte-se a uma rede para continuar."
+                            paused -> "O Android pausou a transferência. O NEVOZ preserva o ID para recuperar quando possível."
+                            else -> "A ISO está sendo salva diretamente no espaço do NEVOZ, sem criar uma segunda cópia."
+                        }
+                        writeIsoState(if (paused) "paused" else "downloading", downloaded, total)
+                        details.text = message
+                        showSetupOverlay(1, heading, message, percent)
+                        main.postDelayed(this, 1000)
                     }
                 }
             }
@@ -959,88 +1061,130 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         main.post(poll)
     }
 
-    private fun importDownloadedWindowsIso(downloadId: Long, manager: DownloadManager) {
+    private fun verifyDownloadedWindowsIso(downloadId: Long, manager: DownloadManager) {
+        if (!isoVerificationRunning.compareAndSet(false, true)) return
+        setBusy(true, "Verificando a ISO oficial…")
+        details.text = "Download concluído. Conferindo o SHA-256 publicado pela Microsoft."
+        val resolver = NevozWindowsIsoDownloader()
+        worker.execute {
+            val result = resolver.verifyOfficialIso(controller.isoFile) { value ->
+                main.post {
+                    if (!isFinishing && !isDestroyed) showSetupOverlay(
+                        1, "Verificando a ISO oficial", "Conferindo a integridade do arquivo baixado.", value
+                    )
+                }
+            }
+            main.post {
+                isoVerificationRunning.set(false)
+                if (isFinishing || isDestroyed) return@post
+                val hash = result.getOrNull()
+                if (hash != null) finishOfficialIsoReady(downloadId, hash)
+                else {
+                    manager.remove(downloadId)
+                    if (controller.isoFile.exists()) controller.isoFile.delete()
+                    showIsoDownloadFailure(result.exceptionOrNull()?.message ?: "A ISO não passou na verificação oficial.")
+                }
+            }
+        }
+    }
+
+    private fun verifyCachedWindowsIso() {
+        if (!isoVerificationRunning.compareAndSet(false, true)) return
+        setBusy(true, "Verificando a ISO salva…")
+        val resolver = NevozWindowsIsoDownloader()
+        worker.execute {
+            val result = resolver.verifyOfficialIso(controller.isoFile) { value ->
+                main.post {
+                    if (!isFinishing && !isDestroyed) showSetupOverlay(
+                        1, "Verificando a ISO salva", "Conferindo a imagem já existente no espaço do NEVOZ.", value
+                    )
+                }
+            }
+            main.post {
+                isoVerificationRunning.set(false)
+                if (isFinishing || isDestroyed) return@post
+                val hash = result.getOrNull()
+                if (hash != null) finishOfficialIsoReady(-1L, hash)
+                else showIsoDownloadFailure(result.exceptionOrNull()?.message ?: "A ISO salva não passou na verificação.")
+            }
+        }
+    }
+
+    private fun finishOfficialIsoReady(downloadId: Long, hash: String) {
         isoDownloadId = -1L
-        val uri = manager.getUriForDownloadedFile(downloadId)
-        if (uri == null) {
-            showSetupOverlay(1, "Download concluído, mas sem arquivo",
-                "O Android não retornou o arquivo baixado. Abra o diagnóstico para verificar o armazenamento.")
+        val editor = isoPreferences.edit().putLong("iso_download_id", -1L)
+            .putBoolean("iso_verified", true).putBoolean("iso_user_deleted", false).putString("iso_sha256", hash)
+        if (downloadId > 0L) editor.putLong("iso_completed_download_id", downloadId)
+        editor.apply()
+        writeIsoState("ready", controller.isoFile.length(), controller.isoFile.length(), hash)
+        setBusy(false, "ISO oficial pronta")
+        details.text = "ISO oficial verificada e salva no NEVOZ. Ela permanece disponível offline e não é apagada ao desligar o aparelho."
+        setupActionCallback = { hideSetupOverlay(); createDisk() }
+        showSetupOverlay(2, "ISO oficial pronta",
+            "Arquivo verificado e salvo sem cópia duplicada. Crie o disco C: expansível de até 40 GB.", 100)
+        refreshState()
+    }
+
+    private fun showIsoDownloadFailure(message: String) {
+        isoResolveInProgress = false
+        isoVerificationRunning.set(false)
+        isoDownloadId = -1L
+        isoPreferences.edit().putLong("iso_download_id", -1L).apply()
+        writeIsoState("interrupted", error = message)
+        setBusy(false, "Download da ISO não concluído")
+        details.text = message
+        setupActionCallback = { startOfficialIsoDownload() }
+        showSetupOverlay(1, "Não foi possível preparar a ISO", message)
+        setupAction.text = "TENTAR NOVAMENTE"
+        refreshState()
+    }
+
+    private fun confirmDeleteWindowsIso() {
+        if (controller.isRunning) {
+            toast("Desligue o Windows antes de apagar a ISO")
             return
         }
-        setBusy(true, "Importando a ISO baixada…")
-        worker.execute {
-            val result = controller.copyWindowsIso(uri) { value ->
-                main.post {
-                    showSetupOverlay(1, "Importando a ISO do Windows",
-                        "Copiando e preparando a imagem oficial no armazenamento privado do NEVOZ.", value)
-                }
-            }
-            main.post {
-                if (result.isSuccess) manager.remove(downloadId)
-                setBusy(false, result.fold({ "ISO pronta" }, { "Falha ao importar ISO" }))
-                details.text = result.fold(
-                    { "ISO oficial importada automaticamente. Agora crie o disco virtual e instale o Windows." },
-                    { it.message ?: "Não foi possível importar a ISO baixada." }
-                )
-                if (result.isSuccess) {
-                    setupChooseIsoAction = false
-                    showSetupOverlay(2, "ISO pronta",
-                        "A imagem foi importada. O próximo passo é criar o disco virtual de 40 GB.")
-                    setupActionCallback = {
-                        hideSetupOverlay()
-                        createDisk()
-                    }
-                    setupAction.text = "CONTINUAR"
-                }
-                refreshState()
-            }
-        }
+        AlertDialog.Builder(this)
+            .setTitle("Liberar armazenamento")
+            .setMessage(
+                "Isso remove somente a ISO de instalação e o registro do download. " +
+                    "O Windows já instalado e o disco C: permanecem salvos. " +
+                    "Para reinstalar, será preciso baixar a ISO novamente."
+            )
+            .setNegativeButton("CANCELAR", null)
+            .setPositiveButton("APAGAR ISO") { _, _ -> deleteWindowsIso() }
+            .show()
     }
 
-    private fun chooseIsoFile() {
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-            addCategory(Intent.CATEGORY_OPENABLE)
-            type = "*/*"
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    private fun deleteWindowsIso() {
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val activeId = isoPreferences.getLong("iso_download_id", -1L)
+        val completedId = isoPreferences.getLong("iso_completed_download_id", -1L)
+        listOf(activeId, completedId).filter { it > 0L }.distinct().forEach {
+            try { manager.remove(it) } catch (_: Exception) {}
         }
-        @Suppress("DEPRECATION")
-        startActivityForResult(intent, REQUEST_WINDOWS_ISO)
-    }
-
-    @Deprecated("Deprecated by platform, retained for compatibility with the Android source scaffold")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != REQUEST_WINDOWS_ISO || resultCode != RESULT_OK) return
-        val uri = data?.data ?: return
-        setupChooseIsoAction = false
-        setBusy(true, "Copiando ISO para o armazenamento do NEVOZ…")
-        worker.execute {
-            val result = controller.copyWindowsIso(uri) { value ->
-                main.post {
-                    progress.progress = value
-                    details.text = "Copiando ISO: " + value + "%"
-                    showSetupOverlay(1, "Importando a ISO do Windows", "Copiando a imagem selecionada para o armazenamento privado do NEVOZ.", value)
-                }
-            }
-            main.post {
-                setBusy(false, if (result.isSuccess) "ISO pronta" else "Falha ao copiar ISO")
-                details.text = result.fold(
-                    { "ISO salva. Se o instalador pedir chave, escolha “Não tenho uma chave do produto” e ative depois." },
-                    { it.message ?: "Não foi possível copiar a ISO." }
-                )
-                refreshState()
-            }
+        val deleted = !controller.isoFile.exists() || controller.isoFile.delete()
+        if (!deleted) {
+            toast("Não foi possível apagar a ISO")
+            return
         }
+        isoDownloadId = -1L
+        isoPreferences.edit().putLong("iso_download_id", -1L).putLong("iso_completed_download_id", -1L)
+            .putBoolean("iso_verified", false).putBoolean("iso_user_deleted", true).apply()
+        writeIsoState("released_by_user")
+        details.text = "ISO removida. O Windows instalado e o disco C: continuam salvos."
+        toast("ISO apagada; espaço liberado")
+        refreshState()
     }
 
     private fun createDisk() {
-        setBusy(true, "Criando disco virtual de 40 GB…")
+        setBusy(true, "Criando disco C: expansível de até 40 GB…")
         worker.execute {
             val result = controller.createVirtualDisk()
             main.post {
-                setBusy(false, if (result.isSuccess) "Disco pronto" else "Falha no disco")
+                setBusy(false, if (result.isSuccess) "Disco expansível pronto" else "Falha no disco")
                 details.text = result.fold(
-                    { "Disco virtual separado criado. Agora instale pela ISO." },
+                    { "Disco C: QCOW2 criado. Capacidade virtual: 40 GB; o arquivo físico cresce conforme o Windows grava dados." },
                     { it.message ?: "Não foi possível criar o disco." }
                 )
                 refreshState()
@@ -1057,8 +1201,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             toast("Prepare primeiro o QEMU e o disco virtual")
             return
         }
-        if (bootIso && !controller.isoFile.isFile) {
-            toast("Escolha uma ISO do Windows 10 primeiro")
+        if (bootIso && !isWindowsIsoReady()) {
+            toast("A ISO oficial ainda não está salva ou verificada")
             return
         }
         setBusy(true, "Iniciando Windows 10…")
@@ -1105,6 +1249,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         vncConnected = false
         windowsBootedFromDisk = false
         firefoxButton.isEnabled = false
+        googleDriveButton.isEnabled = false
         vnc?.disconnect()
         vnc = null
         controller.stopWindows()
@@ -1115,11 +1260,12 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         placeholder.visibility = View.VISIBLE
         controlPanel.visibility = View.GONE
         firefoxButton.visibility = View.GONE
+        googleDriveButton.visibility = View.GONE
         status.text = "Windows desligado"
         hideSetupOverlay()
         headerState.text = "●  WINDOWS DESLIGADO"
         headerState.setTextColor(MUTED)
-        details.text = "O disco virtual e a ISO continuam salvos."
+        details.text = "O disco C: e a ISO continuam salvos no armazenamento privado do NEVOZ."
         refreshState()
     }
 
@@ -1199,15 +1345,24 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         }
         machineInfo.text = "QEMU  ·  ${controller.acceleratorLabel()}  ·  TOQUE PARA VER LOG"
         installQemu.isEnabled = !controller.installer.isInstalled
-        chooseIso.isEnabled = controller.installer.isInstalled
+        chooseIso.text = when {
+            isWindowsIsoReady() -> "ISO SALVA"
+            isoDownloadId > 0L -> "DOWNLOAD ATIVO"
+            isoResolveInProgress || isoVerificationRunning.get() -> "PREPARANDO…"
+            else -> "BAIXAR / RETOMAR"
+        }
+        chooseIso.isEnabled = isoDownloadId <= 0L &&
+            !isoResolveInProgress && !isoVerificationRunning.get()
         makeDisk.isEnabled = controller.installer.isInstalled
         installWindows.isEnabled = controller.installer.isInstalled &&
-            controller.diskFile.isFile && controller.isoFile.isFile && !controller.isRunning
+            controller.diskFile.isFile && isWindowsIsoReady() && !controller.isRunning
         openWindows.isEnabled = controller.installer.isInstalled &&
             controller.diskFile.isFile && !controller.isRunning
         stopWindows.isEnabled = controller.isRunning
         firefoxButton.isEnabled = controller.isRunning && vncConnected && windowsBootedFromDisk && !isConnecting.get()
         firefoxButton.visibility = if (vncConnected && windowsBootedFromDisk) View.VISIBLE else View.GONE
+        googleDriveButton.isEnabled = controller.isRunning && vncConnected && windowsBootedFromDisk && !isConnecting.get()
+        googleDriveButton.visibility = if (vncConnected && windowsBootedFromDisk) View.VISIBLE else View.GONE
         controlPanel.visibility = if (vncConnected) View.VISIBLE else View.GONE
         if (controller.installer.isInstalled && status.text.toString().startsWith("Tudo pronto")) {
             status.text = "Motor QEMU instalado"
@@ -1237,13 +1392,23 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             hideSetupOverlay()
         }
         installQemu.isEnabled = !busy && !controller.installer.isInstalled
-        chooseIso.isEnabled = !busy && controller.installer.isInstalled
+        chooseIso.text = when {
+            isWindowsIsoReady() -> "ISO SALVA"
+            isoDownloadId > 0L -> "DOWNLOAD ATIVO"
+            isoResolveInProgress || isoVerificationRunning.get() -> "PREPARANDO…"
+            else -> "BAIXAR / RETOMAR"
+        }
+        chooseIso.isEnabled = !busy && isoDownloadId <= 0L &&
+            !isoResolveInProgress && !isoVerificationRunning.get()
         makeDisk.isEnabled = !busy && controller.installer.isInstalled
-        installWindows.isEnabled = !busy && controller.installer.isInstalled && controller.isoFile.isFile && controller.diskFile.isFile
+        installWindows.isEnabled = !busy && controller.installer.isInstalled &&
+            isWindowsIsoReady() && controller.diskFile.isFile
         openWindows.isEnabled = !busy && controller.installer.isInstalled && controller.diskFile.isFile
         stopWindows.isEnabled = !busy && controller.isRunning
         firefoxButton.isEnabled = !busy && controller.isRunning && vncConnected && windowsBootedFromDisk && !isConnecting.get()
         firefoxButton.visibility = if (!busy && vncConnected && windowsBootedFromDisk) View.VISIBLE else View.GONE
+        googleDriveButton.isEnabled = !busy && controller.isRunning && vncConnected && windowsBootedFromDisk && !isConnecting.get()
+        googleDriveButton.visibility = if (!busy && vncConnected && windowsBootedFromDisk) View.VISIBLE else View.GONE
         controlPanel.visibility = if (!busy && vncConnected) View.VISIBLE else View.GONE
     }
 
@@ -1254,6 +1419,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             vncConnected = true
             firefoxButton.isEnabled = windowsBootedFromDisk
             firefoxButton.visibility = if (windowsBootedFromDisk) View.VISIBLE else View.GONE
+            googleDriveButton.isEnabled = windowsBootedFromDisk
+            googleDriveButton.visibility = if (windowsBootedFromDisk) View.VISIBLE else View.GONE
             controlPanel.visibility = View.VISIBLE
             status.text = "Windows conectado"
             headerState.text = "●  TELA CONECTADA"
@@ -1281,6 +1448,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             vncConnected = false
             firefoxButton.isEnabled = false
             firefoxButton.visibility = View.GONE
+            googleDriveButton.isEnabled = false
+            googleDriveButton.visibility = View.GONE
             controlPanel.visibility = View.GONE
             placeholder.visibility = View.VISIBLE
             status.text = "Tela do Windows indisponível"
@@ -1320,7 +1489,6 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
 
     override fun onDestroy() {
         isoDownloadPoll?.let { main.removeCallbacks(it) }
-        microsoftPortal?.dismiss()
         vnc?.disconnect()
         controller.stopWindows()
         worker.shutdownNow()
