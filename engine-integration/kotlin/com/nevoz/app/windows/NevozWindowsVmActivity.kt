@@ -119,8 +119,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        val brand = text("NEVOZ", 21f, CYAN, true).apply {
-            letterSpacing = 0.04f
+        val brand = assetImage("nevoz-wordmark.png").apply {
+            contentDescription = "NEVOZ"
         }
         header.addView(brand, LinearLayout.LayoutParams(dp(112), dp(38)))
         header.addView(text("WINDOWS 10  /  PC VIRTUAL", 9f, MUTED, true),
@@ -259,13 +259,16 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             gravity = Gravity.CENTER
             setPadding(dp(24), dp(20), dp(24), dp(54))
         }
-        val eyebrow = text("NEVOZ  /  LOCAL PC EXPERIENCE", 8f, CYAN, true).apply {
+        val eyebrow = text("NEVOZ  /  SEU PC LOCAL", 8f, CYAN, true).apply {
             gravity = Gravity.CENTER
             letterSpacing = 0.16f
         }
         welcome.addView(eyebrow, LinearLayout.LayoutParams(-1, dp(18)))
-        val mark = windowsMark()
-        welcome.addView(mark, LinearLayout.LayoutParams(dp(68), dp(66)))
+        val mark = assetImage("windows10.png").apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Windows 10"
+        }
+        welcome.addView(mark, LinearLayout.LayoutParams(dp(76), dp(70)))
         val welcomeTitle = text("Seu espaço Windows", 24f, WHITE, true).apply {
             gravity = Gravity.CENTER
             letterSpacing = -0.02f
@@ -431,6 +434,19 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                 intArrayOf(0xff7de4f5.toInt(), 0xff48b8ed.toInt())
             ).apply { cornerRadius = dp(11).toFloat() }
         } else round(0xff244866.toInt(), 10, 0xff5e88aa.toInt())
+    }
+
+    private fun assetImage(name: String): ImageView {
+        return ImageView(this).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            try {
+                assets.open(name).use { stream ->
+                    setImageDrawable(android.graphics.drawable.Drawable.createFromStream(stream, null))
+                }
+            } catch (_: Exception) {
+                setImageResource(android.R.drawable.ic_menu_view)
+            }
+        }
     }
 
     private fun windowsMark(): LinearLayout = LinearLayout(this).apply {
@@ -648,6 +664,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         }
         if (!isConnecting.compareAndSet(false, true)) return
         status.text = "Conectando à tela do Windows…"
+        headerState.text = "●  CONECTANDO TELA"
+        headerState.setTextColor(CYAN)
         val client = NevozVncClient(
             NevozWindowsVmController.VNC_HOST,
             NevozWindowsVmController.VNC_PORT,
@@ -745,6 +763,12 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             controller.installer.isInstalled -> "●  MOTOR PRONTO"
             else -> "●  CONFIGURAÇÃO"
         }
+        status.text = when {
+            vncConnected -> "Windows conectado"
+            controller.isRunning -> "QEMU ativo · aguardando imagem"
+            controller.installer.isInstalled -> "Motor QEMU instalado"
+            else -> "Pronto para configurar"
+        }
         machineInfo.text = "QEMU  ·  ${controller.acceleratorLabel()}  ·  TOQUE PARA VER LOG"
         installQemu.isEnabled = !controller.installer.isInstalled
         chooseIso.isEnabled = controller.installer.isInstalled
@@ -836,6 +860,10 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                 status.text = "Windows desligado"
                 headerState.text = "●  WINDOWS DESLIGADO"
                 headerState.setTextColor(MUTED)
+            } else {
+                status.text = "QEMU ativo · VNC desconectado"
+                headerState.text = "●  SEM CONEXÃO VNC"
+                headerState.setTextColor(RED)
             }
         }
     }
