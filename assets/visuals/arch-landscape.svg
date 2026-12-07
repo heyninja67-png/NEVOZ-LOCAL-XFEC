@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#07132f"/><stop offset=".48" stop-color="#0b4a91"/><stop offset=".72" stop-color="#18a5d7"/><stop offset="1" stop-color="#071c39"/></linearGradient>
+ <linearGradient id="peak" x2=".7" y2="1"><stop stop-color="#e8f8ff"/><stop offset=".18" stop-color="#83c8ed"/><stop offset=".6" stop-color="#174d87"/><stop offset="1" stop-color="#07182f"/></linearGradient>
+ <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#117bb8" stop-opacity=".9"/><stop offset="1" stop-color="#031128"/></linearGradient>
+ <radialGradient id="haze"><stop stop-color="#9cecff" stop-opacity=".8"/><stop offset="1" stop-color="#0a3b71" stop-opacity="0"/></radialGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="26"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#sky)"/>
+<ellipse cx="1050" cy="470" rx="540" ry="210" fill="url(#haze)"/>
+<path d="M0 490L130 395 220 440 360 290 450 360 590 170 670 270 800 345 940 210 1040 310 1140 250 1300 375 1430 315 1600 420V670H0Z" fill="#08264d" opacity=".7"/>
+<path d="M0 585L180 420 280 470 490 195 600 340 690 255 810 405 990 178 1100 320 1225 250 1370 432 1480 385 1600 495V730H0Z" fill="url(#peak)"/>
+<path d="M490 195L550 270 600 340 565 315 536 326 520 298 492 320 470 287Z" fill="#ecfbff"/>
+<path d="M990 178L1040 254 1100 320 1065 292 1037 303 1016 270 990 289 970 251Z" fill="#e4f7ff"/>
+<path d="M0 580Q250 500 500 585T1000 565T1600 555V900H0Z" fill="url(#lake)"/>
+<path d="M0 620Q240 560 480 625T960 618T1600 600" fill="none" stroke="#8feaff" stroke-opacity=".55" stroke-width="5"/>
+<path d="M80 675Q340 640 570 680M940 695Q1170 650 1500 680" fill="none" stroke="#5ac5ed" stroke-opacity=".22" stroke-width="8"/>
+<g fill="#041226" opacity=".9"><path d="M0 570l35-105 16 55 26-90 30 140 44-105 26 105H0Zm1300 20 32-120 22 72 31-100 29 148h-114Zm130 5 25-95 15 62 22-80 26 110h-88Z"/></g>
+<g fill="#c9f4ff" opacity=".38"><circle cx="250" cy="170" r="3"/><circle cx="380" cy="110" r="2"/><circle cx="1320" cy="160" r="3"/><circle cx="1450" cy="90" r="2"/></g>
+<rect width="1600" height="900" fill="#041127" opacity=".14"/>
+</svg>
