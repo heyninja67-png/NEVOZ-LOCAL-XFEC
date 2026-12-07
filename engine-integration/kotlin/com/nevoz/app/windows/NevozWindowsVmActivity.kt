@@ -145,6 +145,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal)
         progress.max = 100
         progress.progress = 0
+        progress.visibility = View.GONE
         side.addView(progress, LinearLayout.LayoutParams(-1, dp(5)))
 
         installQemu = button("1  BAIXAR QEMU")
