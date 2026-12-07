@@ -153,7 +153,7 @@ public final class MainActivity extends Activity {
         addNavigationTab(header, "DESKTOPS", true, null);
         addNavigationTab(header, "PC VIRTUAL", false,
                 () -> openWindowsVm());
-        addNavigationTab(header, "BIBLIOTECA", false, () -> showInfo());
+        addNavigationTab(header, "APPS WINDOWS", false, () -> showCompatibilityInfo());
         View navSpacer = new View(this);
         header.addView(navSpacer, new LinearLayout.LayoutParams(0, 1, 1));
         TextView info = text("ⓘ", 18, WHITE, true);
@@ -482,6 +482,23 @@ public final class MainActivity extends Activity {
                 .setTitle("NEVOZ")
                 .setMessage("Arch Linux e Debian 13 com XFCE, executados neste aparelho.")
                 .setPositiveButton("OK", null).show();
+    }
+
+    private void showCompatibilityInfo() {
+        new AlertDialog.Builder(this)
+                .setTitle("Aplicativos Windows")
+                .setMessage("O PC Virtual do NEVOZ usa QEMU para tentar iniciar um Windows 10 completo. Mobox é outra tecnologia: roda aplicativos Windows pelo Termux usando Wine e Box64, e exige Termux-X11 e Input Bridge para controles por toque. Ainda não está integrado ao motor QEMU do NEVOZ. A compatibilidade gráfica varia bastante em aparelhos com GPU Mali.")
+                .setPositiveButton("ABRIR GUIA MOBOX", (dialog, which) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW,
+                                android.net.Uri.parse("https://github.com/LukasKurzy/mobox")));
+                    } catch (Exception error) {
+                        Toast.makeText(this, "Não foi possível abrir o guia Mobox.",
+                                Toast.LENGTH_LONG).show();
+                    }
+                })
+                .setNegativeButton("FECHAR", null)
+                .show();
     }
 
     private void showWindowsInfo() {
