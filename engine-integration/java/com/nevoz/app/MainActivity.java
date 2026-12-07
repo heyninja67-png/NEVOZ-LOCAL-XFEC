@@ -480,7 +480,7 @@ public final class MainActivity extends Activity {
     private void showInfo() {
         new AlertDialog.Builder(this)
                 .setTitle("NEVOZ")
-                .setMessage("Arch Linux e Debian 13 com XFCE, executados neste aparelho.")
+                .setMessage("NEVOZ é um desktop local com Arch Linux ARM64, Debian 13 e uma opção de PC virtual Windows 10 por QEMU. Os ambientes Linux rodam diretamente no Android; o Windows x64 depende de emulação e pode ficar lento sem KVM.")
                 .setPositiveButton("OK", null).show();
     }
 
@@ -504,7 +504,7 @@ public final class MainActivity extends Activity {
     private void showWindowsInfo() {
         new AlertDialog.Builder(this)
                 .setTitle("Windows 10")
-                .setMessage("O NEVOZ inicia uma máquina QEMU x86_64 e instala o Windows 10 real a partir da ISO selecionada no disco virtual de 40 GB. A aceleração KVM só é usada quando o Android disponibiliza /dev/kvm com permissão; sem ela, o sistema usa TCG por software e pode ficar extremamente lento, especialmente em aparelhos com 4 GB de RAM. A tela mostra o estado da conexão e permite abrir o diagnóstico do QEMU. O Firefox 64-bit é instalado dentro do Windows após o primeiro boot pelo disco. Para executar apenas programas Windows sem instalar o sistema inteiro, existe a alternativa Wine/Box64, mas ela não é um Windows 10 completo.")
+                .setMessage("O NEVOZ usa QEMU para tentar iniciar o Windows 10 x64 completo. A ISO pode ser baixada da página oficial da Microsoft dentro do próprio app e importada automaticamente; ela não vem embutida no APK. KVM só funciona quando o Android libera /dev/kvm; sem isso, o Windows roda por emulação TCG e pode ficar extremamente lento em celulares de 4 GB de RAM. Mobox é uma tecnologia separada para executar programas Windows com Wine/Box64 e ainda não é um motor integrado ao QEMU do NEVOZ.")
                 .setPositiveButton("Entendi", null).show();
     }
 
