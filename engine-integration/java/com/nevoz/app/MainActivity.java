@@ -181,10 +181,10 @@ public final class MainActivity extends Activity {
         cardsParams.bottomMargin = dp(compact ? 5 : 8);
         page.addView(cards, cardsParams);
 
-        archCard = buildSystemCard("arch", "Arch Linux", "Rolling release",
+        archCard = buildSystemCard("arch", "Arch Linux", "XFCE + Firefox",
                 "archlinux.png", BLUE);
         cards.addView(archCard, new LinearLayout.LayoutParams(0, -1, 1));
-        debianCard = buildSystemCard("debian", "Debian 13", "Trixie · Stable",
+        debianCard = buildSystemCard("debian", "Debian 13", "XFCE + Firefox ESR",
                 "debian.png", Color.rgb(229, 54, 112));
         LinearLayout.LayoutParams debianParams = new LinearLayout.LayoutParams(0, -1, 1);
         debianParams.leftMargin = dp(8);
