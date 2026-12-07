@@ -1005,6 +1005,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_WINDOWS_ISO || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
+        setupChooseIsoAction = false
         setBusy(true, "Copiando ISO para o armazenamento do NEVOZ…")
         worker.execute {
             val result = controller.copyWindowsIso(uri) { value ->
