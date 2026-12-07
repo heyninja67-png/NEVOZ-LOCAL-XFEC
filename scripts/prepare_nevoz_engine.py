@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -19,7 +20,7 @@ except ImportError as exc:  # pragma: no cover - CI installs PyYAML
     raise SystemExit("PyYAML is required. Install it with: python -m pip install pyyaml") from exc
 
 UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
-UI_IMAGES = ("nevoz-hero.png",)
+VECTOR_ASSETS = ("nevoz-hero.svg", "archlinux.svg", "debian.svg", "alpinelinux.svg")
 
 PROGRESS_HTML = r'''<!doctype html>
 <html lang="pt-BR"><head>
@@ -42,7 +43,7 @@ h1{font-size:clamp(22px,3.3vw,38px);line-height:1.08;margin:24px 0 9px}
 .tag{color:#67dff2;font-size:9px;letter-spacing:1.5px;font-weight:800}
 .percent{font-size:clamp(24px,4vw,42px);font-weight:800;color:#e9f7ff;font-variant-numeric:tabular-nums}
 .track{height:9px;background:#1c3550;border-radius:20px;overflow:hidden;margin:10px 0 12px}
-.fill{height:100%;width:0;background:linear-gradient(90deg,#39bce7,#70e6bc);border-radius:20px;box-shadow:0 0 16px #3bcce8aa;transition:width .2s}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#39bce7,#70e6bc);border-radius:20px;box-shadow:0 0 16px #3bcce8aa;transition:width .2s}.fill.busy{width:42%!important;animation:busy 1.25s ease-in-out infinite alternate}@keyframes busy{from{transform:translateX(-30%);opacity:.55}to{transform:translateX(140%);opacity:1}}
 .phase{font-size:clamp(14px,1.8vw,20px);font-weight:750;margin-bottom:5px}
 .message{min-height:34px;color:#a6bad0;font-size:clamp(10px,1.1vw,13px);line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .steps{display:flex;gap:6px;margin-top:16px}
@@ -70,7 +71,38 @@ h1{font-size:clamp(22px,3.3vw,38px);line-height:1.08;margin:24px 0 9px}
 (()=>{const q=new URLSearchParams(location.search),port=q.get('port'),fill=document.getElementById('fill'),percent=document.getElementById('percent'),status=document.getElementById('status'),message=document.getElementById('message'),steps=[...document.querySelectorAll('.step')];
 if(!port){status.textContent='Instalador indisponível';message.textContent='Não foi possível encontrar a conexão de progresso.';return;}
 let ws;try{ws=new WebSocket('ws://127.0.0.1:'+port,'rust-websocket')}catch(e){status.textContent='Falha ao conectar';message.textContent=String(e);return;}
-ws.onmessage=e=>{try{const d=JSON.parse(e.data);const p=Math.max(0,Math.min(100,Number(d.progress)||0));fill.style.width=p+'%';percent.textContent=p+'%';status.textContent=d.isError?'A instalação encontrou um erro':p>=100?'Instalação concluída':'Instalando o ambiente Linux';message.textContent=d.message||'Processando…';steps.forEach((node,i)=>node.classList.toggle('active',p>=i*25));if(d.isError){status.style.color='#ff8995'}else{status.style.color='#edf6ff'}}catch(_){message.textContent='Resposta inválida recebida do instalador.'}};
+ws.onmessage=e=>{try{
+const d=JSON.parse(e.data),msg=String(d.message||'Processando…');
+const stage=Math.max(0,Math.min(100,Number(d.progress)||0));
+let shown=stage,indeterminate=false,phase='Preparando ambiente Linux';
+const download=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64):\\s*([0-9.]+)\\s*\\/\\s*([0-9.]+)\\s*MB/i);
+const packageStep=msg.match(/\\(([0-9]+)\\/([0-9]+)\\)\\s*(installing|upgrading|removing)/i);
+if(download){
+ const ratio=Math.max(0,Math.min(1,Number(download[1])/Math.max(1,Number(download[2]))));
+ shown=ratio*15;phase='Baixando a base do Linux';
+}else if(/Downloading .* parallel connections/i.test(msg)){
+ shown=1;indeterminate=true;phase='Conectando aos servidores Linux';
+}else if(/Extracting|Preparing extraction/i.test(msg)){
+ shown=15;indeterminate=true;phase='Extraindo o sistema de arquivos';
+}else if(packageStep){
+ const ratio=Math.max(0,Math.min(1,Number(packageStep[1])/Math.max(1,Number(packageStep[2]))));
+ shown=15+ratio*48;phase='Instalando componentes do desktop';
+}else if(/synchronizing package databases|refreshing repositories|retrieving packages|resolving dependencies|looking for conflicting packages/i.test(msg)){
+ shown=Math.max(15,stage);indeterminate=true;phase='Preparando pacotes do desktop';
+}else if(stage>=15&&stage<70){
+ shown=stage;indeterminate=true;phase='Instalando e configurando o desktop';
+}else if(stage>=70){
+ shown=stage;phase='Finalizando a configuração';
+}
+shown=Math.max(0,Math.min(99.5,shown));
+fill.style.width=shown+'%';
+fill.classList.toggle('busy',indeterminate);
+percent.textContent=indeterminate?'…':Math.round(shown)+'%';
+status.textContent=d.isError?'A instalação encontrou um erro':stage>=100?'Instalação concluída':phase;
+message.textContent=msg;
+steps.forEach((node,i)=>node.classList.toggle('active',shown>=i*25));
+if(d.isError){status.style.color='#ff8995'}else{status.style.color='#edf6ff'}
+}catch(_){message.textContent='Resposta inválida recebida do instalador.'}};
 ws.onerror=()=>{status.textContent='Falha de comunicação';message.textContent='Verifique a internet e tente abrir o desktop novamente.'};
 ws.onclose=()=>{if(Number(percent.textContent.replace('%',''))<100)status.textContent='Conexão com o instalador encerrada';};
 })();
@@ -80,16 +112,21 @@ UNSUPPORTED_HTML = r'''<!doctype html><html lang="pt-BR"><head><meta charset="ut
 
 
 def copy_ui(root: Path, engine: Path) -> None:
-    # The main launcher is native Android. Only the first-install progress page
-    # remains HTML because the pinned upstream installer reports progress over WebSocket.
-    ui = root / "app/src/main/assets"
+    # The launcher is native Android; vector artwork is rasterized once at build time.
     assets = engine / "assets"
     assets.mkdir(parents=True, exist_ok=True)
     shutil.copy2(root / "assets/nevoz-icon.png", assets / "nevoz-icon.png")
-    hero = ui / "assets" / "nevoz-hero.png"
-    if not hero.is_file():
-        raise FileNotFoundError(f"NEVOZ hero image missing: {hero}")
-    shutil.copy2(hero, assets / "nevoz-hero.png")
+    for filename in VECTOR_ASSETS:
+        source = root / "assets/visuals" / filename
+        if not source.is_file():
+            raise FileNotFoundError(f"NEVOZ visual asset missing: {source}")
+        shutil.copy2(source, assets / filename)
+        output = assets / (source.stem + ".png")
+        width = "1200" if source.stem == "nevoz-hero" else "192"
+        subprocess.run(
+            ["rsvg-convert", "--width", width, "--output", str(output), str(source)],
+            check=True,
+        )
     (assets / "setup-progress.html").write_text(PROGRESS_HTML, encoding="utf-8")
     (assets / "unsupported.html").write_text(UNSUPPORTED_HTML, encoding="utf-8")
 
@@ -104,11 +141,13 @@ def configure_manifest(engine: Path) -> None:
         item for item in android.get("assets", [])
         if Path(str(item)).name not in {
             "index.html", "styles.css", "app.js", "manifest.webmanifest",
-            "nevoz-cloud-server.png", "nevoz-hero.png", "setup-progress.html", "unsupported.html",
+            "nevoz-cloud-server.png", "nevoz-hero.png", "archlinux.png",
+            "debian.png", "alpinelinux.png", "setup-progress.html", "unsupported.html",
         }
     ]
     android["assets"] = list(dict.fromkeys(android["assets"] + [
         "assets/nevoz-icon.png", "assets/nevoz-hero.png",
+        "assets/archlinux.png", "assets/debian.png", "assets/alpinelinux.png",
         "assets/setup-progress.html", "assets/unsupported.html",
     ]))
 
