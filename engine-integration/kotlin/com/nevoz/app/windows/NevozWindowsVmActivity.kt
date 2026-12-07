@@ -66,7 +66,9 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private lateinit var setupMessage: TextView
     private lateinit var setupProgress: ProgressBar
     private lateinit var setupSteps: List<TextView>
+    private lateinit var setupAction: Button
     private var setupStage: Int = 0
+    private var setupChooseIsoAction: Boolean = false
     private lateinit var installQemu: Button
     private lateinit var chooseIso: Button
     private lateinit var makeDisk: Button
@@ -491,13 +493,21 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         setupMessage.setLineSpacing(dp(2).toFloat(), 1f)
         val messageParams = LinearLayout.LayoutParams(-1, dp(38))
         panel.addView(setupMessage, messageParams)
-        val logButton = actionButton("VER DIAGNÓSTICO", false).apply {
+        setupAction = actionButton("VER DIAGNÓSTICO", false).apply {
             textSize = 8f
-            setOnClickListener { showDiagnostics() }
+            setOnClickListener {
+                if (setupChooseIsoAction) {
+                    setupChooseIsoAction = false
+                    hideSetupOverlay()
+                    chooseIsoFile()
+                } else {
+                    showDiagnostics()
+                }
+            }
         }
         val logParams = LinearLayout.LayoutParams(-1, dp(32))
         logParams.topMargin = dp(8)
-        panel.addView(logButton, logParams)
+        panel.addView(setupAction, logParams)
         body.addView(panel, LinearLayout.LayoutParams(0, -1, 1.12f))
         content.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -538,6 +548,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     ) {
         setupStage = stage.coerceIn(0, 3)
         setupOverlay.visibility = View.VISIBLE
+        setupAction.text = if (setupChooseIsoAction) "SELECIONAR ISO DO WINDOWS" else "VER DIAGNÓSTICO"
         setupHeading.text = heading
         setupMessage.text = message
         setupProgress.isIndeterminate = value == null
@@ -561,6 +572,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
 
     private fun hideSetupOverlay() {
         setupOverlay.visibility = View.GONE
+        setupChooseIsoAction = false
     }
 
     private fun sectionLabel(value: String): TextView = text(value, 7.5f, 0xff7f9db8.toInt(), true).apply {
@@ -743,15 +755,24 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             .setTitle("Imagem do Windows 10")
             .setItems(arrayOf("Abrir download oficial da Microsoft", "Selecionar ISO já baixada")) { _, which ->
                 if (which == 0) {
+                    setupChooseIsoAction = true
+                    showSetupOverlay(
+                        1,
+                        "Baixe a ISO oficial na Microsoft",
+                        "A página oficial será aberta no navegador. Depois de concluir o download, volte ao NEVOZ e toque em SELECIONAR ISO DO WINDOWS."
+                    )
                     try {
                         startActivity(Intent(
                             Intent.ACTION_VIEW,
                             Uri.parse("https://www.microsoft.com/pt-br/software-download/windows10")
                         ))
                     } catch (error: Exception) {
+                        setupChooseIsoAction = false
+                        hideSetupOverlay()
                         toast("Não foi possível abrir o site da Microsoft")
                     }
                 } else {
+                    setupChooseIsoAction = false
                     chooseIsoFile()
                 }
             }
