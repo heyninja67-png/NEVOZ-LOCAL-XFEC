@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Small RFB 3.8 viewer for QEMU's loopback-only VNC display.
- * Requests raw 32-bit frames and sends touchscreen mouse/keyboard events.
+ * Uses RGB565 frames and reusable buffers to keep Android memory pressure low.
  */
 class NevozVncClient(
     private val host: String,
@@ -27,12 +27,21 @@ class NevozVncClient(
 
     private val running = AtomicBoolean(false)
     private val writeLock = Any()
+
+    companion object {
+        private const val MAX_FRAME_PIXELS = 4_194_304L
+        private const val MAX_FRAME_EDGE = 3072
+        private const val BYTES_PER_PIXEL = 2
+    }
     @Volatile private var socket: Socket? = null
     @Volatile private var input: DataInputStream? = null
     @Volatile private var output: DataOutputStream? = null
     @Volatile private var frameWidth = 1024
     @Volatile private var frameHeight = 768
     @Volatile private var frameBitmap: Bitmap? = null
+    // Reused for every Raw rectangle; do not allocate large arrays for every screen update.
+    private var frameBytes = ByteArray(0)
+    private var framePixels = IntArray(0)
 
     fun connect() {
         if (!running.compareAndSet(false, true)) return
@@ -92,14 +101,15 @@ class NevozVncClient(
                 sink.flush()
             }
 
-            frameWidth = source.readUnsignedShort().coerceAtLeast(1)
-            frameHeight = source.readUnsignedShort().coerceAtLeast(1)
+            frameWidth = source.readUnsignedShort()
+            frameHeight = source.readUnsignedShort()
+            validateFrameSize(frameWidth, frameHeight)
             val serverPixelFormat = ByteArray(16)
             source.readFully(serverPixelFormat)
             val nameLength = source.readInt().coerceIn(0, 8192)
             val desktopName = ByteArray(nameLength)
             source.readFully(desktopName)
-            frameBitmap = Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888)
+            frameBitmap = Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.RGB_565)
 
             setPixelFormat()
             setEncodings()
@@ -134,12 +144,12 @@ class NevozVncClient(
         synchronized(writeLock) {
             sink.writeByte(0) // SetPixelFormat
             sink.writeByte(0); sink.writeByte(0); sink.writeByte(0)
-            sink.writeByte(32) // bits per pixel
-            sink.writeByte(24) // depth
+            sink.writeByte(16) // bits per pixel
+            sink.writeByte(16) // depth
             sink.writeByte(0)  // little endian
             sink.writeByte(1)  // true colour
-            sink.writeShort(255); sink.writeShort(255); sink.writeShort(255)
-            sink.writeByte(16); sink.writeByte(8); sink.writeByte(0)
+            sink.writeShort(31); sink.writeShort(63); sink.writeShort(31)
+            sink.writeByte(11); sink.writeByte(5); sink.writeByte(0)
             sink.writeByte(0); sink.writeByte(0); sink.writeByte(0)
             sink.flush()
         }
@@ -182,39 +192,46 @@ class NevozVncClient(
 
             when (encoding) {
                 0 -> {
+                    val pixelCount = width.toLong() * height.toLong()
                     if (width == 0 || height == 0 ||
-                        width > 4096 || height > 4096 ||
-                        width.toLong() * height.toLong() > 12_000_000L ||
+                        width > MAX_FRAME_EDGE || height > MAX_FRAME_EDGE ||
+                        pixelCount > MAX_FRAME_PIXELS ||
                         x + width > frameWidth || y + height > frameHeight) {
                         throw IllegalStateException("Tamanho de quadro VNC inválido")
                     }
-                    val bytes = ByteArray(width * height * 4)
-                    source.readFully(bytes)
-                    val pixels = IntArray(width * height)
+                    val count = pixelCount.toInt()
+                    val byteCount = count * BYTES_PER_PIXEL
+                    if (frameBytes.size < byteCount) frameBytes = ByteArray(byteCount)
+                    if (framePixels.size < count) framePixels = IntArray(count)
+                    source.readFully(frameBytes, 0, byteCount)
+
                     var p = 0
                     var i = 0
-                    while (i < pixels.size) {
-                        val blue = bytes[p].toInt() and 0xff
-                        val green = bytes[p + 1].toInt() and 0xff
-                        val red = bytes[p + 2].toInt() and 0xff
-                        pixels[i] = Color.rgb(red, green, blue)
-                        p += 4
+                    while (i < count) {
+                        val packed = (frameBytes[p].toInt() and 0xff) or
+                            ((frameBytes[p + 1].toInt() and 0xff) shl 8)
+                        val red5 = (packed shr 11) and 0x1f
+                        val green6 = (packed shr 5) and 0x3f
+                        val blue5 = packed and 0x1f
+                        val red = (red5 shl 3) or (red5 shr 2)
+                        val green = (green6 shl 2) or (green6 shr 4)
+                        val blue = (blue5 shl 3) or (blue5 shr 2)
+                        framePixels[i] = Color.rgb(red, green, blue)
+                        p += BYTES_PER_PIXEL
                         i++
                     }
                     val bitmap = frameBitmap ?: Bitmap.createBitmap(
-                        frameWidth, frameHeight, Bitmap.Config.ARGB_8888
+                        frameWidth, frameHeight, Bitmap.Config.RGB_565
                     ).also { frameBitmap = it }
-                    bitmap.setPixels(pixels, 0, width, x, y, width, height)
+                    bitmap.setPixels(framePixels, 0, width, x, y, width, height)
                     latest = bitmap
                 }
                 -223 -> {
-                    frameWidth = width.coerceIn(1, 4096)
-                    frameHeight = height.coerceIn(1, 4096)
-                    if (frameWidth.toLong() * frameHeight.toLong() > 12_000_000L) {
-                        throw IllegalStateException("Resolução VNC muito grande")
-                    }
+                    frameWidth = width
+                    frameHeight = height
+                    validateFrameSize(frameWidth, frameHeight)
                     frameBitmap = Bitmap.createBitmap(
-                        frameWidth, frameHeight, Bitmap.Config.ARGB_8888
+                        frameWidth, frameHeight, Bitmap.Config.RGB_565
                     )
                 }
                 else -> throw IllegalStateException("Codificação de quadro não suportada: " + encoding)
@@ -223,6 +240,14 @@ class NevozVncClient(
 
         latest?.let { listener.onFrame(it) }
         requestFrame(true)
+    }
+
+    private fun validateFrameSize(width: Int, height: Int) {
+        val pixels = width.toLong() * height.toLong()
+        if (width < 1 || height < 1 || width > MAX_FRAME_EDGE ||
+            height > MAX_FRAME_EDGE || pixels > MAX_FRAME_PIXELS) {
+            throw IllegalStateException("Resolução VNC excede o limite seguro de memória")
+        }
     }
 
     private fun readServerCutText(source: DataInputStream) {
