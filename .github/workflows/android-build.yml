@@ -162,11 +162,17 @@ jobs:
           grep -q 'SEUS AMBIENTES' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'APPS WINDOWS' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'showCompatibilityInfo' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'arch-landscape.png' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'debian-ambient.png' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'com.termux.RUN_COMMAND' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'nevoz-mobox-install' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'com.termux.permission.RUN_COMMAND' engine/manifest.yaml
           grep -q 'showMicrosoftIsoPortal' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'copyWindowsIso(uri)' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'windows-ambient.png' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'software-download/windows10' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'DownloadManager' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'getCookie(url)' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'BAIXAR PELO NEVOZ' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'NEVOZ-Windows10-x64.iso' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'Não tenho uma chave do produto' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
@@ -177,6 +183,10 @@ jobs:
           test -f engine/assets/debian.png
           test -f engine/assets/windows10.png
           test -f assets/visuals/windows-ambient.svg
+          test -f assets/visuals/arch-landscape.svg
+          test -f assets/visuals/debian-ambient.svg
+          test -f engine/assets/arch-landscape.png
+          test -f engine/assets/debian-ambient.png
           test -f engine/assets/windows-ambient.png
           test -f engine/assets/setup-progress.html
           grep -q 'DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
@@ -224,6 +234,8 @@ jobs:
           grep -q '6 parallel connections' engine/src/android/proot/setup.rs
           grep -q 'PROGRESSO DA INSTALAÇÃO' engine/assets/setup-progress.html
           grep -q 'distroArt' engine/assets/setup-progress.html
+          grep -q 'arch-landscape.png' engine/assets/setup-progress.html
+          grep -q 'debian-ambient.png' engine/assets/setup-progress.html
           grep -q 'BASE DO SISTEMA' engine/assets/setup-progress.html
           grep -q 'pacman -Q xfce4-session' engine/src/core/config.rs
           grep -q 'pacman -Q ttf-dejavu' engine/src/core/config.rs
