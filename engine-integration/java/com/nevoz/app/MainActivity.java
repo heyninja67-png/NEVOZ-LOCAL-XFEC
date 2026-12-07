@@ -291,7 +291,7 @@ public final class MainActivity extends Activity {
         View flexible = new View(this);
         card.addView(flexible, new LinearLayout.LayoutParams(1, 0, 1));
         card.addView(text("Windows 10", compact ? 13 : 16, WHITE, true));
-        TextView state = text("WINDOWS 10 · QEMU", 7, 0xFFFFD89B, true);
+        TextView state = text("ROBLOX PC · EXPERIMENTAL", 7, 0xFFFFD89B, true);
         state.setLetterSpacing(0.05f);
         LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(18));
         stateParams.topMargin = dp(5);
