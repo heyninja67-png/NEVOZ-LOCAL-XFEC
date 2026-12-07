@@ -150,11 +150,12 @@ public final class MainActivity extends Activity {
 
         View spacer = new View(this);
         header.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
-        TextView library = text("BIBLIOTECA", 8, WHITE, true);
-        library.setLetterSpacing(0.12f);
-        library.setPadding(dp(10), dp(6), dp(10), dp(6));
-        library.setBackground(glass(0x55344D6A, 30, 0x887CA8C9));
-        header.addView(library);
+        addNavigationTab(header, "DESKTOPS", true, null);
+        addNavigationTab(header, "PC VIRTUAL", false,
+                () -> openWindowsVm());
+        addNavigationTab(header, "BIBLIOTECA", false, () -> showInfo());
+        View navSpacer = new View(this);
+        header.addView(navSpacer, new LinearLayout.LayoutParams(0, 1, 1));
         TextView info = text("ⓘ", 18, WHITE, true);
         info.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams infoParams = new LinearLayout.LayoutParams(dp(36), dp(32));
@@ -162,29 +163,84 @@ public final class MainActivity extends Activity {
         header.addView(info, infoParams);
         info.setOnClickListener(v -> showInfo());
 
-        // Title is deliberately short. The system cards are the focal point.
-        LinearLayout intro = new LinearLayout(this);
-        intro.setOrientation(LinearLayout.VERTICAL);
-        intro.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams introParams = new LinearLayout.LayoutParams(-1, dp(compact ? 34 : 45));
-        page.addView(intro, introParams);
-        TextView heading = text("Escolha seu sistema", compact ? 17 : 21, WHITE, true);
-        intro.addView(heading);
-        TextView subheading = text("Seu próximo desktop começa aqui.", 8.5f, MUTED, false);
-        intro.addView(subheading);
+        // Console-style feature area: one large visual story and a row of system tiles.
+        FrameLayout hero = new FrameLayout(this);
+        hero.setBackground(glass(0xC4091B31, 22, 0x997CA9CA));
+        hero.setClipToOutline(true);
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, dp(compact ? 104 : 150));
+        heroParams.topMargin = dp(compact ? 3 : 7);
+        page.addView(hero, heroParams);
+
+        ImageView heroArt = assetImage("windows-ambient.png");
+        heroArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        hero.addView(heroArt, new FrameLayout.LayoutParams(-1, -1));
+
+        View heroShade = new View(this);
+        heroShade.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xF0081428, 0xA20A1A32, 0x18051A35}));
+        hero.addView(heroShade, new FrameLayout.LayoutParams(-1, -1));
+
+        LinearLayout heroCopy = new LinearLayout(this);
+        heroCopy.setOrientation(LinearLayout.VERTICAL);
+        heroCopy.setGravity(Gravity.CENTER_VERTICAL);
+        heroCopy.setPadding(dp(compact ? 15 : 24), dp(8), dp(8), dp(8));
+        FrameLayout.LayoutParams heroCopyParams = new FrameLayout.LayoutParams(
+                -1, -1, Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        hero.addView(heroCopy, heroCopyParams);
+
+        TextView heroKicker = text("NEVOZ  /  EXPERIÊNCIA LOCAL", 7.5f, CYAN, true);
+        heroKicker.setLetterSpacing(0.16f);
+        heroCopy.addView(heroKicker);
+        TextView heroTitle = text("Seu próximo\ndesktop começa aqui.", compact ? 19 : 25, WHITE, true);
+        LinearLayout.LayoutParams heroTitleParams = new LinearLayout.LayoutParams(
+                dp(compact ? 310 : 440), dp(compact ? 47 : 62));
+        heroTitleParams.topMargin = dp(3);
+        heroCopy.addView(heroTitle, heroTitleParams);
+        TextView heroDesc = text("Arch Linux  ·  Debian 13  ·  PC Windows", 8.5f, 0xFFD5E6F4, false);
+        LinearLayout.LayoutParams heroDescParams = new LinearLayout.LayoutParams(-1, dp(18));
+        heroDescParams.topMargin = dp(1);
+        heroCopy.addView(heroDesc, heroDescParams);
+
+        Button heroAction = primaryButton("ABRIR PC VIRTUAL", this::openWindowsVm);
+        LinearLayout.LayoutParams heroActionParams = new LinearLayout.LayoutParams(
+                dp(compact ? 144 : 170), dp(compact ? 27 : 32));
+        heroActionParams.topMargin = dp(compact ? 4 : 8);
+        heroCopy.addView(heroAction, heroActionParams);
+
+        ImageView heroWindows = assetImage("windows10.png");
+        heroWindows.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        heroWindows.setAlpha(0.94f);
+        FrameLayout.LayoutParams heroWindowsParams = new FrameLayout.LayoutParams(
+                dp(compact ? 76 : 112), dp(compact ? 76 : 112),
+                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        heroWindowsParams.rightMargin = dp(compact ? 24 : 54);
+        hero.addView(heroWindows, heroWindowsParams);
+
+        LinearLayout section = new LinearLayout(this);
+        section.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1, dp(compact ? 22 : 28));
+        sectionParams.topMargin = dp(compact ? 3 : 7);
+        page.addView(section, sectionParams);
+        TextView sectionTitle = text("SEUS AMBIENTES", 8.5f, WHITE, true);
+        sectionTitle.setLetterSpacing(0.12f);
+        section.addView(sectionTitle);
+        View sectionSpacer = new View(this);
+        section.addView(sectionSpacer, new LinearLayout.LayoutParams(0, 1, 1));
+        section.addView(text("ESCOLHA UM CARD PARA CONTINUAR", 7, MUTED, true));
 
         LinearLayout cards = new LinearLayout(this);
         cards.setOrientation(LinearLayout.HORIZONTAL);
         cards.setGravity(Gravity.FILL);
         LinearLayout.LayoutParams cardsParams = new LinearLayout.LayoutParams(-1, 0, 1);
-        cardsParams.topMargin = dp(compact ? 3 : 6);
-        cardsParams.bottomMargin = dp(compact ? 5 : 8);
+        cardsParams.topMargin = dp(compact ? 2 : 4);
+        cardsParams.bottomMargin = dp(compact ? 4 : 7);
         page.addView(cards, cardsParams);
 
-        archCard = buildSystemCard("arch", "Arch Linux", "XFCE + Firefox",
+        archCard = buildSystemCard("arch", "Arch Linux", "XFCE  ·  FIREFOX",
                 "archlinux.png", BLUE);
         cards.addView(archCard, new LinearLayout.LayoutParams(0, -1, 1));
-        debianCard = buildSystemCard("debian", "Debian 13", "XFCE + Firefox ESR",
+        debianCard = buildSystemCard("debian", "Debian 13", "XFCE  ·  FIREFOX ESR",
                 "debian.png", Color.rgb(229, 54, 112));
         LinearLayout.LayoutParams debianParams = new LinearLayout.LayoutParams(0, -1, 1);
         debianParams.leftMargin = dp(8);
@@ -194,34 +250,34 @@ public final class MainActivity extends Activity {
         windowsParams.leftMargin = dp(8);
         cards.addView(windowsCard, windowsParams);
 
-        // Compact selected-system dock.
+        // Compact bottom dock keeps the current Linux selection and device status visible.
         LinearLayout dock = new LinearLayout(this);
         dock.setGravity(Gravity.CENTER_VERTICAL);
         dock.setPadding(dp(12), dp(4), dp(8), dp(4));
-        dock.setBackground(glass(0xD90B1C33, 15, 0x9978BCE1));
-        page.addView(dock, new LinearLayout.LayoutParams(-1, dp(compact ? 42 : 50)));
+        dock.setBackground(glass(0xE609172A, 15, 0x9978BCE1));
+        page.addView(dock, new LinearLayout.LayoutParams(-1, dp(compact ? 37 : 44)));
 
         LinearLayout summary = new LinearLayout(this);
         summary.setOrientation(LinearLayout.VERTICAL);
         summary.setGravity(Gravity.CENTER_VERTICAL);
         dock.addView(summary, new LinearLayout.LayoutParams(0, -1, 1.2f));
-        selectedName = text("Arch Linux", 11, WHITE, true);
+        selectedName = text("Arch Linux", 10, WHITE, true);
         summary.addView(selectedName);
-        selectedState = text("Pronto para abrir", 7.5f, MUTED, false);
+        selectedState = text("Pronto para abrir", 7, MUTED, false);
         summary.addView(selectedState);
 
         LinearLayout device = new LinearLayout(this);
         device.setGravity(Gravity.CENTER_VERTICAL);
         device.setOrientation(LinearLayout.VERTICAL);
         dock.addView(device, new LinearLayout.LayoutParams(0, -1, 0.92f));
-        memoryValue = text("-- GB RAM", 7.5f, WHITE, true);
+        memoryValue = text("-- GB RAM", 7, WHITE, true);
         device.addView(memoryValue);
-        storageValue = text("-- GB livres", 7.5f, MUTED, false);
+        storageValue = text("-- GB livres", 7, MUTED, false);
         device.addView(storageValue);
 
-        launchButton = primaryButton("ABRIR", this::launchDesktop);
+        launchButton = primaryButton("ABRIR DESKTOP", this::launchDesktop);
         LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(
-                dp(compact ? 132 : 158), dp(compact ? 32 : 38));
+                dp(compact ? 126 : 150), dp(compact ? 29 : 34));
         buttonParams.leftMargin = dp(8);
         dock.addView(launchButton, buttonParams);
 
@@ -232,39 +288,53 @@ public final class MainActivity extends Activity {
                                          String iconAsset, int accent) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(compact ? 10 : 14), dp(compact ? 9 : 13),
-                dp(compact ? 9 : 12), dp(compact ? 8 : 11));
-        card.setBackground(glass(0xB809213D, 17, 0x995B88B2));
+        card.setPadding(dp(compact ? 9 : 13), dp(compact ? 7 : 10),
+                dp(compact ? 9 : 13), dp(compact ? 6 : 9));
+        card.setBackground(glass(0xD9081A30, 17, 0x887BA6C9));
         card.setOnClickListener(v -> selectSystem(id));
 
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(top, new LinearLayout.LayoutParams(-1, dp(compact ? 20 : 24)));
+        FrameLayout artwork = new FrameLayout(this);
+        GradientDrawable glow = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{(accent & 0x00FFFFFF) | 0x66330000, 0x1012253A, 0x00203B58});
+        glow.setCornerRadius(dp(13));
+        artwork.setBackground(glow);
+        card.addView(artwork, new LinearLayout.LayoutParams(-1, dp(compact ? 42 : 64)));
+
+        View halo = new View(this);
+        GradientDrawable haloShape = new GradientDrawable();
+        haloShape.setShape(GradientDrawable.OVAL);
+        haloShape.setColor((accent & 0x00FFFFFF) | 0x33330000);
+        FrameLayout.LayoutParams haloParams = new FrameLayout.LayoutParams(
+                dp(compact ? 82 : 118), dp(compact ? 82 : 118),
+                Gravity.CENTER);
+        artwork.addView(halo, haloParams);
         ImageView icon = assetImage(iconAsset);
-        icon.setColorFilter(accent);
-        top.addView(icon, new LinearLayout.LayoutParams(dp(compact ? 24 : 30),
-                dp(compact ? 24 : 30)));
-        View spacer = new View(this);
-        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
-        TextView arrow = text("›", 20, 0xFFD8F1FF, false);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        icon.setAlpha(0.98f);
+        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
+                dp(compact ? 46 : 64), dp(compact ? 42 : 60), Gravity.CENTER);
+        artwork.addView(icon, iconParams);
+        TextView arrow = text("›", 22, WHITE, true);
         arrow.setGravity(Gravity.CENTER);
-        top.addView(arrow, new LinearLayout.LayoutParams(dp(20), dp(22)));
+        FrameLayout.LayoutParams arrowParams = new FrameLayout.LayoutParams(
+                dp(24), dp(28), Gravity.RIGHT | Gravity.TOP);
+        artwork.addView(arrow, arrowParams);
 
-        View flexible = new View(this);
-        card.addView(flexible, new LinearLayout.LayoutParams(1, 0, 1));
-
-        TextView name = text(title, compact ? 13 : 16, WHITE, true);
-        card.addView(name);
-        TextView sub = text(detail, 8, 0xFFBED4E8, false);
-        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, dp(18));
-        subParams.topMargin = dp(2);
+        TextView name = text(title, compact ? 11 : 14, WHITE, true);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, dp(19));
+        nameParams.topMargin = dp(compact ? 3 : 5);
+        card.addView(name, nameParams);
+        TextView sub = text(detail, 7.2f, 0xFFD0E3F2, false);
+        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, dp(15));
+        subParams.topMargin = dp(1);
         card.addView(sub, subParams);
 
         TextView state = text(isInstalled(id) ? "INSTALADO" : "SELECIONAR",
-                7, isInstalled(id) ? GREEN : 0xFFDAF4FF, true);
-        state.setLetterSpacing(0.09f);
-        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(18));
-        stateParams.topMargin = dp(3);
+                6.8f, isInstalled(id) ? GREEN : 0xFFDAF4FF, true);
+        state.setLetterSpacing(0.1f);
+        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(15));
+        stateParams.topMargin = dp(1);
         card.addView(state, stateParams);
         card.setTag(state);
         return card;
@@ -273,30 +343,61 @@ public final class MainActivity extends Activity {
     private LinearLayout buildWindowsCard() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(compact ? 10 : 14), dp(compact ? 9 : 13),
-                dp(compact ? 9 : 12), dp(compact ? 8 : 11));
-        card.setBackground(glass(0xA8091B35, 17, 0x777A98B6));
-        card.setOnClickListener(v -> startActivity(new Intent(this, com.nevoz.app.windows.NevozWindowsVmActivity.class)));
+        card.setPadding(dp(compact ? 9 : 13), dp(compact ? 7 : 10),
+                dp(compact ? 9 : 13), dp(compact ? 6 : 9));
+        card.setBackground(glass(0xD90A1C32, 17, 0x887BA6C9));
+        card.setOnClickListener(v -> openWindowsVm());
 
-        LinearLayout top = new LinearLayout(this);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        card.addView(top, new LinearLayout.LayoutParams(-1, dp(compact ? 20 : 24)));
+        FrameLayout artwork = new FrameLayout(this);
+        artwork.setClipToOutline(true);
+        card.addView(artwork, new LinearLayout.LayoutParams(-1, dp(compact ? 42 : 64)));
+        ImageView scene = assetImage("windows-ambient.png");
+        scene.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        artwork.addView(scene, new FrameLayout.LayoutParams(-1, -1));
+        View tint = new View(this);
+        tint.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0x803C8ACB, 0x30306090, 0x70071425}));
+        artwork.addView(tint, new FrameLayout.LayoutParams(-1, -1));
         ImageView icon = assetImage("windows10.png");
-        top.addView(icon, new LinearLayout.LayoutParams(dp(compact ? 25 : 31),
-                dp(compact ? 25 : 31)));
-        View spacer = new View(this);
-        top.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
-        top.addView(text("›", 20, 0xFFD8F1FF, false));
+        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
+                dp(compact ? 32 : 46), dp(compact ? 32 : 46),
+                Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        iconParams.leftMargin = dp(8);
+        artwork.addView(icon, iconParams);
+        TextView arrow = text("›", 22, WHITE, true);
+        arrow.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams arrowParams = new FrameLayout.LayoutParams(
+                dp(24), dp(28), Gravity.RIGHT | Gravity.TOP);
+        artwork.addView(arrow, arrowParams);
 
-        View flexible = new View(this);
-        card.addView(flexible, new LinearLayout.LayoutParams(1, 0, 1));
-        card.addView(text("Windows 10", compact ? 13 : 16, WHITE, true));
-        TextView state = text("WINDOWS 10 · ISO x64", 7, 0xFFFFD89B, true);
-        state.setLetterSpacing(0.05f);
-        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(18));
-        stateParams.topMargin = dp(5);
+        TextView name = text("Windows 10", compact ? 11 : 14, WHITE, true);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, dp(19));
+        nameParams.topMargin = dp(compact ? 3 : 5);
+        card.addView(name, nameParams);
+        card.addView(text("PC VIRTUAL  ·  QEMU", 7.2f, 0xFFD0E3F2, false));
+        TextView state = text("ABRIR EXPERIÊNCIA", 6.8f, 0xFFFFD89B, true);
+        state.setLetterSpacing(0.08f);
+        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(15));
+        stateParams.topMargin = dp(2);
         card.addView(state, stateParams);
         return card;
+    }
+
+    private void addNavigationTab(LinearLayout header, String label, boolean active, Runnable action) {
+        TextView tab = text(label, 8, active ? WHITE : 0xFFB5CADF, true);
+        tab.setGravity(Gravity.CENTER);
+        tab.setLetterSpacing(active ? 0.12f : 0.08f);
+        tab.setPadding(dp(10), dp(6), dp(10), dp(6));
+        tab.setBackground(active ? glass(0x77325170, 24, 0x997BC9E9) : glass(0x22152943, 24, 0x335F83A4));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, dp(28));
+        params.leftMargin = dp(6);
+        header.addView(tab, params);
+        if (action != null) tab.setOnClickListener(v -> action.run());
+    }
+
+    private void openWindowsVm() {
+        startActivity(new Intent(this, com.nevoz.app.windows.NevozWindowsVmActivity.class));
     }
 
     private void selectSystem(String distro) {
@@ -317,7 +418,7 @@ public final class MainActivity extends Activity {
                 : partial ? "Continuar instalação" : "Nova instalação");
         launchButton.setText(installed
                 ? ("debian".equals(selectedDistro) ? "ABRIR DEBIAN" : "ABRIR ARCH")
-                : partial ? "CONTINUAR" : ("debian".equals(selectedDistro)
+                : partial ? "CONTINUAR INSTALAÇÃO" : ("debian".equals(selectedDistro)
                     ? "INSTALAR DEBIAN" : "INSTALAR ARCH"));
 
         updateCard(archCard, "arch");
