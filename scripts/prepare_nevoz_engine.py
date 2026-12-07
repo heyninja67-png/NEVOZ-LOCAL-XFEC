@@ -731,7 +731,7 @@ fn configure_pacman_parallel_downloads() {
         raise RuntimeError("Could not safely insert pacman tuning call")
     setup = setup.replace(
         call_marker,
-        call_marker + "    configure_pacman_parallel_downloads();\n",
+        call_marker + "    if get_application_context().local_config.distro_id == \"arch\" { configure_pacman_parallel_downloads(); }\n",
         1,
     )
     setup_path.write_text(setup, encoding="utf-8")
@@ -762,14 +762,14 @@ pub fn rootfs_extracted_dir(distro_id: &str) -> &'static str {
 
 pub fn default_distro_check(distro_id: &str) -> String {
     match distro_id {
-        "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-terminal && command -v thunar && command -v labwc && command -v pipewire".to_string(),
+        "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-settings && command -v xfce4-terminal && command -v thunar && command -v xfdesktop && command -v labwc && command -v wlr-randr && command -v Xwayland && command -v pipewire && command -v wl-paste".to_string(),
         _ => "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard".to_string(),
     }
 }
 
 pub fn default_distro_install(distro_id: &str) -> String {
     match distro_id {
-        "debian" => "DEBIAN_FRONTEND=noninteractive apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4 xfce4-terminal thunar labwc xwayland dbus-x11 pipewire pipewire-pulse pipewire-alsa wl-clipboard fonts-dejavu-core".to_string(),
+        "debian" => "set -e; mkdir -p /etc/apt/apt.conf.d; printf 'Acquire::Queue-Mode \"access\";\\nAcquire::Retries \"3\";\\nAcquire::Languages \"none\";\\n' > /etc/apt/apt.conf.d/99nevoz-download; printf '#!/bin/sh\\nexit 101\\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard fonts-dejavu-core; apt-get clean; rm -rf /var/lib/apt/lists/*".to_string(),
         _ => "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard".to_string(),
     }
 }
