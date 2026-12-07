@@ -20,24 +20,24 @@ Esta versão integra um desktop Linux ARM64 local ao NEVOZ com **interface princ
 
 ## Windows 10 por QEMU TCG — terceiro ambiente independente
 
-O Windows 10 agora tem uma tela própria no terceiro card da interface. O ambiente usa QEMU ARM64 para executar um convidado x86_64 por emulação **TCG (software)**. Não depende do rootfs do Arch nem do Debian, e seus arquivos ficam isolados em `files/windows10/`.
+O Windows 10 agora tem uma tela própria no terceiro card da interface. O ambiente usa QEMU ARM64 para executar um convidado x86_64. O motor tenta usar KVM quando `/dev/kvm` está acessível e faz fallback para emulação **TCG multi-thread** nos Android comuns. Não depende do rootfs do Arch nem do Debian, e seus arquivos ficam isolados em `files/windows10/`.
 
-- **Motor:** QEMU para Android ARM64, baixado sob demanda dos pacotes oficiais do Termux. O APK não carrega o QEMU nem uma imagem do Windows.
-- **Mídia:** selecione uma ISO x64 do Windows 10 que você tenha direito de usar. O NEVOZ copia essa ISO para o armazenamento privado do app; uma licença/chave válida do Windows continua sendo responsabilidade do usuário.
+- **Motor:** QEMU para Android ARM64, baixado sob demanda dos pacotes oficiais do Termux. O APK não carrega o QEMU nem uma imagem do Windows. Ao iniciar, tenta KVM e usa TCG multi-thread como fallback.
+- **Mídia:** a tela do Windows oferece um atalho para a página oficial de download da Microsoft e permite selecionar uma ISO x64 já baixada. O NEVOZ copia a imagem para o armazenamento privado; o Windows não é incluído no APK.
 - **Disco:** o aplicativo cria um disco virtual RAW com capacidade de 40 GB. O arquivo é separado dos diretórios `files/arch` e `files/linux/debian`; o espaço físico utilizado cresce conforme o Windows grava dados.
-- **Memória:** a configuração inicial reserva 2 GB de RAM e 2 vCPUs para o convidado. Não abra o Windows ao mesmo tempo que o desktop Linux em aparelhos com pouca memória.
+- **Memória:** aparelhos com menos de 6 GB de RAM reservam 2 GB e 2 vCPUs para o convidado; aparelhos com mais memória podem usar até 3 GB e 4 vCPUs. Feche Arch/Debian e outros aplicativos antes de iniciar o Windows.
 - **Primeiro boot:** use **Instalar pela ISO**. Quando o instalador terminar e o QEMU parar no reinício, toque em **Abrir pelo disco** para iniciar o Windows instalado.
 - **Controles:** a tela usa VNC local do próprio QEMU com toque, mouse, teclado e Ctrl+Alt+Del.
 
-O TCG não é aceleração KVM: cada instrução x86_64 é traduzida por software no processador ARM64 do telefone. Por isso, o Windows pode ser muito lento, aquecer o aparelho e consumir bastante bateria. Em um telefone com 4 GB de RAM, os 2 GB destinados ao convidado deixam pouca memória para o Android. Esta opção é experimental e o desempenho não é garantido.
+O NEVOZ tenta KVM primeiro quando o Android expõe `/dev/kvm` com permissão de acesso; em Android comum sem esse acesso, usa TCG multi-thread com cache de tradução de 256 MiB. O modo multi-thread usa um thread do aparelho por vCPU quando suportado, mas continua traduzindo x86_64 para ARM64 e não equivale à aceleração de hardware. O Windows ainda pode ficar lento, aquecer o aparelho e consumir bateria. Em telefone com 4 GB de RAM, os 2 GB do convidado deixam pouca memória livre para o Android. O desempenho não é garantido.
 
-O Windows não é incluído no NEVOZ. A ISO e a licença devem ser obtidas pelo usuário junto à Microsoft ou ao fornecedor autorizado.
+O Windows não é incluído no NEVOZ. O atalho no app abre a página da Microsoft para obter a mídia; depois, selecione o arquivo ISO salvo. Não é obrigatório inserir a chave durante a instalação: quando a opção aparecer, escolha “Não tenho uma chave do produto”. Para ativar, é necessária uma licença digital ou chave válida. O suporte regular do Windows 10 terminou em 14 de outubro de 2025; considere os riscos de segurança antes de usá-lo.
 
 ## Ambientes disponíveis
 
 - **Arch Linux ARM64** — instalação original preservada para quem já a possui.
 - **Debian 13 Trixie ARM64** — opção adicional com rootfs menor e XFCE instalado por APT.
-- **Windows 10 x86_64** — terceira opção separada, executada por QEMU TCG.
+- **Windows 10 x86_64** — terceira opção separada, executada por QEMU com KVM quando disponível ou TCG multi-thread como fallback.
 
 A primeira tela permite escolher Arch ou Debian; o terceiro card abre a configuração do Windows 10. **Debian 13 Trixie é o padrão para instalações novas**, porque seu arquivo-base ARM64 é menor. Se o aplicativo detectar um Arch já instalado de uma versão anterior, ele mantém o Arch selecionado. Cada distribuição tem seu próprio diretório; trocar de opção não apaga os arquivos do outro sistema. Alpine não aparece como opção instalável porque o repositório estável ARM64 verificado não oferece a versão de `labwc` exigida por este ambiente gráfico.
 
@@ -45,7 +45,7 @@ A primeira tela permite escolher Arch ou Debian; o terceiro card abre a configur
 
 **Navegador:** Firefox foi adicionado à checagem e à instalação do Arch; Firefox ESR foi adicionado ao Debian. A checagem de dependências é repetida ao iniciar o desktop; por isso, um Arch que já tenha XFCE instalado, mas esteja sem Firefox, deve solicitar o pacote ausente na próxima abertura. Isso exige internet e pode adicionar um download considerável.
 
-Arch e Debian rodam localmente no Android por PRoot. O Windows 10 usa QEMU TCG no próprio telefone, não uma VM remota ou servidor. CPU, RAM, armazenamento e bateria são recursos do aparelho.
+Arch e Debian rodam localmente no Android por PRoot. O Windows 10 usa QEMU no próprio telefone, com tentativa de KVM e fallback para TCG multi-thread; não é uma VM remota ou servidor. CPU, RAM, armazenamento e bateria são recursos do aparelho.
 
 Nenhuma pessoa recebe acesso remoto ao telefone por causa desta integração.
 
@@ -70,7 +70,7 @@ NEVOZ Native Launcher
    └── Windows 10 x86_64 ─ QEMU TCG ─ VNC local
 ```
 
-PRoot fornece o ambiente Linux ARM64 em espaço de usuário. Windows é um convidado x86_64 emulado por QEMU TCG. Os três ambientes têm arquivos separados e usam CPU, RAM, bateria e armazenamento do próprio telefone.
+PRoot fornece o ambiente Linux ARM64 em espaço de usuário. Windows é um convidado x86_64 executado no QEMU, que tenta KVM e usa TCG multi-thread quando KVM não está acessível. Os três ambientes têm arquivos separados e usam CPU, RAM, bateria e armazenamento do próprio telefone.
 
 ## Compilar pelo GitHub Actions
 
