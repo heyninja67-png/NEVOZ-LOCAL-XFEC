@@ -762,7 +762,7 @@ pub fn rootfs_extracted_dir(distro_id: &str) -> &'static str {
 
 pub fn default_distro_check(distro_id: &str) -> String {
     match distro_id {
-        "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-settings && command -v xfce4-terminal && command -v thunar && command -v xfdesktop && command -v labwc && command -v wlr-randr && command -v Xwayland && command -v pipewire && command -v wl-paste".to_string(),
+        "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-settings-manager && command -v xfce4-terminal && command -v thunar && command -v xfdesktop && command -v labwc && command -v wlr-randr && command -v Xwayland && command -v pipewire && command -v wl-paste".to_string(),
         _ => "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard".to_string(),
     }
 }
@@ -905,8 +905,9 @@ pub fn default_distro_install(distro_id: &str) -> String {
     let fs_root = Path::new(arch_fs_root());
     let extracted_dir = context.data_dir.join("archlinux-aarch64");'''
     new_temp = '''    let distro_id = context.local_config.distro_id.clone();
-    let archive_name = format!("{distro_id}-fs.tar.xz");
-    let temp_file = context.data_dir.join(&archive_name);
+    // Keep the historical Arch archive filename so partial downloads from old NEVOZ builds resume.
+    let archive_name = if distro_id == "arch" { "archlinux-fs.tar.xz" } else { "debian-fs.tar.xz" };
+    let temp_file = context.data_dir.join(archive_name);
     let partial_file = context.data_dir.join(format!("{archive_name}.part"));
     let fs_root = Path::new(arch_fs_root());
     let extracted_dir = context.data_dir.join(config::rootfs_extracted_dir(&distro_id));'''
