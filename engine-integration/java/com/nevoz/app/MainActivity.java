@@ -93,7 +93,7 @@ public final class MainActivity extends Activity {
 
         // New installations default to Debian's smaller ARM64 base archive.
         // Existing Arch users keep their original rootfs as the selected desktop.
-        String initial = isInstalled("arch") ? "arch" : "debian";
+        String initial = hasRootfs("arch") ? "arch" : "debian";
         preferences.edit().putString("linux_distro", initial).apply();
         return initial;
     }
@@ -106,10 +106,20 @@ public final class MainActivity extends Activity {
         return new File(getFilesDir(), "arch");
     }
 
-    private boolean isInstalled(String distro) {
-        File root = "debian".equals(distro)
+    private File distroRoot(String distro) {
+        return "debian".equals(distro)
                 ? new File(new File(getFilesDir(), "linux"), "debian")
                 : new File(getFilesDir(), "arch");
+    }
+
+    private boolean hasRootfs(String distro) {
+        File root = distroRoot(distro);
+        String[] entries = root.list();
+        return root.isDirectory() && entries != null && entries.length > 0;
+    }
+
+    private boolean isInstalled(String distro) {
+        File root = distroRoot(distro);
         return new File(root, "usr/bin/xfce4-session").isFile()
                 && new File(root, "usr/bin/labwc").isFile();
     }
@@ -317,13 +327,16 @@ public final class MainActivity extends Activity {
         if (selectedLabel == null) return;
         selectedDistro = readDistro();
         boolean installed = isInstalled(selectedDistro);
+        boolean rootfsReady = hasRootfs(selectedDistro);
         selectedLabel.setText("debian".equals(selectedDistro)
                 ? "Debian 13 Trixie ARM64"
                 : "Arch Linux ARM64");
-        stateLabel.setText(installed ? "●  JÁ INSTALADO NESTE CELULAR" : "●  PRONTO PARA INSTALAR");
+        stateLabel.setText(installed ? "●  JÁ INSTALADO NESTE CELULAR"
+                : rootfsReady ? "●  CONTINUAR INSTALAÇÃO" : "●  PRONTO PARA INSTALAR");
         stateLabel.setTextColor(installed ? GREEN : CYAN);
         launchButton.setText(installed
                 ? ("debian".equals(selectedDistro) ? "ABRIR DEBIAN" : "ABRIR ARCH LINUX")
+                : rootfsReady ? "CONTINUAR INSTALAÇÃO"
                 : ("debian".equals(selectedDistro) ? "INSTALAR DEBIAN E ABRIR" : "INSTALAR ARCH E ABRIR"));
 
         applyDistroCardState(archCard, "arch");
@@ -366,7 +379,7 @@ public final class MainActivity extends Activity {
         }
 
         long free = new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes();
-        if (!isInstalled(selectedDistro) && free < 4L * 1024L * 1024L * 1024L) {
+        if (!hasRootfs(selectedDistro) && free < 4L * 1024L * 1024L * 1024L) {
             new AlertDialog.Builder(this)
                     .setTitle("Espaço insuficiente")
                     .setMessage(String.format(Locale.US,
