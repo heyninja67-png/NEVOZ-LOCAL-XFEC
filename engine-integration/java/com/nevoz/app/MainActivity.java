@@ -341,6 +341,7 @@ public final class MainActivity extends Activity {
                         + "Executar Windows 10 dentro do Android exige outra arquitetura de virtualização. "
                         + "A aceleração QEMU/KVM depende de suporte KVM no kernel, acesso a /dev/kvm "
                         + "e permissões elevadas, que não são garantidos em aparelhos comuns. "
+                        + "O suporte padrão do Windows 10 terminou em 14 de outubro de 2025. "
                         + "Por isso este cartão é apenas informativo e não inicia uma instalação falsa.")
                 .setPositiveButton("Entendi", null)
                 .show();
