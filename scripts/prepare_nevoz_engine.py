@@ -49,8 +49,10 @@ body{font:14px Inter,system-ui,Arial,sans-serif;color:var(--text);background:#06
 .eyebrow{font-size:9px;letter-spacing:2px;color:var(--cyan);font-weight:850}
 h1{font-size:clamp(23px,3.2vw,43px);line-height:1.04;letter-spacing:-1.2px;margin:16px 0 10px}
 .desc{font-size:clamp(10px,1.05vw,13px);line-height:1.55;color:var(--muted);max-width:390px;margin:0}
-.art{position:relative;z-index:1;display:flex;align-items:center;justify-content:flex-start;height:36%;min-height:80px}
-.art img{width:clamp(90px,14vw,170px);height:100%;object-fit:contain;filter:drop-shadow(0 14px 26px rgba(0,0,0,.25));transition:opacity .25s}
+.art{position:relative;z-index:1;display:flex;align-items:center;justify-content:flex-start;height:36%;min-height:80px;overflow:hidden;border-radius:16px;border:1px solid rgba(145,205,235,.18);background:rgba(5,18,35,.5)}
+.art .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.72}
+.art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,15,31,.15),rgba(5,15,31,.55))}
+.art .systemLogo{position:relative;z-index:1;width:clamp(72px,10vw,118px);height:86%;object-fit:contain;margin-left:16px;filter:drop-shadow(0 12px 22px rgba(0,0,0,.35))}
 .featureBottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{border:1px solid rgba(143,203,231,.26);background:rgba(12,37,62,.55);border-radius:30px;padding:8px 12px;color:#cde6f3;font-size:8px;font-weight:800;letter-spacing:.7px}
 .chip.primary{background:rgba(25,129,174,.25);border-color:rgba(89,210,239,.5);color:#baf5ff}
@@ -89,7 +91,7 @@ h1{font-size:clamp(23px,3.2vw,43px);line-height:1.04;letter-spacing:-1.2px;margi
 <h1 id="heroTitle">Preparando seu<br>ambiente.</h1>
 <p class="desc" id="heroDesc">O NEVOZ está configurando o sistema e preparando a área de trabalho local.</p>
 </div>
-<div class="art"><img id="distroArt" src="archlinux.png" alt="Sistema selecionado"></div>
+<div class="art"><img class="scene" id="sceneArt" src="arch-landscape.png" alt=""><img class="systemLogo" id="distroArt" src="archlinux.png" alt="Sistema selecionado"></div>
 <div class="featureBottom"><span class="chip primary" id="systemChip">LINUX ARM64</span><span class="chip">XFCE DESKTOP</span></div>
 </article>
 <section class="progressPanel">
@@ -113,7 +115,7 @@ const fill=document.getElementById("fill"),percent=document.getElementById("perc
 status=document.getElementById("status"),message=document.getElementById("message"),
 steps=[0,1,2,3].map(i=>document.getElementById("step"+i)),
 heroTitle=document.getElementById("heroTitle"),heroDesc=document.getElementById("heroDesc"),
-distroArt=document.getElementById("distroArt"),systemChip=document.getElementById("systemChip"),
+distroArt=document.getElementById("distroArt"),sceneArt=document.getElementById("sceneArt"),systemChip=document.getElementById("systemChip"),
 footerState=document.getElementById("footerState");
 let selected="arch";
 function setSystem(msg){
@@ -121,11 +123,13 @@ function setSystem(msg){
  else if(/arch|pacman|xfce4-session/i.test(msg)) selected="arch";
  if(selected==="debian"){
   distroArt.src="debian.png";distroArt.alt="Debian 13";
+  sceneArt.src="debian-ambient.png";
   heroTitle.innerHTML="Preparando o<br>Debian 13.";
   heroDesc.textContent="Baixando e configurando o Debian 13 com XFCE e Firefox ESR.";
   systemChip.textContent="DEBIAN 13 · ARM64";
  }else{
   distroArt.src="archlinux.png";distroArt.alt="Arch Linux";
+  sceneArt.src="arch-landscape.png";
   heroTitle.innerHTML="Preparando o<br>Arch Linux.";
   heroDesc.textContent="Baixando e configurando o Arch Linux ARM64 com XFCE e Firefox.";
   systemChip.textContent="ARCH LINUX · ARM64";
