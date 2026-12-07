@@ -333,7 +333,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         rightMouse = smallButton("◉  CLIQUE DIREITO")
         ctrlAltDel = smallButton("CTRL + ALT + DEL")
         stopWindows = smallButton("⏻  DESLIGAR")
-        firefoxButton = smallButton("FIREFOX")
+        firefoxButton = smallButton("INSTALAR FIREFOX")
         googleDriveButton = smallButton("☁ DRIVE")
         firefoxButton.visibility = View.GONE
         googleDriveButton.visibility = View.GONE
