@@ -64,19 +64,13 @@ O motor Local Desktop upstream fornece o compositor Wayland nativo no Android e 
 ## Como funciona por dentro
 
 ```text
-NEVOZ Native Launcher (Java)
-        │ escolha Arch ou Debian
-        ▼
-NativeActivity + instalador local
-        ▼
-Compositor Wayland nativo (Android)
-        ▼
-PRoot (sem root)
-        ▼
-Arch Linux ARM64 ou Debian 13 Trixie + XFCE
+NEVOZ Native Launcher
+   ├── Arch Linux ARM64 ── PRoot ── XFCE
+   ├── Debian 13 ARM64 ─── PRoot ── XFCE
+   └── Windows 10 x86_64 ─ QEMU TCG ─ VNC local
 ```
 
-O PRoot cria uma visão de sistema de arquivos Linux em espaço de usuário; não emula um processador x86 nem inicializa um kernel Linux separado. O desktop é um ambiente local e não deve ser confundido com um Windows/Linux virtualizado em servidor.
+PRoot fornece o ambiente Linux ARM64 em espaço de usuário. Windows é um convidado x86_64 emulado por QEMU TCG. Os três ambientes têm arquivos separados e usam CPU, RAM, bateria e armazenamento do próprio telefone.
 
 ## Compilar pelo GitHub Actions
 
