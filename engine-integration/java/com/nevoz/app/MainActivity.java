@@ -192,9 +192,10 @@ public final class MainActivity extends Activity {
         TextView heroKicker = text("NEVOZ  /  EXPERIÊNCIA LOCAL", 7.5f, CYAN, true);
         heroKicker.setLetterSpacing(0.16f);
         heroCopy.addView(heroKicker);
-        TextView heroTitle = text("Seu próximo\ndesktop começa aqui.", compact ? 19 : 25, WHITE, true);
+        TextView heroTitle = text(compact ? "Seu desktop começa aqui." : "Seu próximo\ndesktop começa aqui.",
+                compact ? 16 : 25, WHITE, true);
         LinearLayout.LayoutParams heroTitleParams = new LinearLayout.LayoutParams(
-                dp(compact ? 310 : 440), dp(compact ? 47 : 62));
+                dp(compact ? 290 : 440), dp(compact ? 26 : 62));
         heroTitleParams.topMargin = dp(3);
         heroCopy.addView(heroTitle, heroTitleParams);
         TextView heroDesc = text("Arch Linux  ·  Debian 13  ·  PC Windows", 8.5f, 0xFFD5E6F4, false);
@@ -205,7 +206,7 @@ public final class MainActivity extends Activity {
         Button heroAction = primaryButton("ABRIR PC VIRTUAL", this::openWindowsVm);
         LinearLayout.LayoutParams heroActionParams = new LinearLayout.LayoutParams(
                 dp(compact ? 144 : 170), dp(compact ? 27 : 32));
-        heroActionParams.topMargin = dp(compact ? 4 : 8);
+        heroActionParams.topMargin = dp(compact ? 2 : 8);
         heroCopy.addView(heroAction, heroActionParams);
 
         ImageView heroWindows = assetImage("windows10.png");
