@@ -933,6 +933,17 @@ pub fn default_distro_install(distro_id: &str) -> String {
         'fn setup_account_files(_: &SetupOptions) -> StageOutput {\n    if get_application_context().local_config.distro_id != "arch" { return None; }\n    let hooks_dir',
         1,
     )
+    # Firefox ESR uses a different library directory on Debian than Firefox on Arch.
+    setup = setup.replace(
+        'let firefox_root = format!("{}/usr/lib/firefox", arch_fs_root());',
+        '''let guest_root = Path::new(arch_fs_root());
+    let firefox_dir = if guest_root.join("usr/lib/firefox").is_dir() { "firefox" }
+        else if guest_root.join("usr/lib/firefox-esr").is_dir() { "firefox-esr" }
+        else { "firefox" };
+    let firefox_root = format!("{}/usr/lib/{}", arch_fs_root(), firefox_dir);''',
+        1,
+    )
+
     rename_marker = (
         '            fs::rename(&extracted_dir, fs_root)\n'
         '                .expect("Failed to rename extracted files to final destination");'
