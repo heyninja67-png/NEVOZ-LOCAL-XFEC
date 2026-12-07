@@ -126,9 +126,13 @@ jobs:
           test -f engine/assets/nevoz-icon.png
           test -f engine/assets/nevoz-hero.png
           test -f engine/assets/setup-progress.html
-          grep -q 'ParallelDownloads = 5' engine/src/android/proot/setup.rs
-          grep -q '4 parallel connections' engine/src/android/proot/setup.rs
+          grep -q 'ParallelDownloads = 6' engine/src/android/proot/setup.rs
+          grep -q '6 parallel connections' engine/src/android/proot/setup.rs
           grep -q 'pacman -Q xfce4-session' engine/src/core/config.rs
+          grep -q 'pacman -Q ttf-dejavu' engine/src/core/config.rs
+          ! grep -q 'pacman -Q noto-fonts' engine/src/core/config.rs
+          ! grep -q 'pacman -Q xdg-desktop-portal' engine/src/core/config.rs
+          ! grep -q 'pacman -Q squeekboard' engine/src/core/config.rs
           ! grep -q 'pacman -Q firefox' engine/src/core/config.rs
           ! grep -q 'pacman -Q evince' engine/src/core/config.rs
           grep -q 'SENTRY_DSN: &str = ""' engine/src/core/config.rs
