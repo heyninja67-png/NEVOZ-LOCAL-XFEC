@@ -1,15 +1,17 @@
 # NEVOZ Local Desktop — Linux XFCE ARM64
 
-Esta versão integra um desktop Linux ARM64 local ao aplicativo NEVOZ, mantendo a interface existente em `index.html`, `styles.css` e `app.js`.
+Esta versão integra um desktop Linux ARM64 local ao NEVOZ com **interface principal Android nativa**. A navegação do aplicativo não usa mais a antiga tela inicial em HTML/WebView.
 
 ## O que foi integrado
 
-- O aplicativo NEVOZ continua abrindo primeiro na interface WebView em paisagem.
-- O botão **Salvar e abrir desktop** salva o perfil e abre o motor nativo Linux.
+- O NEVOZ abre em uma interface Android nativa, horizontal e em tela cheia, com navegação lateral, cartões e identidade visual própria.
+- A logo original NEVOZ é usada na tela principal, no progresso da instalação e no ícone do aplicativo.
+- O botão **Instalar e abrir** inicia o instalador; **Abrir meu Linux** inicia uma instalação já concluída.
 - O motor usa PRoot (sem root), Arch Linux ARM64 e o ambiente gráfico XFCE.
 - O Linux aparece em uma atividade Android nativa, renderizada pelo compositor Wayland do motor.
-- A primeira abertura baixa o root filesystem e instala o desktop; a tela de progresso é personalizada para o NEVOZ.
-- Depois da instalação, voltar ao NEVOZ e tocar em **Abrir Linux** inicia a sessão local já instalada.
+- A primeira abertura baixa o root filesystem e instala o desktop. A tela de progresso do instalador continua sendo uma página leve porque o motor upstream envia o progresso por WebSocket.
+- O download usa blocos maiores, buffer de escrita de 256 KiB e retomada por HTTP Range quando o servidor oferece suporte. Arquivos parciais são preservados entre tentativas/reaberturas.
+- Depois da instalação, tocar em **Abrir meu Linux** inicia a sessão local sem baixar novamente o sistema base.
 - Os arquivos do Linux são guardados no armazenamento privado do aplicativo. Apagar os dados/desinstalar o NEVOZ também apaga esse ambiente.
 - O workflow baixa o motor upstream num commit fixo, aplica a integração NEVOZ e compila o APK ARM64.
 
@@ -34,11 +36,11 @@ O projeto Local Desktop upstream descreve um ambiente Arch ARM em PRoot, composi
 ## Como funciona por dentro
 
 ```text
-NEVOZ (index.html / WebView)
-        │ botão Abrir Linux
+NEVOZ NativeActivity Launcher (Java)
+        │ botão Instalar / Abrir Linux
         ▼
-MainActivity.java + NevozBridge
-        │ abre a NativeActivity
+android.app.NativeActivity
+        │ inicia o instalador ou a sessão local
         ▼
 Compositor Wayland nativo (Android)
         │ desenha a área de trabalho
@@ -64,9 +66,10 @@ O workflow usa Java 17, Gradle 8.14.3, Rust stable e o NDK r28. Ele baixa o repo
 
 ## Estrutura relevante
 
-- `app/src/main/assets/`: interface NEVOZ original (`index.html`, `styles.css`, `app.js` e PNGs).
-- `engine-integration/java/com/nevoz/app/MainActivity.java`: ponte WebView → atividade nativa Linux e verificação local de ARM64/armazenamento.
-- `scripts/prepare_nevoz_engine.py`: adapta o projeto upstream na etapa de build.
+- `engine-integration/java/com/nevoz/app/MainActivity.java`: interface principal nativa Android, verificação de ARM64/armazenamento e inicialização do desktop.
+- `assets/nevoz-icon.png`: logo original do NEVOZ e ícone do aplicativo.
+- `app/src/main/assets/assets/nevoz-hero.png`: arte visual usada no cartão principal nativo.
+- `scripts/prepare_nevoz_engine.py`: adapta o projeto upstream e aplica a otimização de download na etapa de build.
 - `.github/workflows/android-build.yml`: compilação APK no GitHub Actions.
 - `THIRD_PARTY/`: origem, commit e avisos do motor upstream.
 
@@ -74,7 +77,7 @@ O código-fonte completo do motor é obtido pelo workflow durante o build, não 
 
 ## O que ainda precisa ser validado
 
-Este pacote contém a integração de código e o workflow de compilação, mas o APK ainda não foi compilado neste ambiente nem testado num telefone físico. A primeira compilação do GitHub Actions precisa concluir com sucesso. Depois, é necessário testar num Android ARM64 real: instalação inicial, abertura do XFCE, toque/teclado, som, suspensão/retomada e persistência do root filesystem. Não considere a integração estável até passar por esses testes.
+O código e o workflow precisam ser compilados novamente após estas alterações. A interface nativa ainda precisa de teste visual num Android ARM64 real, especialmente proporção horizontal, toque, instalação inicial, abertura do XFCE, teclado, som, suspensão/retomada e persistência do root filesystem. O ajuste de download reduz reinícios e operações de escrita, mas não garante uma taxa de transferência maior que a conexão e o servidor.
 
 ## Licenças
 
