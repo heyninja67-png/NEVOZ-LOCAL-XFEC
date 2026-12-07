@@ -133,7 +133,7 @@ jobs:
           grep -q 'tukaani:xz:1.9' engine/manifest.yaml
           grep -q 'kotlinx-coroutines-android:1.8.1' engine/manifest.yaml
           grep -q 'accel=tcg' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
-          grep -q '127.0.0.1:1' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          grep -q 'VNC_PORT = 5901' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           grep -q 'windows10' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           test -f engine/assets/nevoz-icon.png
           test -f engine/assets/nevoz-waterwall.png
