@@ -29,9 +29,17 @@ O Windows 10 agora tem uma tela própria no terceiro card da interface. O ambien
 - **Primeiro boot:** use **Instalar pela ISO**. Quando o instalador terminar e o QEMU parar no reinício, toque em **Abrir pelo disco** para iniciar o Windows instalado.
 - **Controles:** a tela usa VNC local do próprio QEMU com toque, mouse, teclado e Ctrl+Alt+Del.
 
-O NEVOZ tenta KVM primeiro quando o Android expõe `/dev/kvm` com permissão de acesso; em Android comum sem esse acesso, usa TCG multi-thread com cache de tradução de 256 MiB. O modo multi-thread usa um thread do aparelho por vCPU quando suportado, mas continua traduzindo x86_64 para ARM64 e não equivale à aceleração de hardware. O Windows ainda pode ficar lento, aquecer o aparelho e consumir bateria. Em telefone com 4 GB de RAM, os 2 GB do convidado deixam pouca memória livre para o Android. O desempenho não é garantido.
+O controlador verifica se `/dev/kvm` existe e está acessível antes de escolher a aceleração. Com KVM, tenta virtualização por hardware e mantém TCG como fallback; sem KVM, inicia diretamente em TCG multi-thread com buffer de tradução de 128 MiB para reduzir a pressão de memória. O modo TCG continua traduzindo instruções x86_64 para ARM64 por software e não equivale à aceleração de hardware. Em telefone com 4 GB de RAM, os 2 GB do convidado deixam pouca memória livre para o Android; a máquina pode ficar extremamente lenta, aquecer, consumir bateria ou não ser prática para uso diário.
+
+A tela de controle agora usa uma arte original do NEVOZ como fundo de espera, escondida assim que chega o primeiro quadro real do VNC. Ela não é uma captura falsa do Windows. O app aguarda a porta VNC local ficar disponível antes de confirmar que o QEMU iniciou e oferece um painel de diagnóstico com o modo de aceleração e as últimas mensagens do log.
 
 O Windows não é incluído no NEVOZ. O atalho no app abre a página da Microsoft para obter a mídia; depois, selecione o arquivo ISO salvo. Não é obrigatório inserir a chave durante a instalação: quando a opção aparecer, escolha “Não tenho uma chave do produto”. Para ativar, é necessária uma licença digital ou chave válida. O suporte regular do Windows 10 terminou em 14 de outubro de 2025; considere os riscos de segurança antes de usá-lo.
+
+### Quando o aparelho não oferece KVM
+
+Para executar o **Windows 10 completo** localmente, o NEVOZ precisa virtualizar um PC x86_64. Sem `/dev/kvm`, o QEMU faz a emulação por software, que pode ser impraticável em celulares ARM64 de 4 GB. Não existe uma opção de software que transforme um Android comum em um host KVM por conta própria.
+
+Quando o objetivo é apenas abrir programas Windows, uma rota diferente é usar uma camada de compatibilidade como [Winlator](https://www.winlator.org/), baseada em Wine e Box86/Box64. Ela pode executar aplicativos x86/x64 selecionados, mas **não instala nem inicia um Windows 10 completo**. Por isso, o NEVOZ mantém o QEMU para a tentativa de sistema completo e não apresenta Wine/Box64 como se fosse Windows.
 
 ### Windows 10 completo e navegador Firefox
 
