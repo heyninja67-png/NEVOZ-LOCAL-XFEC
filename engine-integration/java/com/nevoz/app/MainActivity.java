@@ -276,7 +276,7 @@ public final class MainActivity extends Activity {
         card.setPadding(dp(compact ? 10 : 14), dp(compact ? 9 : 13),
                 dp(compact ? 9 : 12), dp(compact ? 8 : 11));
         card.setBackground(glass(0xA8091B35, 17, 0x777A98B6));
-        card.setOnClickListener(v -> showWindowsInfo());
+        card.setOnClickListener(v -> startActivity(new Intent(this, com.nevoz.app.windows.NevozWindowsVmActivity.class)));
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -291,7 +291,7 @@ public final class MainActivity extends Activity {
         View flexible = new View(this);
         card.addView(flexible, new LinearLayout.LayoutParams(1, 0, 1));
         card.addView(text("Windows 10", compact ? 13 : 16, WHITE, true));
-        TextView state = text("EM DESENVOLVIMENTO", 7, 0xFFFFD89B, true);
+        TextView state = text("QEMU · ISO PRÓPRIA", 7, 0xFFFFD89B, true);
         state.setLetterSpacing(0.05f);
         LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(18));
         stateParams.topMargin = dp(5);
@@ -385,7 +385,7 @@ public final class MainActivity extends Activity {
     private void showWindowsInfo() {
         new AlertDialog.Builder(this)
                 .setTitle("Windows 10")
-                .setMessage("Windows 10 ainda não está disponível para instalação. Esta opção será ativada quando houver um motor compatível e requisitos que funcionem bem neste aparelho.")
+                .setMessage("O NEVOZ usa QEMU com emulação x86_64 por software. Você precisa selecionar sua própria ISO e ter uma licença válida. O desempenho pode ser lento, principalmente em aparelhos com 4 GB de RAM.")
                 .setPositiveButton("Entendi", null).show();
     }
 
