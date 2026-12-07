@@ -4,16 +4,21 @@ Esta versão integra um desktop Linux ARM64 local ao NEVOZ com **interface princ
 
 ## O que foi integrado
 
-- O NEVOZ abre em uma interface Android nativa, horizontal e em tela cheia, com navegação lateral, cartões e identidade visual própria.
+- O NEVOZ abre em um painel Android **nativo**, horizontal, em tela cheia e sem rolagem, com cartões compactos para Linux e Windows 10.
 - A logo original NEVOZ é usada na tela principal, no progresso da instalação e no ícone do aplicativo.
 - O botão **Instalar e abrir** inicia o instalador; **Abrir meu Linux** inicia uma instalação já concluída.
 - O motor usa PRoot (sem root), Arch Linux ARM64 e o ambiente gráfico XFCE.
 - O Linux aparece em uma atividade Android nativa, renderizada pelo compositor Wayland do motor.
 - A primeira abertura baixa o root filesystem e instala o desktop. A tela de progresso do instalador continua sendo uma página leve porque o motor upstream envia o progresso por WebSocket.
-- O download usa blocos maiores, buffer de escrita de 256 KiB e retomada por HTTP Range quando o servidor oferece suporte. Arquivos parciais são preservados entre tentativas/reaberturas.
+- O download do sistema usa buffer de escrita de 1 MiB e retomada por HTTP Range quando o servidor oferece suporte. Arquivos parciais são preservados entre tentativas/reaberturas.
+- O `pacman` usa até cinco downloads paralelos. A instalação inicial foi reduzida para o núcleo XFCE, Wayland, teclado virtual, ferramentas de arquivo e áudio; Firefox e Evince foram retirados do primeiro lote para diminuir downloads adicionais.
 - Depois da instalação, tocar em **Abrir meu Linux** inicia a sessão local sem baixar novamente o sistema base.
 - Os arquivos do Linux são guardados no armazenamento privado do aplicativo. Apagar os dados/desinstalar o NEVOZ também apaga esse ambiente.
 - O workflow baixa o motor upstream num commit fixo, aplica a integração NEVOZ e compila o APK ARM64.
+
+## Windows 10: cartão experimental, não instalador ativo
+
+O painel mostra Windows 10 como opção futura/experimental, mas não inicia uma VM nesta versão. O motor NEVOZ atual executa Arch Linux ARM64 em PRoot, sem root. Um exemplo de Windows 10 ARM64 em Android com aceleração QEMU/KVM exige kernel com KVM, `/dev/kvm` e acesso privilegiado; esses requisitos não são garantidos em Android comum. O uso de QEMU sem aceleração pode ser muito lento e consumir muita memória e armazenamento. Além disso, o suporte normal do Windows 10 terminou em 14 de outubro de 2025. Veja as fontes da Microsoft e os requisitos do exemplo QEMU na seção de referências.
 
 ## Importante: isto não é Linux Mint nem Cloud PC
 
@@ -78,6 +83,11 @@ O código-fonte completo do motor é obtido pelo workflow durante o build, não 
 ## O que ainda precisa ser validado
 
 O código e o workflow precisam ser compilados novamente após estas alterações. A interface nativa ainda precisa de teste visual num Android ARM64 real, especialmente proporção horizontal, toque, instalação inicial, abertura do XFCE, teclado, som, suspensão/retomada e persistência do root filesystem. O ajuste de download reduz reinícios e operações de escrita, mas não garante uma taxa de transferência maior que a conexão e o servidor.
+
+## Referências técnicas
+
+- [Microsoft: Perguntas frequentes sobre PCs Windows baseados no ARM](https://support.microsoft.com/pt-br/windows/experience/platform-variants/windows-arm-based-pcs-faq) — informa o fim do suporte ao Windows 10 em 14 de outubro de 2025.
+- [Windows 10 ARM64 em QEMU/KVM no Android](https://github.com/Creeeeger/WindowsInQemu) — exemplo de configuração que exige root, kernel KVM e `/dev/kvm` disponível.
 
 ## Licenças
 
