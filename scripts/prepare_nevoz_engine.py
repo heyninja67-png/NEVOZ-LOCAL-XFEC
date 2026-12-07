@@ -309,7 +309,12 @@ def configure_manifest(engine: Path) -> None:
     application["activities"] = [main_activity, native_activity, windows_activity] + keep
 
     permission_names = {p.get("name") for p in manifest.get("uses_permission", []) if isinstance(p, dict)}
-    for name in ("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE", "android.permission.POST_NOTIFICATIONS"):
+    for name in (
+        "android.permission.INTERNET",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.POST_NOTIFICATIONS",
+        "com.termux.permission.RUN_COMMAND",
+    ):
         if name not in permission_names:
             manifest.setdefault("uses_permission", []).append({"name": name})
 
