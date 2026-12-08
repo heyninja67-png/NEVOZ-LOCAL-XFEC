@@ -9,6 +9,7 @@
   let toastTimer = null;
 
   const icons = {
+    play: '<svg viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></svg>',
     home: '<svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
     monitor: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>',
     compass: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 5-4.8 2 2-4.8z"/></svg>',
@@ -105,6 +106,8 @@
     const known = ['home', 'pcs', 'create', 'connection', 'discover', 'profile'];
     if (!known.includes(page)) return;
     activePage = page;
+    document.body.classList.toggle('home-console', page === 'home');
+    document.querySelectorAll('.console-nav-item').forEach(node => node.classList.toggle('active', node.dataset.page === page));
     document.querySelectorAll('.page').forEach(node => node.classList.toggle('active', node.id === `page-${page}`));
     document.querySelectorAll('.nav-item').forEach(node => node.classList.toggle('active', node.dataset.page === page || (page === 'create' && node.dataset.page === 'pcs') || (page === 'connection' && node.dataset.page === 'pcs')));
     const labels = { home: 'Início', pcs: 'Meus PCs', create: 'Criar PC', connection: 'PC local', discover: 'Descobrir', profile: 'Perfil' };
@@ -289,6 +292,7 @@
     clock.textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   }
 
+  document.body.classList.toggle('home-console', activePage === 'home');
   renderIcons();
   renderProfile();
   renderPcs();
