@@ -808,6 +808,30 @@ fn download_arch_fs(
         '                        .expect("Failed to finalize downloaded Linux archive");'
     ) + source[end:]
 
+    extraction_marker = '                if let Err(e) = archive.unpack(context.data_dir.clone()) {'
+    extraction_replacement = r"""                let extraction_result = (|| -> std::io::Result<u64> {
+                    let entries = archive.entries()?;
+                    let mut extracted_count = 0u64;
+                    for entry_result in entries {
+                        let mut entry = entry_result?;
+                        entry.unpack_in(context.data_dir.clone())?;
+                        extracted_count += 1;
+                        if extracted_count == 1 || extracted_count % 64 == 0 {
+                            let _ = mpsc_sender.send(SetupMessage::Progress(format!(
+                                "Extracting Linux ARM64: {} files processed...",
+                                extracted_count
+                            )));
+                        }
+                    }
+                    Ok(extracted_count)
+                })();
+                if let Err(e) = extraction_result {"""
+    if source.count(extraction_marker) != 1:
+        if "Extracting Linux ARM64: {} files processed..." not in source:
+            raise RuntimeError("Could not instrument root filesystem extraction progress")
+    else:
+        source = source.replace(extraction_marker, extraction_replacement, 1)
+
     setup_marker = '    let progress = Arc::new(Mutex::new(0));\n\n    if ArchProcess::is_supported(&android_app) {'
     if source.count(setup_marker) != 1:
         if "NEVOZ_DISTRO=" not in source:
