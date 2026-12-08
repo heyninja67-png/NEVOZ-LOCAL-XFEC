@@ -234,6 +234,7 @@ def configure_manifest(engine: Path) -> None:
         "org.apache.commons:commons-compress:1.26.0",
         "org.tukaani:xz:1.9",
         "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1",
+        "com.nevoz.flutter_ui:flutter_release:1.0",
     ):
         if dependency not in dependencies:
             dependencies.append(dependency)
@@ -273,12 +274,21 @@ def configure_manifest(engine: Path) -> None:
 
     config_changes = "orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize"
     main_activity = {
-        "name": "com.nevoz.app.MainActivity",
+        "name": "com.nevoz.app.NevozFlutterActivity",
         "config_changes": config_changes,
         "launch_mode": "singleTop",
         "orientation": "landscape",
         "window_soft_input_mode": "adjustResize",
         "exported": True,
+        "hardware_accelerated": True,
+    }
+    legacy_activity = {
+        "name": "com.nevoz.app.MainActivity",
+        "config_changes": config_changes,
+        "launch_mode": "singleTop",
+        "orientation": "landscape",
+        "window_soft_input_mode": "adjustResize",
+        "exported": False,
         "hardware_accelerated": True,
     }
     native_activity = {
@@ -310,12 +320,16 @@ def configure_manifest(engine: Path) -> None:
         name = activity.get("name")
         if name in {
             "com.nevoz.app.MainActivity",
+            "com.nevoz.app.NevozFlutterActivity",
             "android.app.NativeActivity",
             "com.nevoz.app.windows.NevozWindowsVmActivity",
         }:
             continue
         keep.append(activity)
-    application["activities"] = [main_activity, native_activity, windows_activity] + keep
+    application["activities"] = [main_activity, legacy_activity, native_activity, windows_activity] + keep
+    application.setdefault("meta_data", [])
+    if not any(item.get("name") == "flutterEmbedding" for item in application["meta_data"] if isinstance(item, dict)):
+        application["meta_data"].append({"name": "flutterEmbedding", "value": "2"})
 
     permission_names = {p.get("name") for p in manifest.get("uses_permission", []) if isinstance(p, dict)}
     for name in (
@@ -1257,6 +1271,37 @@ def add_java_bridge(root: Path, engine: Path) -> None:
         shutil.copytree(kotlin_source, kotlin_destination, dirs_exist_ok=True)
 
 
+
+def patch_flutter_gradle(engine: Path) -> None:
+    """Expose the Flutter add-to-app AAR repository to xbuild's generated Gradle project."""
+    settings_path = engine / "patches/xbuild/xbuild/src/gradle/settings.gradle"
+    settings = settings_path.read_text(encoding="utf-8")
+    anchor = """dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}"""
+    replacement = """dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+        def nevozFlutterRepo = System.getenv("NEVOZ_FLUTTER_AAR_REPO")
+        if (nevozFlutterRepo != null) {
+            maven { url = uri(nevozFlutterRepo) }
+        }
+        maven { url = uri("https://storage.googleapis.com/download.flutter.io") }
+    }
+}"""
+    if anchor in settings:
+        settings = settings.replace(anchor, replacement, 1)
+    elif "NEVOZ_FLUTTER_AAR_REPO" not in settings:
+        raise RuntimeError("Could not add the local Flutter Maven repository to xbuild")
+    settings_path.write_text(settings, encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--engine", type=Path, required=True, help="Path to the pinned Local Desktop checkout")
@@ -1269,6 +1314,7 @@ def main() -> int:
         raise SystemExit("Engine checkout is incomplete: " + ", ".join(missing))
     copy_ui(root, engine)
     configure_manifest(engine)
+    patch_flutter_gradle(engine)
     patch_lean_install(engine)
     patch_multi_distro_support(engine)
     patch_fast_arch_download(engine)
@@ -1278,7 +1324,8 @@ def main() -> int:
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
     print("Launcher: com.nevoz.app.MainActivity | Linux desktop: android.app.NativeActivity")
-    print("Guests: Arch Linux ARM64, Debian Trixie ARM64 and separate Windows 10 QEMU TCG VM")
+    print("UI: Flutter AAR hosted by the existing Android application")
+    print("Guests: Arch Linux ARM64, Debian Trixie ARM64, Mint-styled Debian XFCE and separate Windows 10 QEMU TCG VM")
     return 0
 
 
