@@ -11,3 +11,77 @@
 @media(prefers-reduced-motion:reduce){.hero-art-img,.discover-art-img{animation:none}.quick-card,.feature-card{transition:none}}
 
 .device-info-line{margin:12px 0 0;padding:9px 10px;border:1px solid rgba(85,214,245,.13);border-radius:8px;background:rgba(85,214,245,.05);font-size:9px;line-height:1.5;color:#8fa8c2}.pc-card-status{font-size:8px!important;letter-spacing:.7px}.pc-action{white-space:nowrap}
+
+
+/* NEVOZ Console Home — PS5-inspired original launcher layout */
+body.home-console .app-shell{background:#080b14;display:block}
+body.home-console .sidebar,body.home-console .topbar,body.home-console .app-footer{display:none}
+body.home-console .main-area{height:100dvh;min-width:0}
+body.home-console .page-scroll{height:100%;padding:0;overflow-y:auto;scrollbar-width:none}
+body.home-console .page-scroll::-webkit-scrollbar{display:none}
+body.home-console #page-home{display:none}
+body.home-console #page-home.active{display:flex}
+.console-home{position:relative;min-height:100%;flex-direction:column;padding:clamp(16px,2.4vw,34px) clamp(20px,4vw,62px) 18px;background:radial-gradient(ellipse at 76% 18%,rgba(91,111,156,.2),transparent 38%),linear-gradient(110deg,#0b0f19 0%,#101522 54%,#0a0e18 100%);overflow:hidden}
+.console-top{height:66px;min-height:66px;display:flex;align-items:center;gap:clamp(20px,4vw,64px);position:relative;z-index:5}
+.console-brand{margin:0;padding:0;flex:0 0 auto}
+.console-brand .brand-mark{width:39px;height:39px}
+.console-brand .brand-name{font-size:14px;letter-spacing:1.5px}
+.console-brand .brand-name small{font-size:7px}
+.console-nav{display:flex;align-items:center;gap:clamp(15px,3vw,42px);height:100%;flex:1}
+.console-nav-item{height:100%;position:relative;display:flex;align-items:center;gap:9px;border:0;background:none;color:#8e9bb1;font-size:clamp(11px,.95vw,14px);font-weight:650;padding:0 2px;white-space:nowrap;transition:color .2s}
+.console-nav-item svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.console-nav-item.active,.console-nav-item:hover{color:#fff}
+.console-nav-item.active:after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:3px;background:#62bfff;box-shadow:0 0 16px rgba(72,171,255,.6)}
+.console-top-actions{display:flex;align-items:center;gap:17px}
+.console-status{display:flex;align-items:center;gap:7px;font-size:9px;letter-spacing:1px;color:#a6b5c9;white-space:nowrap}
+.console-status i,.console-eyebrow span,.console-hero-meta i{width:7px;height:7px;border-radius:50%;background:#69e4b2;box-shadow:0 0 10px rgba(105,228,178,.7)}
+.console-profile{width:39px;height:39px;border:1px solid rgba(255,255,255,.15);border-radius:50%;background:rgba(255,255,255,.08);padding:3px}
+.console-hero{position:relative;isolation:isolate;min-height:clamp(300px,43vh,470px);margin:clamp(14px,2.5vh,28px) 0 clamp(20px,3vh,34px);border-radius:23px;overflow:hidden;background:linear-gradient(110deg,#142642 0%,#172e50 46%,#101a2d 100%);box-shadow:0 22px 60px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.12)}
+.console-hero-backdrop{position:absolute;inset:0;background:radial-gradient(ellipse at 77% 48%,rgba(74,163,255,.32),transparent 37%),linear-gradient(100deg,rgba(7,13,26,.96) 0%,rgba(9,20,39,.78) 44%,rgba(8,15,28,.1) 100%);z-index:-1}
+.console-hero-content{position:relative;z-index:3;width:min(56%,620px);padding:clamp(28px,5vw,70px) 0 clamp(24px,4vw,54px) clamp(28px,4vw,62px)}
+.console-eyebrow,.console-kicker{display:flex;align-items:center;gap:9px;color:#83bfff;font-size:9px;font-weight:800;letter-spacing:1.8px}
+.console-hero h1{margin:17px 0 13px;font-size:clamp(34px,4.6vw,66px);line-height:1.03;letter-spacing:-2px;font-weight:760;color:#fff}
+.console-hero h1 em{font-style:normal;color:#8ecbff}
+.console-hero-content>p{max-width:420px;color:#b3c3d8;font-size:clamp(12px,1.1vw,15px);line-height:1.65;margin:0}
+.console-hero-actions{display:flex;align-items:center;gap:12px;margin-top:25px}
+.console-primary,.console-secondary{height:43px;padding:0 20px;border-radius:9px;display:flex;align-items:center;gap:10px;font-size:12px;font-weight:750}
+.console-primary{border:1px solid rgba(255,255,255,.25);background:linear-gradient(135deg,#69c6ff,#397df2);color:#06152b;box-shadow:0 8px 26px rgba(61,145,255,.3)}
+.console-primary svg{width:14px;height:14px;fill:currentColor}
+.console-secondary{border:1px solid rgba(220,235,255,.2);background:rgba(9,17,31,.4);color:#e7f1ff}
+.console-secondary span{font-size:17px}
+.console-hero-meta{display:flex;gap:18px;margin-top:27px;color:#8fa6c2;font-size:8px;font-weight:750;letter-spacing:1px;flex-wrap:wrap}
+.console-hero-meta span{display:flex;align-items:center;gap:7px}
+.console-hero-meta i{width:6px;height:6px}
+.console-hero-art{position:absolute;z-index:1;right:2%;top:3%;bottom:1%;width:51%;display:flex;align-items:center;justify-content:center}
+.console-hero-art img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 24px 38px rgba(0,0,0,.42));animation:nevozFloat 8s ease-in-out infinite}
+.console-hero-gradient{position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(90deg,rgba(13,25,45,.1) 0%,transparent 55%,rgba(9,16,29,.06) 100%)}
+.console-library-head{display:flex;align-items:end;justify-content:space-between;margin:0 0 13px;position:relative;z-index:2}
+.console-library-head h2{margin:6px 0 0;font-size:clamp(19px,2vw,25px);letter-spacing:-.5px}
+.console-see-all{border:0;background:none;color:#9ecfff;font-size:11px;font-weight:700;padding:8px 0}
+.console-see-all span{font-size:16px;margin-left:5px}
+.console-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.5vw,19px);position:relative;z-index:2}
+.console-tile{min-width:0;min-height:clamp(128px,18vh,178px);position:relative;display:flex;flex-direction:column;justify-content:space-between;text-align:left;overflow:hidden;padding:0;border-radius:13px;border:1px solid rgba(206,225,255,.13);background:#121c2e;box-shadow:0 10px 24px rgba(0,0,0,.2);transition:transform .2s,border-color .2s,box-shadow .2s}
+.console-tile:hover{transform:translateY(-4px);border-color:rgba(116,194,255,.6);box-shadow:0 16px 34px rgba(0,0,0,.32)}
+.tile-art{height:clamp(66px,10vh,104px);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.tile-art:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.14),transparent 62%)}
+.tile-glow{position:absolute;width:130px;height:80px;border-radius:50%;filter:blur(28px);opacity:.55}
+.tile-windows .tile-art{background:linear-gradient(135deg,#132d58,#1a5c91 55%,#16223b)}.tile-windows .tile-glow{background:#26a7ff}
+.tile-arch .tile-art{background:linear-gradient(135deg,#142c4c,#164c78 55%,#14243b)}.tile-arch .tile-glow{background:#4eb9ff}
+.tile-debian .tile-art{background:linear-gradient(135deg,#361b35,#742f52 55%,#241a32)}.tile-debian .tile-glow{background:#f04b83}
+.tile-apps .tile-art{background:linear-gradient(135deg,#24224a,#3d4382 55%,#17223e)}.tile-apps .tile-glow{background:#9b8aff}
+.windows-symbol{width:39px;height:39px;display:grid;grid-template-columns:1fr 1fr;gap:3px;transform:perspective(50px) rotateY(-12deg)}
+.windows-symbol i{background:linear-gradient(135deg,#c6efff,#54aaff);box-shadow:0 0 10px rgba(91,181,255,.5)}
+.arch-symbol{font-size:48px;line-height:1;font-weight:300;color:#e7f6ff;text-shadow:0 0 22px #55c9ff}
+.debian-symbol{font-size:72px;line-height:1;color:#ff8eb3;font-family:serif;text-shadow:0 0 22px rgba(255,96,154,.6)}
+.apps-symbol{display:grid;grid-template-columns:repeat(2,16px);gap:5px}.apps-symbol i{width:16px;height:16px;border-radius:5px;background:linear-gradient(135deg,#b7b3ff,#6d83ff);box-shadow:0 0 12px rgba(132,133,255,.5)}
+.tile-copy{display:flex;flex-direction:column;gap:4px;padding:11px 13px 13px;position:relative}
+.tile-copy small{font-size:7px;letter-spacing:1px;color:#91b3d4;font-weight:800}
+.tile-copy b{font-size:clamp(11px,1vw,14px);color:#f4f8ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile-copy>span{font-size:9px;color:#9aabc2}
+.tile-arrow{position:absolute;right:12px;bottom:15px;color:#a9c9e8;font-size:16px;opacity:.8}
+.console-bottom-line{display:flex;justify-content:space-between;gap:12px;margin-top:auto;padding-top:17px;color:#66778f;font-size:7px;letter-spacing:1.2px}
+.console-bottom-line b{color:#70c8ff;font-size:12px}
+@media(max-width:800px){.console-top{gap:18px}.console-brand .brand-name{display:none}.console-nav{gap:16px}.console-nav-item{font-size:10px}.console-nav-item svg{width:15px;height:15px}.console-status{display:none}.console-hero{min-height:280px}.console-hero-content{width:60%}.console-hero-art{width:48%;right:0}.console-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-height:500px) and (orientation:landscape){.console-home{padding-top:10px;padding-bottom:10px}.console-top{height:47px;min-height:47px}.console-brand .brand-mark{width:32px;height:32px}.console-hero{min-height:clamp(205px,42vh,270px);margin:10px 0 15px}.console-hero-content{padding:23px 0 18px 30px}.console-hero h1{font-size:clamp(27px,5vh,39px);margin:9px 0}.console-hero-content>p{font-size:10px;max-width:340px}.console-hero-actions{margin-top:13px}.console-primary,.console-secondary{height:34px;font-size:10px}.console-hero-meta{margin-top:12px}.console-library-head{margin-bottom:8px}.console-library-head h2{font-size:17px}.console-tiles{gap:9px}.console-tile{min-height:112px}.tile-art{height:59px}.tile-copy{padding:7px 9px}.console-bottom-line{padding-top:9px}}
+@media(max-width:560px) and (orientation:landscape){.console-home{padding:9px 13px 8px}.console-top{gap:12px;height:43px;min-height:43px}.console-brand .brand-mark{width:30px;height:30px}.console-nav{gap:11px}.console-nav-item{font-size:8px;gap:4px}.console-nav-item svg{width:12px;height:12px}.console-profile{width:31px;height:31px}.console-hero{min-height:190px;margin:8px 0 12px;border-radius:14px}.console-hero-content{width:63%;padding:18px 0 13px 18px}.console-eyebrow{font-size:7px}.console-hero h1{font-size:27px;letter-spacing:-1px}.console-hero-content>p{font-size:8px;max-width:250px}.console-hero-actions{margin-top:10px;gap:7px}.console-primary,.console-secondary{height:29px;padding:0 10px;font-size:8px}.console-hero-meta{font-size:6px;margin-top:9px;gap:9px}.console-hero-art{width:48%}.console-library-head h2{font-size:14px}.console-kicker{font-size:6px}.console-see-all{font-size:8px}.console-tiles{gap:6px}.console-tile{min-height:95px;border-radius:8px}.tile-art{height:47px}.tile-copy{padding:6px 7px;gap:3px}.tile-copy small{font-size:5px}.tile-copy b{font-size:8px}.tile-copy>span{font-size:6px}.tile-arrow{right:6px;bottom:8px;font-size:11px}.console-bottom-line{font-size:5px;padding-top:7px}}
+@media(orientation:portrait){body.home-console .app-shell{display:none}.console-home{display:none!important}}
