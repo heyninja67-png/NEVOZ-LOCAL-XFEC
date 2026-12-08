@@ -111,8 +111,11 @@ public final class MainActivity extends Activity {
 
     private boolean isInstalled(String distro) {
         File root = distroRoot(distro);
-        return new File(root, "usr/bin/xfce4-session").isFile()
-                && new File(root, "usr/bin/labwc").isFile();
+        boolean desktopReady = "mint".equals(distro)
+                ? new File(root, "usr/bin/cinnamon").isFile()
+                    && new File(root, "usr/bin/cinnamon-session-cinnamon").isFile()
+                : new File(root, "usr/bin/xfce4-session").isFile();
+        return desktopReady && new File(root, "usr/bin/labwc").isFile();
     }
 
     private void buildHome() {
