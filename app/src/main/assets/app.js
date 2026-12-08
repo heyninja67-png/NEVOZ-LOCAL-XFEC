@@ -64,13 +64,21 @@
     });
   }
 
+  function renderVisuals() {
+    const assets = window.NEVOZ_VISUALS || {};
+    document.querySelectorAll('[data-nevoz-visual]').forEach(node => {
+      const key = node.getAttribute('data-nevoz-visual');
+      if (typeof assets[key] === 'string' && assets[key].startsWith('data:image/')) node.src = assets[key];
+    });
+  }
+
   function renderProfile() {
     const name = data.name || DEFAULTS.name;
     ['welcomeName', 'sideName', 'topName', 'profileDisplayName'].forEach(id => {
       const node = document.getElementById(id);
       if (node) node.textContent = name;
     });
-    ['sideAvatar', 'topAvatar', 'profileAvatar'].forEach(id => {
+    ['sideAvatar', 'topAvatar', 'profileAvatar', 'homeAvatar'].forEach(id => {
       const node = document.getElementById(id);
       if (node) node.textContent = initials(name);
     });
@@ -249,6 +257,13 @@
       case 'delete-pc': deletePc(button.dataset.id); break;
       case 'open-local-pc': openLocalPc(button.dataset.id); break;
       case 'start-desktop': launchNativeDesktop(); break;
+      case 'open-linux':
+        if (data.pcs.length) openLocalPc(data.pcs[0].id);
+        else go('create');
+        break;
+      case 'coming-soon':
+        showToast(`${button.dataset.system || 'Este sistema'} ainda está em preparação. O ambiente disponível agora é Arch Linux ARM64 + XFCE.`);
+        break;
       case 'save-profile': saveProfile(); break;
       case 'clear-data': clearData(); break;
       case 'dismiss-notice': button.closest('.notice-bar')?.remove(); break;
@@ -293,6 +308,7 @@
   }
 
   document.body.classList.toggle('home-console', activePage === 'home');
+  renderVisuals();
   renderIcons();
   renderProfile();
   renderPcs();
