@@ -88,6 +88,7 @@ public final class SetupWebView {
             return false;
         });
 
+        webView.requestFocus();
         webView.loadUrl(url);
 
         popup = new PopupWindow(
