@@ -21,6 +21,7 @@ except ImportError as exc:  # pragma: no cover - CI installs PyYAML
 
 UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
 VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg", "windows-ambient.svg", "arch-landscape.svg", "debian-ambient.svg")
+RASTER_ASSETS = ("nevoz-console-hero.webp", "windows-console-tile.webp", "arch-console-tile.webp", "debian-console-tile.webp")
 
 PROGRESS_HTML = r'''<!doctype html>
 <html lang="pt-BR">
@@ -213,6 +214,11 @@ def copy_ui(root: Path, engine: Path) -> None:
             ["rsvg-convert", "--width", widths[source.stem], "--output", str(output), str(source)],
             check=True,
         )
+    for filename in RASTER_ASSETS:
+        source = root / "assets/visuals" / filename
+        if not source.is_file():
+            raise FileNotFoundError(f"NEVOZ console artwork missing: {source}")
+        shutil.copy2(source, assets / filename)
     (assets / "setup-progress.html").write_text(PROGRESS_HTML, encoding="utf-8")
     (assets / "unsupported.html").write_text(UNSUPPORTED_HTML, encoding="utf-8")
 
@@ -240,7 +246,8 @@ def configure_manifest(engine: Path) -> None:
             "nevoz-cloud-server.png", "nevoz-hero.png", "nevoz-waterwall.png",
             "nevoz-wordmark.png", "windows10.png", "archlinux.png",
             "debian.png", "windows-ambient.png", "arch-landscape.png",
-            "debian-ambient.png", "setup-progress.html", "unsupported.html",
+            "debian-ambient.png", "nevoz-console-hero.webp", "windows-console-tile.webp",
+            "arch-console-tile.webp", "debian-console-tile.webp", "setup-progress.html", "unsupported.html",
         }
     ]
     android["assets"] = list(dict.fromkeys(android["assets"] + [
@@ -248,6 +255,8 @@ def configure_manifest(engine: Path) -> None:
         "assets/nevoz-wordmark.png", "assets/archlinux.png", "assets/debian.png",
         "assets/windows10.png", "assets/windows-ambient.png",
         "assets/arch-landscape.png", "assets/debian-ambient.png",
+        "assets/nevoz-console-hero.webp", "assets/windows-console-tile.webp",
+        "assets/arch-console-tile.webp", "assets/debian-console-tile.webp",
         "assets/setup-progress.html", "assets/unsupported.html",
     ]))
 
