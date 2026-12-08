@@ -1203,6 +1203,15 @@ pub fn default_distro_install(distro_id: &str) -> String {
     elif 'let labwc_dir = if distro_id == "mint"' not in setup:
         raise RuntimeError("Could not select the Cinnamon Wayland compositor configuration directory")
 
+    # Cinnamon uses ~/.config/labwc as its actual compositor configuration directory.
+    # The upstream XFCE cleanup below would otherwise delete the autostart file just written.
+    stale_labwc_autostart = '    let _ = fs::remove_file(home_dir.join(".config/labwc/autostart"));'
+    mint_safe_labwc_cleanup = '    if distro_id != "mint" { let _ = fs::remove_file(home_dir.join(".config/labwc/autostart")); }'
+    if stale_labwc_autostart in setup:
+        setup = setup.replace(stale_labwc_autostart, mint_safe_labwc_cleanup, 1)
+    elif mint_safe_labwc_cleanup not in setup:
+        raise RuntimeError("Could not preserve Cinnamon labwc autostart configuration")
+
     old_labwc_environment = """    fs::write(
         labwc_dir.join("environment"),
         "XDG_SESSION_TYPE=wayland\\nXDG_CURRENT_DESKTOP=XFCE\\n",
