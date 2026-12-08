@@ -42,10 +42,6 @@ public final class MainActivity extends Activity {
     private SharedPreferences preferences;
     private String selectedDistro;
     private boolean compact;
-    private TextView selectedName;
-    private TextView selectedState;
-    private TextView storageValue;
-    private TextView memoryValue;
     private TextView archState;
     private TextView debianState;
     private Button launchButton;
@@ -59,7 +55,7 @@ public final class MainActivity extends Activity {
         preferences = getSharedPreferences("nevoz.native", MODE_PRIVATE);
         selectedDistro = readDistro();
         compact = getResources().getDisplayMetrics().heightPixels
-                / getResources().getDisplayMetrics().density < 310f;
+                / getResources().getDisplayMetrics().density < 380f;
         enableFullscreen();
         buildHome();
         refreshHome();
@@ -125,18 +121,18 @@ public final class MainActivity extends Activity {
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(compact ? 10 : 24), dp(compact ? 4 : 9),
-                dp(compact ? 10 : 24), dp(compact ? 4 : 8));
+        page.setPadding(dp(compact ? 14 : 24), dp(compact ? 12 : 16),
+                dp(compact ? 34 : 42), dp(compact ? 6 : 10));
         root.addView(page, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        page.addView(header, new LinearLayout.LayoutParams(-1, dp(compact ? 29 : 42)));
+        page.addView(header, new LinearLayout.LayoutParams(-1, dp(compact ? 27 : 40)));
 
         ImageView wordmark = assetImage("nevoz-wordmark.png");
         wordmark.setScaleType(ImageView.ScaleType.FIT_START);
-        header.addView(wordmark, new LinearLayout.LayoutParams(dp(compact ? 76 : 112),
-                dp(compact ? 22 : 30)));
+        header.addView(wordmark, new LinearLayout.LayoutParams(dp(compact ? 72 : 112),
+                dp(compact ? 21 : 30)));
 
         addConsoleTab(header, "⌂", "Início", true, null);
         addConsoleTab(header, "▣", "Windows", false, this::openWindowsVm);
@@ -148,28 +144,28 @@ public final class MainActivity extends Activity {
         online.setGravity(Gravity.CENTER_VERTICAL);
         ImageView avatar = assetImage("nevoz-icon.png");
         avatar.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        online.addView(avatar, new LinearLayout.LayoutParams(dp(compact ? 24 : 34),
-                dp(compact ? 24 : 34)));
-        TextView onlineText = text("Online", compact ? 7 : 10, WHITE, true);
+        online.addView(avatar, new LinearLayout.LayoutParams(dp(compact ? 21 : 32),
+                dp(compact ? 21 : 32)));
+        TextView onlineText = text("Pronto", compact ? 6.5f : 9, WHITE, true);
         LinearLayout.LayoutParams onlineTextParams = new LinearLayout.LayoutParams(-2, -1);
-        onlineTextParams.leftMargin = dp(5);
+        onlineTextParams.leftMargin = dp(4);
         online.addView(onlineText, onlineTextParams);
         View onlineDot = new View(this);
         GradientDrawable dot = new GradientDrawable();
         dot.setShape(GradientDrawable.OVAL);
         dot.setColor(Color.rgb(0, 225, 207));
         onlineDot.setBackground(dot);
-        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(6), dp(6));
-        dotParams.leftMargin = dp(5);
+        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(5), dp(5));
+        dotParams.leftMargin = dp(4);
         online.addView(onlineDot, dotParams);
         header.addView(online, new LinearLayout.LayoutParams(-2, -1));
 
-        // A separate cropped hero image; native text and the primary action remain editable controls.
         FrameLayout hero = new FrameLayout(this);
         hero.setClipToOutline(true);
-        hero.setBackground(glass(0xE7061425, 18, 0x773F9FD8));
-        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, dp(compact ? 100 : 148));
-        heroParams.topMargin = dp(compact ? 4 : 9);
+        hero.setBackground(glass(0xE7061425, 16, 0x773F9FD8));
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1,
+                dp(compact ? 84 : 154));
+        heroParams.topMargin = dp(compact ? 3 : 8);
         page.addView(hero, heroParams);
 
         ImageView heroArt = assetImage("nevoz-console-hero.webp");
@@ -179,102 +175,77 @@ public final class MainActivity extends Activity {
         View heroShade = new View(this);
         heroShade.setBackground(new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xFA030A13, 0xE0071424, 0x45081728, 0x08081728}));
+                new int[]{0xF8030A13, 0xD5071424, 0x35081728, 0x08081728}));
         hero.addView(heroShade, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout heroCopy = new LinearLayout(this);
         heroCopy.setOrientation(LinearLayout.VERTICAL);
         heroCopy.setGravity(Gravity.CENTER_VERTICAL);
-        heroCopy.setPadding(dp(compact ? 13 : 27), dp(5), dp(6), dp(5));
+        heroCopy.setPadding(dp(compact ? 11 : 27), dp(compact ? 2 : 6),
+                dp(5), dp(compact ? 2 : 6));
         hero.addView(heroCopy, new FrameLayout.LayoutParams(-1, -1));
 
-        TextView heroKicker = text("SEU AMBIENTE DIGITAL", compact ? 6.5f : 8.5f, CYAN, true);
-        heroKicker.setLetterSpacing(0.14f);
+        TextView heroKicker = text("SEU AMBIENTE DIGITAL", compact ? 5.8f : 8.5f, CYAN, true);
+        heroKicker.setLetterSpacing(0.13f);
         heroCopy.addView(heroKicker);
-        TextView heroTitle = text("Seu PC.\nSeu espaço.\nNEVOZ.", compact ? 18 : 32, WHITE, true);
+
+        TextView heroTitle = text("Seu PC.\nSeu espaço. NEVOZ.",
+                compact ? 14.5f : 28, WHITE, true);
         heroTitle.setLineSpacing(0, 1f);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                dp(compact ? 220 : 380), dp(compact ? 58 : 104));
-        titleParams.topMargin = dp(compact ? 2 : 7);
+                dp(compact ? 250 : 430), dp(compact ? 34 : 68));
+        titleParams.topMargin = dp(compact ? 1 : 5);
         heroCopy.addView(heroTitle, titleParams);
 
         TextView heroDesc = text("Seu ambiente virtual, pronto para iniciar.",
-                compact ? 7 : 10.5f, 0xFFE0EBF6, false);
-        LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1, dp(compact ? 12 : 17));
-        descParams.topMargin = dp(compact ? 1 : 3);
+                compact ? 6.5f : 10, 0xFFE0EBF6, false);
+        LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1,
+                dp(compact ? 10 : 16));
+        descParams.topMargin = dp(compact ? 1 : 2);
         heroCopy.addView(heroDesc, descParams);
 
         launchButton = primaryButton("›  Iniciar PC", this::launchDesktop);
         LinearLayout.LayoutParams heroActionParams = new LinearLayout.LayoutParams(
-                dp(compact ? 112 : 156), dp(compact ? 25 : 36));
-        heroActionParams.topMargin = dp(compact ? 3 : 9);
+                dp(compact ? 104 : 150), dp(compact ? 21 : 33));
+        heroActionParams.topMargin = dp(compact ? 2 : 7);
         heroCopy.addView(launchButton, heroActionParams);
 
         LinearLayout section = new LinearLayout(this);
         section.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1, dp(compact ? 16 : 24));
-        sectionParams.topMargin = dp(compact ? 3 : 8);
+        LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1,
+                dp(compact ? 14 : 23));
+        sectionParams.topMargin = dp(compact ? 3 : 7);
         page.addView(section, sectionParams);
-        TextView sectionTitle = text("SEUS AMBIENTES", compact ? 7.5f : 10, WHITE, true);
+
+        TextView sectionTitle = text("SEUS AMBIENTES", compact ? 7.2f : 10, WHITE, true);
         sectionTitle.setLetterSpacing(0.1f);
         section.addView(sectionTitle);
         View sectionSpacer = new View(this);
         section.addView(sectionSpacer, new LinearLayout.LayoutParams(0, 1, 1));
-        section.addView(text("ESCOLHA SEU SISTEMA", compact ? 6 : 7.5f, MUTED, true));
+        section.addView(text("ESCOLHA SEU SISTEMA", compact ? 5.8f : 7.5f, MUTED, true));
 
         LinearLayout cards = new LinearLayout(this);
         cards.setOrientation(LinearLayout.HORIZONTAL);
         cards.setGravity(Gravity.FILL);
         LinearLayout.LayoutParams cardsParams = new LinearLayout.LayoutParams(-1, 0, 1);
         cardsParams.topMargin = dp(compact ? 2 : 4);
-        cardsParams.bottomMargin = dp(compact ? 3 : 7);
+        cardsParams.bottomMargin = dp(compact ? 2 : 5);
         page.addView(cards, cardsParams);
+
+        LinearLayout windowsCard = buildWindowsCard();
+        cards.addView(windowsCard, new LinearLayout.LayoutParams(0, -1, 1));
 
         archCard = buildSystemCard("arch", "Arch Linux", "XFCE  ·  FIREFOX",
                 "arch-console-tile.webp", BLUE);
-        cards.addView(archCard, new LinearLayout.LayoutParams(0, -1, 1));
+        LinearLayout.LayoutParams archParams = new LinearLayout.LayoutParams(0, -1, 1);
+        archParams.leftMargin = dp(compact ? 6 : 10);
+        cards.addView(archCard, archParams);
 
         debianCard = buildSystemCard("debian", "Debian 13", "XFCE  ·  FIREFOX ESR",
                 "debian-console-tile.webp", Color.rgb(229, 54, 112));
         LinearLayout.LayoutParams debianParams = new LinearLayout.LayoutParams(0, -1, 1);
-        debianParams.leftMargin = dp(compact ? 5 : 10);
+        debianParams.leftMargin = dp(compact ? 6 : 10);
         cards.addView(debianCard, debianParams);
-
-        LinearLayout windowsCard = buildWindowsCard();
-        LinearLayout.LayoutParams windowsParams = new LinearLayout.LayoutParams(0, -1, 1);
-        windowsParams.leftMargin = dp(compact ? 5 : 10);
-        cards.addView(windowsCard, windowsParams);
-
-        LinearLayout quickRow = new LinearLayout(this);
-        quickRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams quickParams = new LinearLayout.LayoutParams(-1, dp(compact ? 38 : 54));
-        quickParams.bottomMargin = dp(compact ? 2 : 5);
-        page.addView(quickRow, quickParams);
-        TextView quickTitle = text("ACESSOS\nRÁPIDOS", compact ? 6.5f : 8.5f, WHITE, true);
-        quickTitle.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
-        quickRow.addView(quickTitle, new LinearLayout.LayoutParams(dp(compact ? 58 : 92), -1));
-        quickRow.addView(quickAccessTile("▰", "Arquivos"), new LinearLayout.LayoutParams(0, -1, 1));
-        quickRow.addView(quickAccessTile(">_", "Terminal"), new LinearLayout.LayoutParams(0, -1, 1));
-        quickRow.addView(quickAccessTile("</>", "VS Code"), new LinearLayout.LayoutParams(0, -1, 1));
-        quickRow.addView(quickAccessTile("◎", "Navegador"), new LinearLayout.LayoutParams(0, -1, 1));
-
-        LinearLayout statusBar = new LinearLayout(this);
-        statusBar.setGravity(Gravity.CENTER_VERTICAL);
-        statusBar.setPadding(dp(7), 0, dp(7), 0);
-        statusBar.setBackground(glass(0xA9081B2E, 9, 0x44588EBA));
-        page.addView(statusBar, new LinearLayout.LayoutParams(-1, dp(compact ? 17 : 23)));
-        selectedName = text("Arch Linux", compact ? 6.2f : 8.5f, WHITE, true);
-        statusBar.addView(selectedName);
-        selectedState = text("Pronto para abrir", compact ? 5.8f : 7.5f, MUTED, false);
-        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(0, -1, 1);
-        stateParams.leftMargin = dp(7);
-        statusBar.addView(selectedState, stateParams);
-        memoryValue = text("-- GB RAM", compact ? 5.8f : 7.2f, WHITE, true);
-        statusBar.addView(memoryValue);
-        storageValue = text("-- GB livres", compact ? 5.8f : 7.2f, MUTED, false);
-        LinearLayout.LayoutParams storageParams = new LinearLayout.LayoutParams(-2, -1);
-        storageParams.leftMargin = dp(9);
-        statusBar.addView(storageValue, storageParams);
 
         setContentView(root);
     }
@@ -319,7 +290,7 @@ public final class MainActivity extends Activity {
 
         LinearLayout footer = new LinearLayout(this);
         footer.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, dp(compact ? 20 : 29));
+        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, dp(compact ? 18 : 29));
         footerParams.topMargin = dp(compact ? 2 : 4);
         card.addView(footer, footerParams);
 
@@ -332,7 +303,7 @@ public final class MainActivity extends Activity {
             selectSystem(id);
             launchDesktop();
         });
-        footer.addView(start, new LinearLayout.LayoutParams(dp(compact ? 54 : 78), dp(compact ? 18 : 25)));
+        footer.addView(start, new LinearLayout.LayoutParams(dp(compact ? 66 : 86), dp(compact ? 18 : 25)));
         card.setTag(state);
         return card;
     }
@@ -463,26 +434,13 @@ public final class MainActivity extends Activity {
     }
 
     private void refreshHome() {
-        if (selectedName == null) return;
         selectedDistro = readDistro();
         boolean installed = isInstalled(selectedDistro);
         boolean partial = hasRootfs(selectedDistro);
-
-        String displayName = "debian".equals(selectedDistro) ? "Debian 13 Trixie" : "Arch Linux";
-        selectedName.setText(displayName);
-        selectedState.setText(installed ? "Pronto para abrir"
-                : partial ? "Continuar instalação" : "Nova instalação");
-        launchButton.setText("›  Iniciar PC");
-
+        launchButton.setText(installed ? "›  Iniciar PC"
+                : partial ? "›  Continuar instalação" : "›  Instalar PC");
         updateCard(archCard, "arch");
         updateCard(debianCard, "debian");
-
-        ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
-        ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
-        if (manager != null) manager.getMemoryInfo(info);
-        long free = new StatFs(getFilesDir().getAbsolutePath()).getAvailableBytes();
-        memoryValue.setText(String.format(Locale.US, "%.1f GB RAM", info.totalMem / 1073741824.0));
-        storageValue.setText(String.format(Locale.US, "%.1f GB livres", free / 1073741824.0));
     }
 
     private void updateCard(LinearLayout card, String distro) {
