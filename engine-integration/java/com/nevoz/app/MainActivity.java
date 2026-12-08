@@ -168,7 +168,7 @@ public final class MainActivity extends Activity {
         FrameLayout hero = new FrameLayout(this);
         hero.setClipToOutline(true);
         hero.setBackground(glass(0xE7061425, 18, 0x773F9FD8));
-        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, dp(compact ? 100 : 174));
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, dp(compact ? 100 : 148));
         heroParams.topMargin = dp(compact ? 4 : 9);
         page.addView(hero, heroParams);
 
