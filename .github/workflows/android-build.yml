@@ -94,7 +94,7 @@ jobs:
           flutter test
           flutter build aar
           AAR_REPO="$PWD/build/host/outputs/repo"
-          AAR=$(find "$AAR_REPO" -type f -name 'flutter_release-*.aar' -print -quit)
+          AAR=$(find "$AAR_REPO" -type f -name 'flutter_debug-*.aar' -print -quit)
           if [ -z "$AAR" ]; then
             echo "Flutter AAR was not generated under $AAR_REPO" >&2
             find "$PWD/build/host/outputs" -maxdepth 8 -type f | head -100
@@ -187,7 +187,7 @@ jobs:
           grep -q 'fun sendCharacter(codePoint: Int)' engine-integration/kotlin/com/nevoz/app/windows/NevozVncClient.kt
           grep -q 'com.nevoz.app.windows.NevozWindowsVmActivity' engine/manifest.yaml
           grep -q 'com.nevoz.app.NevozFlutterActivity' engine/manifest.yaml
-          grep -q 'com.nevoz.flutter_ui:flutter_release:1.0' engine/manifest.yaml
+          grep -q 'com.nevoz.flutter_ui:flutter_debug:1.0' engine/manifest.yaml
           grep -q 'NEVOZ_FLUTTER_AAR_REPO' engine/patches/xbuild/xbuild/src/gradle/settings.gradle
           grep -q 'commons-compress:1.26.0' engine/manifest.yaml
           grep -q 'tukaani:xz:1.9' engine/manifest.yaml
