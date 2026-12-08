@@ -986,7 +986,7 @@ pub fn rootfs_extracted_dir(distro_id: &str) -> &'static str {
 pub fn default_distro_check(distro_id: &str) -> String {
     match distro_id {
         "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-settings-manager && command -v xfce4-terminal && command -v thunar && command -v xfdesktop && command -v labwc && command -v wlr-randr && command -v Xwayland && command -v pipewire && command -v wl-paste && command -v squeekboard && command -v firefox-esr".to_string(),
-        "mint" => "command -v cinnamon-session && command -v cinnamon && command -v muffin && command -v nemo && command -v cinnamon-settings && command -v xwayland && command -v pipewire && command -v wl-paste && command -v squeekboard && command -v firefox-esr && test -d /usr/share/icons/Papirus-Dark && test -d /usr/share/themes/Arc-Dark".to_string(),
+        "mint" => "command -v cinnamon-session-cinnamon && command -v cinnamon && command -v muffin && command -v nemo && command -v cinnamon-settings && command -v xwayland && command -v pipewire && command -v wl-paste && command -v squeekboard && command -v firefox-esr && test -d /usr/share/icons/Papirus-Dark && test -d /usr/share/themes/Arc-Dark".to_string(),
         _ => "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard && pacman -Q squeekboard && pacman -Q firefox".to_string(),
     }
 }
@@ -1118,7 +1118,7 @@ pub fn default_distro_install(distro_id: &str) -> String {
         config.command.install = get_string(env, &commands, "install")?
             .unwrap_or_else(|| default_distro_install(&config.distro_id));
         let default_launch = if config.distro_id == "mint" {
-            "dbus-launch --exit-with-session cinnamon-wayland-session".to_string()
+            "dbus-launch --exit-with-session cinnamon-session-cinnamon --wayland".to_string()
         } else {
             config.command.launch.clone()
         };
@@ -1133,6 +1133,44 @@ pub fn default_distro_install(distro_id: &str) -> String {
     setup_path = engine / "src/android/proot/setup.rs"
     setup = setup_path.read_text(encoding="utf-8")
     setup = setup.replace("CommandConfig, ARCH_FS_ARCHIVE, DOCS_HOME_URL,", "CommandConfig, DOCS_HOME_URL,")
+    old_labwc_dir = '    let labwc_dir = home_dir.join(".config/xfce4/labwc");'
+    new_labwc_dir = """    let distro_id = get_application_context().local_config.distro_id.clone();
+    let labwc_dir = if distro_id == "mint" {
+        home_dir.join(".config/labwc")
+    } else {
+        home_dir.join(".config/xfce4/labwc")
+    };"""
+    if old_labwc_dir in setup:
+        setup = setup.replace(old_labwc_dir, new_labwc_dir, 1)
+    elif 'let labwc_dir = if distro_id == "mint"' not in setup:
+        raise RuntimeError("Could not select the Cinnamon Wayland compositor configuration directory")
+
+    old_labwc_environment = """    fs::write(
+        labwc_dir.join("environment"),
+        "XDG_SESSION_TYPE=wayland\\nXDG_CURRENT_DESKTOP=XFCE\\n",
+    )"""
+    new_labwc_environment = """    let desktop_id = if distro_id == "mint" { "Cinnamon" } else { "XFCE" };
+    fs::write(
+        labwc_dir.join("environment"),
+        format!("XDG_SESSION_TYPE=wayland\\nXDG_CURRENT_DESKTOP={desktop_id}\\n"),
+    )"""
+    if old_labwc_environment in setup:
+        setup = setup.replace(old_labwc_environment, new_labwc_environment, 1)
+    elif "XDG_CURRENT_DESKTOP={desktop_id}" not in setup:
+        raise RuntimeError("Could not set the desktop identity for the selected Linux environment")
+
+    cinnamon_keyboard_marker = '    .expect("Failed to write Squeekboard autostart entry");'
+    cinnamon_keyboard_entry = '''
+    if distro_id == "mint" {
+        let _ = fs::write(
+            autostart_dir.join("localdesktop-cinnamon-squeekboard.desktop"),
+            "[Desktop Entry]\\nType=Application\\nName=NEVOZ On-screen Keyboard\\nExec=squeekboard\\nOnlyShowIn=Cinnamon;\\nX-GNOME-Autostart-enabled=true\\n",
+        );
+    }'''
+    if setup.count(cinnamon_keyboard_marker) == 1:
+        setup = setup.replace(cinnamon_keyboard_marker, cinnamon_keyboard_marker + cinnamon_keyboard_entry, 1)
+    elif "localdesktop-cinnamon-squeekboard.desktop" not in setup:
+        raise RuntimeError("Could not add the Android keyboard to the Cinnamon session")
     old_temp = '''    let temp_file = context.data_dir.join("archlinux-fs.tar.xz");
     let fs_root = Path::new(arch_fs_root());
     let extracted_dir = context.data_dir.join("archlinux-aarch64");'''
