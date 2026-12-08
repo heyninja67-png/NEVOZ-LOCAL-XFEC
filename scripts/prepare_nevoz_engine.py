@@ -817,7 +817,7 @@ fn download_arch_fs(
 
     extraction_progress_marker = """                mpsc_sender
                     .send(SetupMessage::Progress(
-                        "Extracting Arch Linux FS...".to_string(),
+                        "Extracting Linux ARM64 system files...".to_string(),
                     ))
                     .expect("Failed to send log message");"""
     checksum_gate = r"""                let expected_sha256 = if distro_id == "arch" {
