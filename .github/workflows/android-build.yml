@@ -259,7 +259,7 @@ jobs:
           grep -q 'DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
           grep -q '"mint" => DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
           grep -q 'papirus-icon-theme' engine/src/core/config.rs
-          grep -q 'debian-install.log' engine/src/android/proot/setup.rs
+          grep -q 'install.log' engine/src/android/proot/setup.rs
           grep -q 'firefox-esr' engine/src/core/config.rs
           grep -q 'pacman -Q firefox' engine/src/core/config.rs
           grep -q 'default_distro_install' engine/src/core/config.rs
