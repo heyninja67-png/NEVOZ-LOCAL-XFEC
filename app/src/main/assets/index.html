@@ -51,25 +51,66 @@
       </header>
 
       <div class="page-scroll">
-        <section class="page active" id="page-home" aria-labelledby="homeTitle">
-          <div class="welcome-row"><div><div class="eyebrow">SEU AMBIENTE DIGITAL</div><h1 id="homeTitle">Olá, <span id="welcomeName">Nicolas</span><span class="wave">✦</span></h1><p class="muted">Tudo o que você precisa para começar está aqui.</p></div><div class="date-chip"><span class="date-dot"></span> PC LOCAL</div></div>
-          <div class="hero-grid">
-            <article class="hero-card">
-              <div class="hero-copy"><div class="pill-label"><span class="sparkle">✧</span> NEVOZ LOCAL DESKTOP</div><h2>Seu desktop<br><em>no celular.</em></h2><p>Abra um desktop Linux XFCE diretamente no seu Android, sem servidor externo, sem root e sem outro aplicativo.</p><button class="primary-button" data-action="go" data-page="create">Criar meu PC <span>→</span></button><div class="hero-foot"><span class="mini-check">✓</span> O celular executa o ambiente localmente</div></div>
-              <div class="hero-visual" aria-hidden="true"><div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><img class="hero-art-img" src="assets/nevoz-hero.png" alt=""></div>
-            </article>
-            <article class="side-card status-card"><div class="card-topline"><span class="card-icon cyan" data-icon="cloud"></span><span class="status-label"><i></i> MOTOR LOCAL</span></div><h3>Seu próprio<br>desktop Linux.</h3><p>O desktop é executado localmente no aparelho. Não depende de um servidor de Cloud PC.</p><div class="progress-meta"><span>Primeiro uso</span><b>Preparação do Linux</b></div><div class="progress-track"><span></span></div><button class="text-button" data-action="go" data-page="discover">Conheça a proposta <span>→</span></button></article>
-          </div>
-          <div class="section-heading"><div><div class="eyebrow">ACESSO RÁPIDO</div><h2>Prepare seu ambiente</h2></div><span class="section-note">Tudo organizado em um só lugar</span></div>
-          <div class="quick-grid">
-            <button class="quick-card" data-action="go" data-page="pcs"><span class="quick-icon blue" data-icon="monitor"></span><span class="quick-text"><b>Meus PCs</b><small>Gerencie seus ambientes locais</small></span><span class="quick-arrow">↗</span></button>
-            <button class="quick-card" data-action="go" data-page="create"><span class="quick-icon purple" data-icon="plus"></span><span class="quick-text"><b>Novo ambiente</b><small>Inicie o desktop Linux</small></span><span class="quick-arrow">↗</span></button>
-            <button class="quick-card" data-action="go" data-page="profile"><span class="quick-icon green" data-icon="user"></span><span class="quick-text"><b>Minha conta</b><small>Preferências e privacidade</small></span><span class="quick-arrow">↗</span></button>
-          </div>
-          <div class="notice-bar"><span class="notice-icon">i</span><p><b>PC local:</b> o Linux é executado no próprio celular. CPU, memória, bateria e armazenamento usados pelo desktop são recursos do aparelho.</p><button data-action="dismiss-notice" aria-label="Fechar aviso">×</button></div>
-        </section>
+        <section class="page active console-home" id="page-home" aria-labelledby="homeTitle">
+  <div class="console-top">
+    <button class="brand console-brand" data-action="go" data-page="home" aria-label="NEVOZ início">
+      <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 6h7v28H7zM14 6h7l12 18v10h-7z" fill="currentColor"/><path d="M27 6h7v7h-7zm0 11h7v7h-7z" fill="#fff" opacity=".9"/></svg></span>
+      <span class="brand-name">NEVOZ<span class="brand-dot">.</span><small>LOCAL DESKTOP</small></span>
+    </button>
+    <nav class="console-nav" aria-label="Menu principal">
+      <button class="console-nav-item active" data-action="go" data-page="home"><span data-icon="home"></span>Início</button>
+      <button class="console-nav-item" data-action="go" data-page="pcs"><span data-icon="monitor"></span>Meus PCs</button>
+      <button class="console-nav-item" data-action="go" data-page="create"><span data-icon="plus"></span>Novo PC</button>
+      <button class="console-nav-item" data-action="go" data-page="discover"><span data-icon="compass"></span>Descobrir</button>
+    </nav>
+    <div class="console-top-actions">
+      <span class="console-status"><i></i> MOTOR LOCAL</span>
+      <button class="console-profile" data-action="go" data-page="profile" aria-label="Perfil"><span class="avatar small" id="topAvatar">N</span></button>
+    </div>
+  </div>
 
-        <section class="page" id="page-pcs" aria-labelledby="pcsTitle">
+  <div class="console-hero">
+    <div class="console-hero-backdrop"></div>
+    <div class="console-hero-content">
+      <div class="console-eyebrow"><span></span> SEU ESPAÇO DIGITAL</div>
+      <h1 id="homeTitle">Seu PC.<br><em>Seu espaço.</em> NEVOZ.</h1>
+      <p>Um desktop Linux no seu Android. Abra seu ambiente e continue de onde quiser.</p>
+      <div class="console-hero-actions">
+        <button class="console-primary" data-action="go" data-page="create"><span data-icon="play"></span> Iniciar PC</button>
+        <button class="console-secondary" data-action="go" data-page="discover">Explorar NEVOZ <span>→</span></button>
+      </div>
+      <div class="console-hero-meta"><span><i></i> EXECUÇÃO NO PRÓPRIO APARELHO</span><span>SEM SERVIDOR EXTERNO</span></div>
+    </div>
+    <div class="console-hero-art" aria-hidden="true"><img src="assets/nevoz-hero.png" alt=""></div>
+    <div class="console-hero-gradient"></div>
+  </div>
+
+  <div class="console-library-head">
+    <div><span class="console-kicker">SUA BIBLIOTECA</span><h2>Escolha seu ambiente</h2></div>
+    <button class="console-see-all" data-action="go" data-page="pcs">Meus ambientes <span>→</span></button>
+  </div>
+  <div class="console-tiles">
+    <button class="console-tile tile-windows" data-action="go" data-page="create">
+      <span class="tile-art"><span class="windows-symbol"><i></i><i></i><i></i><i></i></span><span class="tile-glow"></span></span>
+      <span class="tile-copy"><small>AMBIENTE EM PREPARAÇÃO</small><b>Windows 10</b><span>Em breve</span></span><span class="tile-arrow">↗</span>
+    </button>
+    <button class="console-tile tile-arch" data-action="go" data-page="create">
+      <span class="tile-art"><span class="arch-symbol">A</span><span class="tile-glow"></span></span>
+      <span class="tile-copy"><small>DESKTOP LINUX</small><b>Arch Linux ARM64</b><span>XFCE · Disponível</span></span><span class="tile-arrow">↗</span>
+    </button>
+    <button class="console-tile tile-debian" data-action="go" data-page="discover">
+      <span class="tile-art"><span class="debian-symbol">∞</span><span class="tile-glow"></span></span>
+      <span class="tile-copy"><small>AMBIENTE LINUX</small><b>Debian 13</b><span>Em breve</span></span><span class="tile-arrow">↗</span>
+    </button>
+    <button class="console-tile tile-apps" data-action="go" data-page="discover">
+      <span class="tile-art"><span class="apps-symbol"><i></i><i></i><i></i><i></i></span><span class="tile-glow"></span></span>
+      <span class="tile-copy"><small>SEU ESPAÇO</small><b>Aplicativos</b><span>Explore os recursos</span></span><span class="tile-arrow">↗</span>
+    </button>
+  </div>
+  <div class="console-bottom-line"><span>© 2026 NEVOZ</span><span>FEITO PARA UM NOVO ESPAÇO DIGITAL <b>✦</b></span></div>
+</section>
+
+<section class="page" id="page-pcs" aria-labelledby="pcsTitle">
           <div class="page-heading"><div><div class="eyebrow">SUA BIBLIOTECA</div><h1 id="pcsTitle">Meus PCs</h1><p class="muted">Organize seus ambientes Linux instalados neste aparelho.</p></div><button class="primary-button compact" data-action="go" data-page="create"><span class="plus-sign">+</span> Criar PC</button></div>
           <div id="pcsList" class="pc-list"></div>
           <div id="emptyPcs" class="empty-state"><div class="empty-illustration"><div class="empty-monitor"><span></span><i></i></div><div class="empty-spark s1">✦</div><div class="empty-spark s2">✧</div><div class="empty-base"></div></div><h2>Seu espaço está esperando.</h2><p>Você ainda não configurou nenhum ambiente.<br>Crie um perfil e abra seu desktop local.</p><button class="primary-button" data-action="go" data-page="create">Criar meu primeiro PC <span>→</span></button><small>Você poderá editar ou remover essa configuração depois.</small></div>
