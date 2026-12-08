@@ -64,6 +64,8 @@ h1{font-size:clamp(23px,3.2vw,43px);line-height:1.04;letter-spacing:-1.2px;margi
 .track{height:9px;background:rgba(128,166,198,.2);border-radius:30px;overflow:hidden;margin:18px 0 20px}
 .fill{height:100%;width:0;border-radius:30px;background:linear-gradient(90deg,#348fe0,#61e3f4,#7ae4bb);box-shadow:0 0 20px rgba(67,198,238,.45);transition:width .25s}
 .fill.busy{width:40%!important;animation:busy 1.2s ease-in-out infinite alternate}
+.percent.waiting{animation:dotPulse 1.3s ease-in-out infinite}
+@keyframes dotPulse{0%,100%{opacity:.55;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
 @keyframes busy{from{transform:translateX(-30%);opacity:.6}to{transform:translateX(160%);opacity:1}}
 .phase{font-size:clamp(15px,1.75vw,22px);font-weight:800;line-height:1.2}
 .message{min-height:38px;margin-top:7px;color:#a9bfd2;font-size:clamp(10px,1vw,13px);line-height:1.45;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
@@ -189,6 +191,7 @@ ws.onmessage=e=>{
   shown=Math.max(0,Math.min(99.5,shown));
   fill.style.width=shown+"%";fill.classList.toggle("busy",indeterminate);
   percent.textContent=indeterminate?"…":Math.round(shown)+"%";
+  percent.classList.toggle("waiting",indeterminate);
   status.textContent=d.isError?"A instalação encontrou um erro":stage>=100?"Instalação concluída":phase;
   message.textContent=permissionWarning?"Aviso não fatal do Android/PRoot: algumas permissões Linux não podem ser aplicadas no armazenamento do celular. A extração pode continuar.":msg;
   setStep(stage>=100?3:step);
@@ -807,6 +810,10 @@ fn download_arch_fs(
         '                    fs::rename(&partial_file, &temp_file)\n'
         '                        .expect("Failed to finalize downloaded Linux archive");'
     ) + source[end:]
+
+    source = source.replace("Downloading Arch Linux FS...", "Downloading Linux ARM64 root filesystem...")
+    source = source.replace("Extracting Arch Linux FS...", "Extracting Linux ARM64 system files...")
+    source = source.replace("Failed to extract Arch Linux FS:", "Failed to extract Linux ARM64 root filesystem:")
 
     extraction_marker = '                if let Err(e) = archive.unpack(context.data_dir.clone()) {'
     extraction_replacement = r"""                let extraction_result = (|| -> std::io::Result<u64> {
