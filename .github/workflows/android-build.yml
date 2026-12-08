@@ -231,8 +231,8 @@ jobs:
           grep -q 'Debian 13' engine/src/android/java/com/nevoz/app/MainActivity.java
           ! grep -q 'ScrollView' engine/src/android/java/com/nevoz/app/MainActivity.java
           ! grep -q 'Canvas' engine/src/android/java/com/nevoz/app/MainActivity.java
-          grep -q 'nevoz-waterwall.png' engine/src/android/java/com/nevoz/app/MainActivity.java
-          grep -q 'windows10.png' engine/src/android/java/com/nevoz/app/MainActivity.java
+          grep -q 'nevoz-console-hero.webp' engine/src/android/java/com/nevoz/app/MainActivity.java
+          grep -q 'windows-console-tile.webp' engine/src/android/java/com/nevoz/app/MainActivity.java
           python - <<'PY'
           from pathlib import Path
           import yaml
