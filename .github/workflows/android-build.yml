@@ -92,7 +92,7 @@ jobs:
           flutter pub get
           flutter analyze
           flutter test
-          flutter build aar
+          flutter build aar --no-profile --no-release
           AAR_REPO="$PWD/build/host/outputs/repo"
           AAR=$(find "$AAR_REPO" -type f -name 'flutter_debug-*.aar' -print -quit)
           if [ -z "$AAR" ]; then
