@@ -90,7 +90,7 @@ public final class MainActivity extends Activity {
 
     private String readDistro() {
         String value = preferences.getString("linux_distro", null);
-        if ("arch".equals(value) || "debian".equals(value)) return value;
+        if ("arch".equals(value) || "debian".equals(value) || "mint".equals(value)) return value;
         // Retain an existing Arch rootfs when upgrading; Debian is the default for new installs.
         String initial = hasRootfs("arch") ? "arch" : "debian";
         preferences.edit().putString("linux_distro", initial).apply();
@@ -98,9 +98,9 @@ public final class MainActivity extends Activity {
     }
 
     private File distroRoot(String distro) {
-        return "debian".equals(distro)
-                ? new File(new File(getFilesDir(), "linux"), "debian")
-                : new File(getFilesDir(), "arch");
+        return "arch".equals(distro)
+                ? new File(getFilesDir(), "arch")
+                : new File(new File(getFilesDir(), "linux"), distro);
     }
 
     private boolean hasRootfs(String distro) {
@@ -428,7 +428,7 @@ public final class MainActivity extends Activity {
     }
 
     private void selectSystem(String distro) {
-        selectedDistro = "debian".equals(distro) ? "debian" : "arch";
+        selectedDistro = "debian".equals(distro) || "mint".equals(distro) ? distro : "arch";
         preferences.edit().putString("linux_distro", selectedDistro).apply();
         refreshHome();
     }
