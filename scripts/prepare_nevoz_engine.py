@@ -20,7 +20,7 @@ except ImportError as exc:  # pragma: no cover - CI installs PyYAML
     raise SystemExit("PyYAML is required. Install it with: python -m pip install pyyaml") from exc
 
 UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
-VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg", "windows-ambient.svg", "arch-landscape.svg", "debian-ambient.svg")
+VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg", "windows-ambient.svg", "arch-landscape.svg", "debian-ambient.svg", "mint-console-tile.svg")
 RASTER_ASSETS = ("nevoz-console-hero.webp", "windows-console-tile.webp", "arch-console-tile.webp", "debian-console-tile.webp")
 
 PROGRESS_HTML = r'''<!doctype html>
@@ -73,7 +73,7 @@ h1{font-size:clamp(23px,3.2vw,43px);line-height:1.04;letter-spacing:-1.2px;margi
 .step strong{display:block;font-size:clamp(8px,.9vw,11px);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .step.active{background:rgba(32,125,166,.28);border-color:rgba(94,215,245,.55);color:#eaffff;box-shadow:0 0 20px rgba(54,170,219,.13)}
 .step.done{border-color:rgba(109,224,175,.35);color:#9be8c4}
-.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;color:#7893ad;font-size:8px;letter-spacing:.5px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;color:#7893ad;font-size:8px;letter-spacing:.5px}.returnLink{border:1px solid rgba(115,207,238,.45);background:rgba(31,112,155,.22);color:#d7f7ff;border-radius:999px;padding:9px 14px;font:800 9px system-ui;letter-spacing:.8px;text-decoration:none;box-shadow:0 0 20px rgba(40,174,222,.12)}.returnLink:active{transform:scale(.97);background:rgba(31,112,155,.42)}
 @media(max-height:390px){.screen{padding:2.5vh 4vw;gap:1.2vh}.header{height:30px}.brand{height:26px}.layout{grid-template-columns:minmax(220px,.82fr) minmax(340px,1.3fr);gap:1.4vw}.feature,.progressPanel{padding:14px;border-radius:18px}.art{height:27%;min-height:42px}h1{margin:9px 0 6px;font-size:clamp(20px,2.9vw,32px)}.track{margin:11px 0 13px}.steps{margin-top:14px;gap:5px}.step{padding:8px 6px}.foot{margin-top:10px}}
 @media(max-width:620px){.nav{display:none}.layout{grid-template-columns:1fr}.feature{display:none}.progressPanel{padding:18px}.screen{padding:12px}}
 </style></head>
@@ -105,7 +105,7 @@ h1{font-size:clamp(23px,3.2vw,43px);line-height:1.04;letter-spacing:-1.2px;margi
 <div class="step" id="step2"><small>ETAPA 03</small><strong>NAVEGADOR</strong></div>
 <div class="step" id="step3"><small>ETAPA 04</small><strong>FINALIZAÇÃO</strong></div>
 </div>
-<div class="foot"><span>INSTALAÇÃO LOCAL · ARM64</span><span id="footerState">MANTENHA O NEVOZ ABERTO</span></div>
+<div class="foot"><span id="footerState">MANTENHA O NEVOZ ABERTO</span><a class="returnLink" href="nevoz://return">VOLTAR AO NEVOZ</a></div>
 </section>
 </section>
 </main>
@@ -118,23 +118,37 @@ steps=[0,1,2,3].map(i=>document.getElementById("step"+i)),
 heroTitle=document.getElementById("heroTitle"),heroDesc=document.getElementById("heroDesc"),
 distroArt=document.getElementById("distroArt"),sceneArt=document.getElementById("sceneArt"),systemChip=document.getElementById("systemChip"),
 footerState=document.getElementById("footerState");
-let selected="arch";
-function setSystem(msg){
- if(/debian|trixie|apt-get|apt /i.test(msg)) selected="debian";
- else if(/arch|pacman|xfce4-session/i.test(msg)) selected="arch";
- if(selected==="debian"){
+let selected="unknown",systemLocked=false;
+function renderSystem(){
+ if(selected==="mint"){
+  distroArt.src="mint-console-tile.png";distroArt.alt="Mint Edition";
+  sceneArt.src="mint-console-tile.png";
+  heroTitle.innerHTML="Preparando a<br>Mint Edition.";
+  heroDesc.textContent="Configurando o ambiente baseado em Debian ARM64 com visual Mint.";
+  systemChip.textContent="MINT EDITION · ARM64";
+ }else if(selected==="debian"){
   distroArt.src="debian.png";distroArt.alt="Debian 13";
   sceneArt.src="debian-ambient.png";
   heroTitle.innerHTML="Preparando o<br>Debian 13.";
   heroDesc.textContent="Baixando e configurando o Debian 13 com XFCE e Firefox ESR.";
   systemChip.textContent="DEBIAN 13 · ARM64";
  }else{
+  selected="arch";
   distroArt.src="archlinux.png";distroArt.alt="Arch Linux";
   sceneArt.src="arch-landscape.png";
   heroTitle.innerHTML="Preparando o<br>Arch Linux.";
   heroDesc.textContent="Baixando e configurando o Arch Linux ARM64 com XFCE e Firefox.";
   systemChip.textContent="ARCH LINUX · ARM64";
  }
+}
+function setSystem(msg){
+ const explicit=msg.match(/NEVOZ_DISTRO=(arch|debian|mint)/i);
+ if(explicit){selected=explicit[1].toLowerCase();systemLocked=true;renderSystem();return;}
+ if(systemLocked)return;
+ if(/mint edition|mint-fs|papirus-icon-theme/i.test(msg)) selected="mint";
+ else if(/debian|trixie|apt-get|apt /i.test(msg)) selected="debian";
+ else if(/arch|pacman|xfce4-session/i.test(msg)) selected="arch";
+ if(selected!=="unknown")renderSystem();
 }
 function setStep(value){
  const stage=Math.max(0,Math.min(3,value));
@@ -158,13 +172,15 @@ ws.onmessage=e=>{
   setSystem(msg);
   const stage=Math.max(0,Math.min(100,Number(d.progress)||0));
   let shown=stage,indeterminate=false,phase="Preparando ambiente Linux",step=0;
-  const download=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64|Debian(?: 13)?(?: Trixie)? ARM64):\s*([0-9.]+)\s*\/\s*([0-9.]+)\s*MB/i);
-  const downloadPercent=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64|Debian(?: 13)?(?: Trixie)? ARM64):\s*([0-9]{1,3})%/i);
+  const download=msg.match(/Downloading (?:Arch Linux|Debian 13|Mint Edition|Linux) ARM64:\s*([0-9.]+)\s*\/\s*([0-9.]+)\s*MB/i);
+  const downloadPercent=msg.match(/Downloading (?:Arch Linux|Debian 13|Mint Edition|Linux) ARM64:\s*([0-9]{1,3})%/i);
   const packageStep=msg.match(/\(([0-9]+)\/([0-9]+)\)\s*(installing|upgrading|removing)/i);
+  const permissionWarning=/warning given when extracting .*Can't set permissions to 0777/i.test(msg);
   if(downloadPercent){shown=Number(downloadPercent[1])/100*15;phase=selected==="debian"?"Baixando a base do Debian 13":"Baixando a base do Arch Linux";step=0}
   else if(download){shown=Math.max(0,Math.min(1,Number(download[1])/Math.max(1,Number(download[2]))))*15;phase=selected==="debian"?"Baixando a base do Debian 13":"Baixando a base do Arch Linux";step=0}
   else if(/Downloading .* parallel connections/i.test(msg)){shown=1;indeterminate=true;phase="Conectando aos repositórios Linux";step=0}
   else if(/Extracting|Preparing extraction/i.test(msg)){shown=15;indeterminate=true;phase="Extraindo o sistema de arquivos";step=0}
+  if(permissionWarning){indeterminate=true;phase="Ajustando permissões compatíveis com Android";}
   else if(packageStep){const ratio=Math.max(0,Math.min(1,Number(packageStep[1])/Math.max(1,Number(packageStep[2]))));shown=15+ratio*48;phase="Instalando componentes do desktop";step=1}
   else if(/synchronizing package databases|refreshing repositories|retrieving packages|resolving dependencies|looking for conflicting packages/i.test(msg)){shown=Math.max(15,stage);indeterminate=true;phase="Preparando pacotes do desktop";step=1}
   else if(/firefox|browser|navegador/i.test(msg)){shown=Math.max(64,stage);indeterminate=true;phase="Configurando o navegador";step=2}
@@ -174,9 +190,9 @@ ws.onmessage=e=>{
   fill.style.width=shown+"%";fill.classList.toggle("busy",indeterminate);
   percent.textContent=indeterminate?"…":Math.round(shown)+"%";
   status.textContent=d.isError?"A instalação encontrou um erro":stage>=100?"Instalação concluída":phase;
-  message.textContent=msg;
+  message.textContent=permissionWarning?"Aviso não fatal do Android/PRoot: algumas permissões Linux não podem ser aplicadas no armazenamento do celular. A extração pode continuar.":msg;
   setStep(stage>=100?3:step);
-  footerState.textContent=d.isError?"VERIFIQUE O ERRO":stage>=100?"PRONTO PARA ABRIR":"MANTENHA O NEVOZ ABERTO";
+  footerState.textContent=d.isError?"VERIFIQUE O ERRO":permissionWarning?"AVISO DE PERMISSÃO":stage>=100?"PRONTO PARA ABRIR":"MANTENHA O NEVOZ ABERTO";
   if(d.isError){status.style.color="#ff8995";percent.style.color="#ff8995"}
   else{status.style.color="#f3f8ff";percent.style.color="#f3f8ff"}
  }catch(_){message.textContent="Resposta inválida recebida do instalador."}
@@ -209,6 +225,7 @@ def copy_ui(root: Path, engine: Path) -> None:
             "windows-ambient": "1920",
             "arch-landscape": "1200",
             "debian-ambient": "1200",
+            "mint-console-tile": "1280",
         }
         subprocess.run(
             ["rsvg-convert", "--width", widths[source.stem], "--output", str(output), str(source)],
@@ -247,7 +264,7 @@ def configure_manifest(engine: Path) -> None:
             "nevoz-cloud-server.png", "nevoz-hero.png", "nevoz-waterwall.png",
             "nevoz-wordmark.png", "windows10.png", "archlinux.png",
             "debian.png", "windows-ambient.png", "arch-landscape.png",
-            "debian-ambient.png", "nevoz-console-hero.webp", "windows-console-tile.webp",
+            "debian-ambient.png", "mint-console-tile.png", "nevoz-console-hero.webp", "windows-console-tile.webp",
             "arch-console-tile.webp", "debian-console-tile.webp", "setup-progress.html", "unsupported.html",
         }
     ]
@@ -255,7 +272,7 @@ def configure_manifest(engine: Path) -> None:
         "assets/nevoz-icon.png", "assets/nevoz-waterwall.png",
         "assets/nevoz-wordmark.png", "assets/archlinux.png", "assets/debian.png",
         "assets/windows10.png", "assets/windows-ambient.png",
-        "assets/arch-landscape.png", "assets/debian-ambient.png",
+        "assets/arch-landscape.png", "assets/debian-ambient.png", "assets/mint-console-tile.png",
         "assets/nevoz-console-hero.webp", "assets/windows-console-tile.webp",
         "assets/arch-console-tile.webp", "assets/debian-console-tile.webp",
         "assets/setup-progress.html", "assets/unsupported.html",
@@ -362,6 +379,7 @@ def patch_fast_arch_download(engine: Path) -> None:
 /// Download the root filesystem as six independent resumable HTTP ranges.
 fn download_arch_fs_parallel(
     url: &str,
+    distro_id: &str,
     destination: &Path,
     sender: &Sender<SetupMessage>,
 ) -> Result<(), String> {
@@ -388,7 +406,7 @@ fn download_arch_fs_parallel(
         let _ = sender.send(SetupMessage::Progress(
             "Using the standard resumable download connection...".to_string()
         ));
-        return download_arch_fs(url, destination, sender);
+        return download_arch_fs(url, distro_id, destination, sender);
     };
 
     let chunk_size = (total + PARTS - 1) / PARTS;
@@ -415,7 +433,8 @@ fn download_arch_fs_parallel(
     let progress = Arc::new(Mutex::new(already_downloaded));
     let last_report = Arc::new(Mutex::new(already_downloaded / (8 * 1024 * 1024)));
     let _ = sender.send(SetupMessage::Progress(format!(
-        "Downloading Linux ARM64 using 6 parallel connections ({:.0} MB)...",
+        "Downloading {} ARM64 using 6 parallel connections ({:.0} MB)...",
+        distro_download_name(distro_id),
         total as f64 / 1024.0 / 1024.0
     )));
 
@@ -500,7 +519,8 @@ fn download_arch_fs_parallel(
                                 };
                                 if should_report {
                                     let _ = sender.send(SetupMessage::Progress(format!(
-                                        "Downloading Arch Linux ARM64: {:.0} / {:.0} MB (6 connections)",
+                                        "Downloading {} ARM64: {:.0} / {:.0} MB (6 connections)",
+                                        distro_download_name(distro_id),
                                         total_now as f64 / 1024.0 / 1024.0,
                                         total as f64 / 1024.0 / 1024.0
                                     )));
@@ -549,7 +569,7 @@ fn download_arch_fs_parallel(
         let _ = sender.send(SetupMessage::Progress(format!(
             "Parallel download unavailable ({error}); switching to resumable download..."
         )));
-        let fallback = download_arch_fs(url, destination, sender);
+        let fallback = download_arch_fs(url, distro_id, destination, sender);
         if fallback.is_ok() {
             for (path, _, _) in &chunks {
                 let _ = fs::remove_file(path);
@@ -587,6 +607,14 @@ fn download_arch_fs_parallel(
     Ok(())
 }
 
+fn distro_download_name(distro_id: &str) -> &'static str {
+    match distro_id {
+        "debian" => "Debian 13",
+        "mint" => "Mint Edition",
+        _ => "Arch Linux",
+    }
+}
+
 fn content_range_start(response: &reqwest::blocking::Response) -> Option<u64> {
     let value = response.headers().get(reqwest::header::CONTENT_RANGE)?.to_str().ok()?;
     let range = value.strip_prefix("bytes ")?;
@@ -601,12 +629,14 @@ fn content_range_total(response: &reqwest::blocking::Response) -> Option<u64> {
 /// Downloads through one HTTP stream with a 1 MiB buffer and resumes partial files.
 fn download_arch_fs(
     url: &str,
+    distro_id: &str,
     destination: &Path,
     sender: &Sender<SetupMessage>,
 ) -> Result<(), String> {
     const MAX_ATTEMPTS: u32 = 5;
     const BUFFER_SIZE: usize = 1024 * 1024;
     const REPORT_INTERVAL: u64 = 8 * 1024 * 1024;
+    let distro_name = distro_download_name(distro_id);
 
     let client = reqwest::blocking::Client::builder()
         .connect_timeout(Duration::from_secs(30))
@@ -707,14 +737,14 @@ fn download_arch_fs(
                             let downloaded_mb = downloaded as f64 / 1024.0 / 1024.0;
                             let total_mb = total_size as f64 / 1024.0 / 1024.0;
                             let _ = sender.send(SetupMessage::Progress(format!(
-                                "Downloading Arch Linux ARM64: {percent}% ({downloaded_mb:.1} / {total_mb:.1} MB)"
+                                "Downloading {distro_name} ARM64: {percent}% ({downloaded_mb:.1} / {total_mb:.1} MB)"
                             )));
                             last_percent = percent;
                         }
                     } else if downloaded >= next_report {
                         let downloaded_mb = downloaded as f64 / 1024.0 / 1024.0;
                         let _ = sender.send(SetupMessage::Progress(format!(
-                            "Downloading Arch Linux ARM64: {downloaded_mb:.0} MB received"
+                            "Downloading {distro_name} ARM64: {downloaded_mb:.0} MB received"
                         )));
                         next_report = downloaded + REPORT_INTERVAL;
                     }
@@ -754,7 +784,7 @@ fn download_arch_fs(
         }
 
         let _ = sender.send(SetupMessage::Progress(
-            "Arch Linux ARM64 download finished. Extracting files...".to_string()
+            "Linux ARM64 download finished. Extracting files...".to_string()
         ));
         return Ok(());
     }
@@ -772,11 +802,25 @@ fn download_arch_fs(
     if start < 0 or end < 0:
         raise RuntimeError("Could not safely locate the original Arch Linux download block")
     source = source[:start] + (
-        '                    download_arch_fs_parallel(config::rootfs_archive_url(&distro_id), &partial_file, &mpsc_sender)\n'
-        '                        .expect("Failed to download Arch Linux FS after resumable retries");\n'
+        '                    download_arch_fs_parallel(config::rootfs_archive_url(&distro_id), &distro_id, &partial_file, &mpsc_sender)\n'
+        '                        .expect("Failed to download Linux FS after resumable retries");\n'
         '                    fs::rename(&partial_file, &temp_file)\n'
-        '                        .expect("Failed to finalize downloaded Arch Linux FS archive");'
+        '                        .expect("Failed to finalize downloaded Linux archive");'
     ) + source[end:]
+
+    setup_marker = '    let progress = Arc::new(Mutex::new(0));\n\n    if ArchProcess::is_supported(&android_app) {'
+    if source.count(setup_marker) != 1:
+        if "NEVOZ_DISTRO=" not in source:
+            raise RuntimeError("Could not insert the selected distro into setup progress")
+    else:
+        source = source.replace(
+            setup_marker,
+            '    let progress = Arc::new(Mutex::new(0));\n'
+            '    let selected_distro = get_application_context().local_config.distro_id.clone();\n'
+            '    let _ = sender.send(SetupMessage::Progress(format!("NEVOZ_DISTRO={selected_distro}")));\n\n'
+            '    if ArchProcess::is_supported(&android_app) {',
+            1,
+        )
     path.write_text(source, encoding="utf-8")
 
 
@@ -1274,6 +1318,12 @@ def add_java_bridge(root: Path, engine: Path) -> None:
     kotlin_destination = engine / "src/android/kotlin"
     if kotlin_source.is_dir():
         shutil.copytree(kotlin_source, kotlin_destination, dirs_exist_ok=True)
+
+    progress_view = root / "engine-integration/java/io/github/localdesktop/SetupWebView.java"
+    progress_destination = engine / "src/android/java/io/github/localdesktop/SetupWebView.java"
+    if progress_view.is_file():
+        progress_destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(progress_view, progress_destination)
 
 
 
