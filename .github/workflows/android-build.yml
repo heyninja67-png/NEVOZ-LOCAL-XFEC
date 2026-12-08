@@ -2,7 +2,7 @@ name: Build NEVOZ Local Desktop APK
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, mega/flutter-native-ui]
   workflow_dispatch:
 
 permissions:
@@ -55,6 +55,13 @@ jobs:
         with:
           gradle-version: '8.14.3'
 
+      - name: Setup Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.2'
+          channel: stable
+          cache: true
+
       - name: Setup Rust stable + Android ARM64 target
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -75,6 +82,26 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y llvm curl unzip librsvg2-bin
           python -m pip install pyyaml
+
+      - name: Build NEVOZ Flutter UI AAR
+        run: |
+          set -euo pipefail
+          python scripts/prepare_flutter_assets.py
+          cd flutter_ui
+          flutter --version
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter build aar
+          AAR_REPO="$PWD/build/host/outputs/repo"
+          AAR=$(find "$AAR_REPO" -type f -name 'flutter_release-*.aar' -print -quit)
+          if [ -z "$AAR" ]; then
+            echo "Flutter AAR was not generated under $AAR_REPO" >&2
+            find "$PWD/build/host/outputs" -maxdepth 8 -type f | head -100
+            exit 1
+          fi
+          echo "Flutter AAR: $AAR"
+          echo "NEVOZ_FLUTTER_AAR_REPO=$AAR_REPO" >> "$GITHUB_ENV"
 
       - name: Download Android NDK r28
         run: |
@@ -130,12 +157,18 @@ jobs:
               encoding="utf-8",
           )
           names = [activity["name"] for activity in application["activities"]]
+          assert "com.nevoz.app.NevozFlutterActivity" in names, names
           assert "com.nevoz.app.MainActivity" in names, names
           assert "android.app.NativeActivity" in names, names
           assert all(names), names
           print("Android activities validated:", ", ".join(names))
           PY
           test -f engine/src/android/java/com/nevoz/app/MainActivity.java
+          test -f engine/src/android/kotlin/com/nevoz/app/NevozFlutterActivity.kt
+          test -f flutter_ui/lib/main.dart
+          test -f flutter_ui/lib/nevoz_bridge.dart
+          test -f flutter_ui/assets/nevoz-console-hero.webp
+          test -f flutter_ui/assets/mint-console-tile.png
           test -f engine/src/android/kotlin/com/nevoz/app/windows/NevozQemuInstaller.kt
           test -f engine/src/android/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           test -f engine/src/android/kotlin/com/nevoz/app/windows/NevozVncClient.kt
@@ -153,6 +186,9 @@ jobs:
           grep -q 'codePoints()' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'fun sendCharacter(codePoint: Int)' engine-integration/kotlin/com/nevoz/app/windows/NevozVncClient.kt
           grep -q 'com.nevoz.app.windows.NevozWindowsVmActivity' engine/manifest.yaml
+          grep -q 'com.nevoz.app.NevozFlutterActivity' engine/manifest.yaml
+          grep -q 'com.nevoz.flutter_ui:flutter_release:1.0' engine/manifest.yaml
+          grep -q 'NEVOZ_FLUTTER_AAR_REPO' engine/patches/xbuild/xbuild/src/gradle/settings.gradle
           grep -q 'commons-compress:1.26.0' engine/manifest.yaml
           grep -q 'tukaani:xz:1.9' engine/manifest.yaml
           grep -q 'kotlinx-coroutines-android:1.8.1' engine/manifest.yaml
@@ -221,6 +257,9 @@ jobs:
           test -f engine/assets/debian-console-tile.webp
           test -f engine/assets/setup-progress.html
           grep -q 'DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
+          grep -q '"mint" => DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
+          grep -q 'papirus-icon-theme' engine/src/core/config.rs
+          grep -q 'debian-install.log' engine/src/android/proot/setup.rs
           grep -q 'firefox-esr' engine/src/core/config.rs
           grep -q 'pacman -Q firefox' engine/src/core/config.rs
           grep -q 'default_distro_install' engine/src/core/config.rs
