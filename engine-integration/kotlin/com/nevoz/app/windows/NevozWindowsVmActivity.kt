@@ -17,6 +17,7 @@ import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.content.Context
+import android.content.Intent
 import android.widget.Button
 import android.widget.EditText
 import android.widget.FrameLayout
@@ -30,6 +31,7 @@ import android.util.TypedValue
 import android.text.Editable
 import android.text.TextWatcher
 import java.io.File
+import java.io.FileOutputStream
 import org.json.JSONObject
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -44,6 +46,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         private const val CYAN = 0xff82e5f4.toInt()
         private const val GREEN = 0xff7ce4b7.toInt()
         private const val RED = 0xffff8795.toInt()
+        private const val REQUEST_IMPORT_ISO = 7418
+        private const val MIN_WINDOWS_ISO_BYTES = 1024L * 1024L * 1024L
     }
 
     private val main = Handler(Looper.getMainLooper())
@@ -577,6 +581,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         setupMessage.text = message
         setupProgress.isIndeterminate = value == null
         if (value == null) {
+            setupProgress.progress = 0
             setupPercent.text = "…"
         } else {
             setupProgress.progress = value.coerceIn(0, 100)
@@ -835,6 +840,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                 .setPositiveButton(if (active) "VER DOWNLOAD" else "BAIXAR / RETOMAR") { _, _ ->
                     if (active) pollWindowsIsoDownload(isoDownloadId) else startOfficialIsoDownload()
                 }
+                .setNeutralButton("IMPORTAR ISO BAIXADA") { _, _ -> chooseWindowsIsoFile() }
                 .setNegativeButton("FECHAR", null)
                 .show()
         }
@@ -949,8 +955,17 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                 isoResolveInProgress = false
                 if (isFinishing || isDestroyed) return@post
                 val url = result.getOrNull()?.url
-                if (url == null) showIsoDownloadFailure(result.exceptionOrNull()?.message ?: "A Microsoft não retornou um link para a ISO.")
-                else enqueueOfficialWindowsIso(url)
+                if (url == null) {
+                    val error = result.exceptionOrNull()?.message ?: "A Microsoft não retornou um link para a ISO."
+                    if (error.contains("Sentinel", ignoreCase = true) ||
+                        error.contains("request as rejected", ignoreCase = true)) {
+                        showMicrosoftIsoFallback(error)
+                    } else {
+                        showIsoDownloadFailure(error)
+                    }
+                } else {
+                    enqueueOfficialWindowsIso(url)
+                }
             }
         }
     }
@@ -1131,6 +1146,131 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         showSetupOverlay(2, "ISO oficial pronta",
             "Arquivo verificado e salvo sem cópia duplicada. Crie o disco C: expansível de até 40 GB.", 100)
         refreshState()
+    }
+
+    private fun showMicrosoftIsoFallback(message: String) {
+        isoResolveInProgress = false
+        isoVerificationRunning.set(false)
+        isoDownloadId = -1L
+        isoPreferences.edit().putLong("iso_download_id", -1L).apply()
+        writeIsoState("browser_fallback", error = message)
+        setBusy(false, "Validação adicional da Microsoft")
+        details.text = "A Microsoft recusou a solicitação automatizada. Nenhum download foi iniciado. Use a página oficial no navegador e importe a ISO depois."
+        setupActionCallback = { showMicrosoftIsoFallbackOptions() }
+        showSetupOverlay(1, "A Microsoft pediu validação", "O sistema de proteção da Microsoft recusou a solicitação automática. Você pode abrir a página oficial ou importar uma ISO já baixada.")
+        setupAction.text = "ABRIR OPÇÕES"
+        refreshState()
+    }
+
+    private fun showMicrosoftIsoFallbackOptions() {
+        AlertDialog.Builder(this)
+            .setTitle("Download oficial do Windows 10")
+            .setMessage("Na página oficial, selecione Windows 10 22H2, Português (Brasil) e 64 bits. Quando terminar, volte ao NEVOZ e importe a ISO. O aplicativo vai conferir o SHA-256 antes de aceitá-la.")
+            .setPositiveButton("ABRIR MICROSOFT") { _, _ ->
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.microsoft.com/pt-br/software-download/windows10ISO")))
+                } catch (error: Exception) {
+                    toast("Não foi possível abrir a página oficial da Microsoft.")
+                }
+            }
+            .setNeutralButton("IMPORTAR ISO BAIXADA") { _, _ -> chooseWindowsIsoFile() }
+            .setNegativeButton("FECHAR", null)
+            .show()
+    }
+
+    private fun chooseWindowsIsoFile() {
+        try {
+            val picker = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/octet-stream"
+                putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("application/x-iso9660-image", "application/octet-stream"))
+            }
+            startActivityForResult(picker, REQUEST_IMPORT_ISO)
+        } catch (error: Exception) {
+            showIsoDownloadFailure("Não foi possível abrir o seletor de arquivos do Android.")
+        }
+    }
+
+    @Deprecated("Android document picker callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_IMPORT_ISO || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        importWindowsIso(uri)
+    }
+
+    private fun importWindowsIso(uri: Uri) {
+        if (isoVerificationRunning.get() || isoResolveInProgress) return
+        if (controller.freeIsoBytes() < 7L * 1024L * 1024L * 1024L) {
+            showIsoDownloadFailure("Libere pelo menos 7 GB de espaço livre antes de importar a ISO.")
+            return
+        }
+        isoVerificationRunning.set(true)
+        setBusy(true, "Importando ISO oficial…")
+        showSetupOverlay(1, "Importando a ISO do Windows", "Copiando o arquivo para o armazenamento do NEVOZ.")
+        worker.execute {
+            val temporary = File(controller.isoFile.parentFile, controller.isoFile.name + ".importing")
+            try {
+                temporary.parentFile?.mkdirs()
+                val source = contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException("O Android não conseguiu abrir o arquivo selecionado.")
+                source.use { input ->
+                    FileOutputStream(temporary).use { output ->
+                        val buffer = ByteArray(1024 * 1024)
+                        var total = 0L
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            output.write(buffer, 0, count)
+                            total += count
+                            if (total > 12L * 1024L * 1024L * 1024L) {
+                                throw IllegalStateException("O arquivo selecionado ultrapassa 12 GB.")
+                            }
+                        }
+                        output.fd.sync()
+                    }
+                }
+                if (!temporary.isFile || temporary.length() < MIN_WINDOWS_ISO_BYTES) {
+                    throw IllegalStateException("O arquivo está incompleto ou não parece uma ISO do Windows.")
+                }
+                val checked = NevozWindowsIsoDownloader().verifyOfficialIso(temporary) { value ->
+                    main.post {
+                        if (!isFinishing && !isDestroyed) {
+                            showSetupOverlay(1, "Verificando a ISO importada", "Conferindo o SHA-256 oficial da Microsoft.", value)
+                        }
+                    }
+                }
+                val hash = checked.getOrNull()
+                    ?: throw IllegalStateException(checked.exceptionOrNull()?.message ?: "A ISO não passou na verificação oficial.")
+                main.post {
+                    try {
+                        val destination = controller.isoFile
+                        val backup = File(destination.parentFile, destination.name + ".previous")
+                        if (backup.exists()) backup.delete()
+                        if (destination.exists() && !destination.renameTo(backup)) {
+                            throw IllegalStateException("Não foi possível proteger a ISO anterior.")
+                        }
+                        if (!temporary.renameTo(destination)) {
+                            if (backup.exists()) backup.renameTo(destination)
+                            throw IllegalStateException("Não foi possível guardar a ISO importada.")
+                        }
+                        backup.delete()
+                        isoVerificationRunning.set(false)
+                        finishOfficialIsoReady(-1L, hash)
+                    } catch (error: Exception) {
+                        isoVerificationRunning.set(false)
+                        temporary.delete()
+                        showIsoDownloadFailure(error.message ?: "Falha ao finalizar a importação da ISO.")
+                    }
+                }
+            } catch (error: Exception) {
+                temporary.delete()
+                main.post {
+                    isoVerificationRunning.set(false)
+                    showIsoDownloadFailure(error.message ?: "Falha ao importar a ISO.")
+                }
+            }
+        }
     }
 
     private fun showIsoDownloadFailure(message: String) {
