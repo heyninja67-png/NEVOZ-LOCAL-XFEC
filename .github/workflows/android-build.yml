@@ -2,7 +2,7 @@ name: Build NEVOZ Local Desktop APK
 
 on:
   push:
-    branches: [main, master, mega/flutter-native-ui]
+    branches: [main, master, mega/flutter-native-ui, fix/distro-progress-lifecycle-ui]
   workflow_dispatch:
 
 permissions:
@@ -164,6 +164,7 @@ jobs:
           print("Android activities validated:", ", ".join(names))
           PY
           test -f engine/src/android/java/com/nevoz/app/MainActivity.java
+          test -f engine/src/android/java/io/github/localdesktop/SetupWebView.java
           test -f engine/src/android/kotlin/com/nevoz/app/NevozFlutterActivity.kt
           test -f flutter_ui/lib/main.dart
           test -f flutter_ui/lib/nevoz_bridge.dart
@@ -255,6 +256,7 @@ jobs:
           test -f engine/assets/windows-console-tile.webp
           test -f engine/assets/arch-console-tile.webp
           test -f engine/assets/debian-console-tile.webp
+          test -f engine/assets/mint-console-tile.png
           test -f engine/assets/setup-progress.html
           grep -q 'DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
           grep -q '"mint" => DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
@@ -304,6 +306,15 @@ jobs:
           grep -q '6 parallel connections' engine/src/android/proot/setup.rs
           grep -q 'PROGRESSO DA INSTALAÇÃO' engine/assets/setup-progress.html
           grep -q 'distroArt' engine/assets/setup-progress.html
+          grep -q 'NEVOZ_DISTRO=' engine/src/android/proot/setup.rs
+          grep -q 'Mint Edition' engine/src/android/proot/setup.rs
+          grep -q 'Extracting Linux ARM64: {} files processed' engine/src/android/proot/setup.rs
+          grep -q 'VOLTAR AO NEVOZ' engine/assets/setup-progress.html
+          grep -q 'nevoz://return' engine/assets/setup-progress.html
+          grep -q 'shouldOverrideUrlLoading' engine/src/android/java/io/github/localdesktop/SetupWebView.java
+          grep -q 'KEYCODE_BACK' engine/src/android/java/io/github/localdesktop/SetupWebView.java
+          grep -q 'NevozBootScreen' flutter_ui/lib/main.dart
+          grep -q '_returningFromEnvironment' flutter_ui/lib/main.dart
           grep -q 'arch-landscape.png' engine/assets/setup-progress.html
           grep -q 'debian-ambient.png' engine/assets/setup-progress.html
           grep -q 'BASE DO SISTEMA' engine/assets/setup-progress.html
