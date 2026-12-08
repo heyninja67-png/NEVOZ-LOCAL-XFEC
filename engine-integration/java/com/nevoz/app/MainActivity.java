@@ -280,68 +280,59 @@ public final class MainActivity extends Activity {
     }
 
     private LinearLayout buildSystemCard(String id, String title, String detail,
-                                         String iconAsset, int accent) {
+                                         String coverAsset, int accent) {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(compact ? 9 : 13), dp(compact ? 7 : 10),
-                dp(compact ? 9 : 13), dp(compact ? 6 : 9));
-        card.setBackground(glass(0xD9081A30, 17, 0x887BA6C9));
+        card.setPadding(dp(compact ? 5 : 9), dp(compact ? 4 : 7),
+                dp(compact ? 5 : 9), dp(compact ? 4 : 7));
+        card.setBackground(glass(0xD9081A30, 13, accent));
         card.setOnClickListener(v -> selectSystem(id));
 
         FrameLayout artwork = new FrameLayout(this);
         artwork.setClipToOutline(true);
-        artwork.setBackground(glass(0xff0a1c32, 13, 0x557ca7c8));
-        card.addView(artwork, new LinearLayout.LayoutParams(-1, dp(compact ? 54 : 82)));
+        artwork.setBackground(glass(0xff0a1c32, 10, 0x557ca7c8));
+        card.addView(artwork, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        String coverAsset = "arch".equals(id) ? "arch-landscape.png" : "debian-ambient.png";
         ImageView cover = assetImage(coverAsset);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         artwork.addView(cover, new FrameLayout.LayoutParams(-1, -1));
 
         View shade = new View(this);
         shade.setBackground(new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0x8f07152a, 0x3908172c, 0x2608172c}));
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x60051223, 0x08051223, 0xA8051223}));
         artwork.addView(shade, new FrameLayout.LayoutParams(-1, -1));
 
-        TextView category = text("LOCAL  ·  ARM64", 6.5f, 0xffd9f2ff, true);
-        category.setLetterSpacing(0.1f);
+        TextView category = text("LINUX  ·  ARM64", compact ? 5.5f : 6.8f, 0xffd9f2ff, true);
         FrameLayout.LayoutParams categoryParams = new FrameLayout.LayoutParams(
-                -2, dp(18), Gravity.LEFT | Gravity.TOP);
-        categoryParams.leftMargin = dp(8);
-        categoryParams.topMargin = dp(6);
+                -2, dp(compact ? 12 : 16), Gravity.LEFT | Gravity.TOP);
+        categoryParams.leftMargin = dp(compact ? 5 : 8);
+        categoryParams.topMargin = dp(compact ? 4 : 7);
         artwork.addView(category, categoryParams);
 
-        ImageView icon = assetImage(iconAsset);
-        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        icon.setAlpha(0.98f);
-        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
-                dp(compact ? 42 : 62), dp(compact ? 42 : 62),
-                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        iconParams.rightMargin = dp(compact ? 9 : 16);
-        artwork.addView(icon, iconParams);
+        TextView name = text(title, compact ? 8 : 12, WHITE, true);
+        FrameLayout.LayoutParams nameParams = new FrameLayout.LayoutParams(
+                -1, dp(compact ? 17 : 23), Gravity.LEFT | Gravity.BOTTOM);
+        nameParams.leftMargin = dp(compact ? 5 : 9);
+        nameParams.bottomMargin = dp(compact ? 3 : 7);
+        artwork.addView(name, nameParams);
 
-        TextView arrow = text("›", 22, WHITE, true);
-        arrow.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams arrowParams = new FrameLayout.LayoutParams(
-                dp(24), dp(28), Gravity.RIGHT | Gravity.TOP);
-        artwork.addView(arrow, arrowParams);
+        LinearLayout footer = new LinearLayout(this);
+        footer.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, dp(compact ? 20 : 29));
+        footerParams.topMargin = dp(compact ? 2 : 4);
+        card.addView(footer, footerParams);
 
-        TextView name = text(title, compact ? 11 : 14, WHITE, true);
-        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, dp(19));
-        nameParams.topMargin = dp(compact ? 3 : 5);
-        card.addView(name, nameParams);
-        TextView sub = text(detail, 7.2f, 0xFFD0E3F2, false);
-        LinearLayout.LayoutParams subParams = new LinearLayout.LayoutParams(-1, dp(15));
-        subParams.topMargin = dp(1);
-        card.addView(sub, subParams);
+        TextView state = text(isInstalled(id) ? "PRONTO" : "DISPONÍVEL",
+                compact ? 5.5f : 7.2f, GREEN, true);
+        state.setLetterSpacing(0.04f);
+        footer.addView(state, new LinearLayout.LayoutParams(0, -1, 1));
 
-        TextView state = text(isInstalled(id) ? "INSTALADO" : "SELECIONAR",
-                6.8f, isInstalled(id) ? GREEN : 0xFFDAF4FF, true);
-        state.setLetterSpacing(0.1f);
-        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(15));
-        stateParams.topMargin = dp(1);
-        card.addView(state, stateParams);
+        Button start = outlinedButton("▷  Iniciar", () -> {
+            selectSystem(id);
+            launchDesktop();
+        });
+        footer.addView(start, new LinearLayout.LayoutParams(dp(compact ? 54 : 78), dp(compact ? 18 : 25)));
         card.setTag(state);
         return card;
     }
@@ -349,45 +340,104 @@ public final class MainActivity extends Activity {
     private LinearLayout buildWindowsCard() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(compact ? 9 : 13), dp(compact ? 7 : 10),
-                dp(compact ? 9 : 13), dp(compact ? 6 : 9));
-        card.setBackground(glass(0xD90A1C32, 17, 0x887BA6C9));
+        card.setPadding(dp(compact ? 5 : 9), dp(compact ? 4 : 7),
+                dp(compact ? 5 : 9), dp(compact ? 4 : 7));
+        card.setBackground(glass(0xD90A1025, 13, 0xA34D78E8));
         card.setOnClickListener(v -> openWindowsVm());
 
         FrameLayout artwork = new FrameLayout(this);
         artwork.setClipToOutline(true);
-        card.addView(artwork, new LinearLayout.LayoutParams(-1, dp(compact ? 42 : 64)));
-        ImageView scene = assetImage("windows-ambient.png");
+        card.addView(artwork, new LinearLayout.LayoutParams(-1, 0, 1));
+        ImageView scene = assetImage("windows-console-tile.webp");
         scene.setScaleType(ImageView.ScaleType.CENTER_CROP);
         artwork.addView(scene, new FrameLayout.LayoutParams(-1, -1));
+
         View tint = new View(this);
         tint.setBackground(new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0x803C8ACB, 0x30306090, 0x70071425}));
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x40051A35, 0x08051A35, 0xB0051023}));
         artwork.addView(tint, new FrameLayout.LayoutParams(-1, -1));
-        ImageView icon = assetImage("windows10.png");
-        FrameLayout.LayoutParams iconParams = new FrameLayout.LayoutParams(
-                dp(compact ? 32 : 46), dp(compact ? 32 : 46),
-                Gravity.LEFT | Gravity.CENTER_VERTICAL);
-        iconParams.leftMargin = dp(8);
-        artwork.addView(icon, iconParams);
-        TextView arrow = text("›", 22, WHITE, true);
-        arrow.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams arrowParams = new FrameLayout.LayoutParams(
-                dp(24), dp(28), Gravity.RIGHT | Gravity.TOP);
-        artwork.addView(arrow, arrowParams);
 
-        TextView name = text("Windows 10", compact ? 11 : 14, WHITE, true);
-        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(-1, dp(19));
-        nameParams.topMargin = dp(compact ? 3 : 5);
-        card.addView(name, nameParams);
-        card.addView(text("PC VIRTUAL  ·  QEMU", 7.2f, 0xFFD0E3F2, false));
-        TextView state = text("ABRIR EXPERIÊNCIA", 6.8f, 0xFFFFD89B, true);
-        state.setLetterSpacing(0.08f);
-        LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, dp(15));
-        stateParams.topMargin = dp(2);
-        card.addView(state, stateParams);
+        TextView category = text("PC VIRTUAL  ·  QEMU", compact ? 5.4f : 6.8f, 0xffdceeff, true);
+        FrameLayout.LayoutParams categoryParams = new FrameLayout.LayoutParams(
+                -2, dp(compact ? 12 : 16), Gravity.LEFT | Gravity.TOP);
+        categoryParams.leftMargin = dp(compact ? 5 : 8);
+        categoryParams.topMargin = dp(compact ? 4 : 7);
+        artwork.addView(category, categoryParams);
+
+        TextView name = text("Windows 10", compact ? 8 : 12, WHITE, true);
+        FrameLayout.LayoutParams nameParams = new FrameLayout.LayoutParams(
+                -1, dp(compact ? 17 : 23), Gravity.LEFT | Gravity.BOTTOM);
+        nameParams.leftMargin = dp(compact ? 5 : 9);
+        nameParams.bottomMargin = dp(compact ? 3 : 7);
+        artwork.addView(name, nameParams);
+
+        LinearLayout footer = new LinearLayout(this);
+        footer.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, dp(compact ? 20 : 29));
+        footerParams.topMargin = dp(compact ? 2 : 4);
+        card.addView(footer, footerParams);
+        TextView state = text("QEMU  ·  x64", compact ? 5.4f : 7.2f, 0xffd7e5ff, true);
+        footer.addView(state, new LinearLayout.LayoutParams(0, -1, 1));
+        footer.addView(outlinedButton("▷  Iniciar", this::openWindowsVm),
+                new LinearLayout.LayoutParams(dp(compact ? 54 : 78), dp(compact ? 18 : 25)));
         return card;
+    }
+
+    private void addConsoleTab(LinearLayout header, String symbol, String label,
+                               boolean active, Runnable action) {
+        LinearLayout tab = new LinearLayout(this);
+        tab.setOrientation(LinearLayout.VERTICAL);
+        tab.setGravity(Gravity.CENTER);
+        tab.setPadding(dp(compact ? 2 : 5), 0, dp(compact ? 2 : 5), 0);
+        TextView title = text(symbol + "  " + label, compact ? 6.3f : 8.8f,
+                active ? WHITE : 0xffC4D2E4, true);
+        title.setGravity(Gravity.CENTER);
+        tab.addView(title, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        View indicator = new View(this);
+        indicator.setBackgroundColor(active ? BLUE : Color.TRANSPARENT);
+        tab.addView(indicator, new LinearLayout.LayoutParams(dp(active ? 24 : 9), dp(2)));
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -1, 1);
+        header.addView(tab, params);
+        if (action != null) tab.setOnClickListener(v -> action.run());
+    }
+
+    private LinearLayout quickAccessTile(String symbol, String label) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setPadding(dp(compact ? 4 : 9), 0, dp(compact ? 3 : 7), 0);
+        tile.setBackground(glass(0xB90D1D30, 8, 0x44517FA8));
+
+        TextView icon = text(symbol, compact ? 9 : 15, BLUE, true);
+        tile.addView(icon, new LinearLayout.LayoutParams(dp(compact ? 15 : 24), -1));
+
+        TextView name = text(label, compact ? 5.8f : 8.5f, WHITE, true);
+        LinearLayout.LayoutParams nameParams = new LinearLayout.LayoutParams(0, -1, 1);
+        nameParams.leftMargin = dp(compact ? 3 : 7);
+        tile.addView(name, nameParams);
+        tile.setOnClickListener(v -> launchDesktop());
+        return tile;
+    }
+
+    private Button outlinedButton(String title, Runnable action) {
+        Button button = new Button(this);
+        button.setText(title);
+        button.setTextSize(compact ? 5.4f : 7.4f);
+        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        button.setAllCaps(false);
+        button.setTextColor(WHITE);
+        button.setPadding(dp(2), 0, dp(2), 0);
+        button.setMinHeight(0);
+        button.setMinimumHeight(0);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0x99061120);
+        bg.setCornerRadius(dp(7));
+        bg.setStroke(dp(1), BLUE);
+        button.setBackground(bg);
+        button.setOnClickListener(v -> action.run());
+        return button;
     }
 
     private void addNavigationTab(LinearLayout header, String label, boolean active, Runnable action) {
@@ -422,10 +472,7 @@ public final class MainActivity extends Activity {
         selectedName.setText(displayName);
         selectedState.setText(installed ? "Pronto para abrir"
                 : partial ? "Continuar instalação" : "Nova instalação");
-        launchButton.setText(installed
-                ? ("debian".equals(selectedDistro) ? "ABRIR DEBIAN" : "ABRIR ARCH")
-                : partial ? "CONTINUAR INSTALAÇÃO" : ("debian".equals(selectedDistro)
-                    ? "INSTALAR DEBIAN" : "INSTALAR ARCH"));
+        launchButton.setText("›  Iniciar PC");
 
         updateCard(archCard, "arch");
         updateCard(debianCard, "debian");
@@ -607,15 +654,18 @@ public final class MainActivity extends Activity {
     private Button primaryButton(String title, Runnable action) {
         Button button = new Button(this);
         button.setText(title);
-        button.setTextSize(8.5f);
+        button.setTextSize(compact ? 8 : 10);
         button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         button.setAllCaps(false);
-        button.setTextColor(Color.rgb(5, 27, 44));
+        button.setTextColor(WHITE);
         button.setPadding(dp(8), 0, dp(8), 0);
-        button.setMinHeight(dp(32));
-        button.setBackground(new GradientDrawable(
+        button.setMinHeight(dp(28));
+        GradientDrawable primary = new GradientDrawable(
                 GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{Color.rgb(163, 243, 250), Color.rgb(89, 199, 245)}));
+                new int[]{Color.rgb(21, 145, 255), Color.rgb(5, 78, 235)});
+        primary.setCornerRadius(dp(11));
+        primary.setStroke(dp(1), Color.rgb(52, 192, 255));
+        button.setBackground(primary);
         button.setOnClickListener(v -> action.run());
         return button;
     }
