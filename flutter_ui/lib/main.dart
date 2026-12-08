@@ -458,23 +458,24 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver, Sing
         child: SafeArea(
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final compact = constraints.maxWidth < 700;
+              final shortLandscape = constraints.maxHeight < 430;
+              final compact = constraints.maxWidth < 850 || shortLandscape;
               return Padding(
                 padding: EdgeInsets.fromLTRB(
                   compact ? 12 : 28,
-                  compact ? 7 : 14,
+                  compact ? 5 : 14,
                   compact ? 12 : 28,
-                  compact ? 7 : 12,
+                  compact ? 5 : 12,
                 ),
                 child: Column(
                   children: <Widget>[
                     _buildHeader(compact),
-                    const SizedBox(height: 9),
+                    SizedBox(height: shortLandscape ? 4 : 9),
                     Expanded(
                       child: AnimatedSwitcher(
                         duration: const Duration(milliseconds: 240),
                         child: _page == _Page.home
-                            ? _buildHomeContent(compact)
+                            ? _buildHomeContent(compact, shortLandscape)
                             : _buildDiagnosticsContent(compact),
                       ),
                     ),
@@ -577,7 +578,7 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver, Sing
     );
   }
 
-  Widget _buildHomeContent(bool compact) {
+  Widget _buildHomeContent(bool compact, bool shortLandscape) {
     return Row(
       key: const ValueKey<String>('nevoz-home'),
       children: <Widget>[
@@ -588,7 +589,7 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver, Sing
         SizedBox(width: compact ? 9 : 15),
         Expanded(
           flex: compact ? 7 : 8,
-          child: _buildLibrary(compact),
+          child: _buildLibrary(compact, shortLandscape),
         ),
       ],
     );
@@ -717,7 +718,7 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver, Sing
     );
   }
 
-  Widget _buildLibrary(bool compact) {
+  Widget _buildLibrary(bool compact, bool shortLandscape) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -746,14 +747,14 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver, Sing
         const SizedBox(height: 7),
         Expanded(
           child: GridView.builder(
-            padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 14),
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
             itemCount: _systems.length,
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
               crossAxisSpacing: compact ? 7 : 11,
-              mainAxisSpacing: compact ? 7 : 11,
-              childAspectRatio: compact ? 1.55 : 1.75,
+              mainAxisSpacing: compact ? 6 : 11,
+              childAspectRatio: shortLandscape ? 1.9 : compact ? 1.65 : 1.75,
             ),
             itemBuilder: (context, index) {
               final system = _systems[index];
