@@ -3,6 +3,10 @@ description: Native Flutter interface module for NEVOZ Local Desktop.
 publish_to: none
 version: 1.0.0+1
 
+dependencies:
+  flutter:
+    sdk: flutter
+
 environment:
   sdk: ">=3.4.0 <4.0.0"
 
