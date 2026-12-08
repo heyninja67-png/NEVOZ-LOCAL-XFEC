@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'nevoz_bridge.dart';
 
@@ -13,7 +14,6 @@ const Color _blue = Color(0xFF42AFFF);
 const Color _cyan = Color(0xFF75E5F4);
 const Color _muted = Color(0xFF9DB2C9);
 const Color _green = Color(0xFF6DE0B2);
-const Color _pink = Color(0xFFE85D91);
 
 class NevozApp extends StatelessWidget {
   const NevozApp({super.key});
