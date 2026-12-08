@@ -1,13 +1,24 @@
-# NEVOZ Local Desktop — Linux XFCE ARM64
+# NEVOZ Local Desktop — Flutter UI + Linux XFCE ARM64
 
-Esta versão integra um desktop Linux ARM64 local ao NEVOZ com **interface principal Android nativa**. A navegação do aplicativo não usa mais a antiga tela inicial em HTML/WebView.
+O NEVOZ está migrando sua interface principal para **Dart + Flutter**. O módulo `flutter_ui/` é compilado como AAR e incorporado ao aplicativo Android existente por *Flutter add-to-app*. A interface não é uma página HTML nem uma imagem única: usa widgets Flutter, capas e ilustrações PNG/WebP individuais e uma ponte nativa para as ações reais.
 
-## O que foi integrado
+## Arquitetura da mega atualização
 
-- O fundo de gotas azuis é uma arte vetorial original inspirada na referência enviada. A imagem de referência continha marca d’água Dreamstime e não foi redistribuída no APK.
+- **Interface:** Flutter/Dart em `flutter_ui/`, com layout horizontal inspirado na experiência de biblioteca de console, navegação, cartões visuais, estados e tela de diagnóstico.
+- **Integração Android:** `NevozFlutterActivity.kt` expõe o canal `com.nevoz.app/nevoz_platform`; ele aciona as Activities já existentes para Linux/PRoot e Windows/QEMU.
+- **Motor virtual:** o código Kotlin/Java/Rust do PRoot, Wayland, QEMU e VNC permanece no Android nativo. A migração visual não substitui o motor.
+- **Recursos visuais:** o workflow copia os WebP já versionados em `assets/visuals/` para o módulo Flutter e converte a arte vetorial de Mint para PNG.
+- **Compilação:** GitHub Actions instala Flutter stable 3.50.2, executa análise e testes Dart, compila o AAR e depois inclui sua dependência no APK ARM64.
+- **Diagnóstico Linux:** a saída de instalação é registrada em `files/nevoz-logs/<distro>-install.log`. O stdout e o stderr dos comandos de instalação são mesclados e salvos para permitir inspeção e compartilhamento pela tela Diagnóstico do Flutter.
+- **Debian:** a instalação passa a fazer até três tentativas, em vez de repetir dez vezes sem mostrar os detalhes. O log informa as linhas reais do APT e o caminho do arquivo de diagnóstico.
+- **Mint Edition:** é uma edição visual baseada no Debian 13 ARM64 + XFCE, com Arc-Dark, Papirus-Dark, Plank e Whisker Menu. **Não é uma imagem oficial do Linux Mint ARM64**; a tela identifica a base Debian para não confundir a distribuição.
+- **Preservação:** Arch continua em `files/arch`, Debian em `files/linux/debian`, Mint Edition em `files/linux/mint` e Windows em `files/windows10/`. As instalações são separadas e não são apagadas ao trocar de ambiente.
+
+## O que já existia e permanece
+
+- O fundo de gotas azuis é uma arte vetorial original. A imagem de referência continha marca d’água Dreamstime e não foi redistribuída no APK.
 - O wordmark NEVOZ usa contornos vetoriais gerados a partir da fonte Melon Squishy fornecida no ZIP; o arquivo OTF não é incluído no repositório nem no APK. A licença informada no ZIP é para uso pessoal; consulte `THIRD_PARTY/MELON-SQUISHY-NOTICE.md` antes de distribuir comercialmente.
-- O NEVOZ abre em um painel Android **nativo**, horizontal e em tela cheia, com fundo original de gotas azuis, wordmark Melon Squishy e cards de sistema inspirados na biblioteca de consoles.
-- A logo original NEVOZ é usada na tela principal, no progresso da instalação e no ícone do aplicativo.
+- O motor usa PRoot (sem root), Arch Linux ARM64 ou Debian 13 Trixie ARM64, ambos com ambiente gráfico XFCE.
 - O botão **Instalar e abrir** inicia o instalador; **Abrir meu Linux** inicia uma instalação já concluída.
 - O motor usa PRoot (sem root), Arch Linux ARM64 ou Debian 13 Trixie ARM64, ambos com ambiente gráfico XFCE.
 - O Linux aparece em uma atividade Android nativa, renderizada pelo compositor Wayland do motor.
