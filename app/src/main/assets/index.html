@@ -1,113 +1,81 @@
 <!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#080d1b">
-  <meta name="description" content="NEVOZ — desktop Linux XFCE local no Android.">
-  <title>NEVOZ</title>
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <div class="rotate-screen" aria-live="polite">
-    <div class="rotate-icon"><span></span><span></span></div>
-    <strong>Gire seu dispositivo</strong>
-    <p>O NEVOZ foi projetado para funcionar com a tela deitada.</p>
-  </div>
-
-  <div class="app-shell">
-    <aside class="sidebar">
-      <button class="brand" data-action="go" data-page="home" aria-label="Ir para o início">
-        <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 6h7v28H7zM14 6h7l12 18v10h-7z" fill="currentColor"/><path d="M27 6h7v7h-7zm0 11h7v7h-7z" fill="#fff" opacity=".9"/></svg></span>
-        <span class="brand-name">NEVOZ<span class="brand-dot">.</span><small>LOCAL DESKTOP</small></span>
+<head><section class="page active nevoz-ps5-home" id="page-home" aria-labelledby="homeTitle">
+  <header class="ps5-topbar">
+    <button class="ps5-wordmark" data-action="go" data-page="home" aria-label="NEVOZ início"><span>NEVO</span><b>Z</b></button>
+    <nav class="ps5-nav" aria-label="Navegação principal">
+      <button class="ps5-nav-item active" data-action="go" data-page="home">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Início</span>
       </button>
-
-      <div class="nav-caption">MENU PRINCIPAL</div>
-      <nav class="nav-list" aria-label="Navegação principal">
-        <button class="nav-item active" data-action="go" data-page="home"><span class="nav-icon" data-icon="home"></span><span>Início</span></button>
-        <button class="nav-item" data-action="go" data-page="pcs"><span class="nav-icon" data-icon="monitor"></span><span>Meus PCs</span><span class="nav-count" id="navPcCount">0</span></button>
-        <button class="nav-item" data-action="go" data-page="discover"><span class="nav-icon" data-icon="compass"></span><span>Descobrir</span></button>
-      </nav>
-
-      <div class="sidebar-bottom">
-        <div class="sidebar-tip"><span class="tip-glow"></span><div><b>Seu espaço, suas regras.</b><p>Uma nova forma de acessar seu ambiente digital.</p></div></div>
-        <button class="profile-mini" data-action="go" data-page="profile">
-          <span class="avatar" id="sideAvatar">N</span>
-          <span class="profile-mini-text"><b id="sideName">Nicolas</b><small>Minha conta</small></span>
-          <span class="chevron">›</span>
-        </button>
-      </div>
-    </aside>
-
-    <main class="main-area">
-      <header class="topbar">
-        <div class="breadcrumb"><span>NEVOZ</span><i>/</i><b id="crumb">Início</b></div>
-        <div class="top-actions">
-          <span class="environment-tag"><i></i> MOTOR LINUX ARM64</span>
-          <button class="icon-button" data-action="go" data-page="profile" aria-label="Configurações" title="Configurações"><span data-icon="settings"></span></button>
-          <button class="user-pill" data-action="go" data-page="profile"><span class="avatar small" id="legacyTopAvatar">N</span><span id="topName">Nicolas</span><span class="chevron">⌄</span></button>
-        </div>
-      </header>
-
-      <div class="page-scroll">
-        <section class="page active console-home" id="page-home" aria-labelledby="homeTitle">
-  <div class="console-top">
-    <button class="brand console-brand" data-action="go" data-page="home" aria-label="NEVOZ início">
-      <span class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 6h7v28H7zM14 6h7l12 18v10h-7z" fill="currentColor"/><path d="M27 6h7v7h-7zm0 11h7v7h-7z" fill="#fff" opacity=".9"/></svg></span>
-      <span class="brand-name">NEVOZ<span class="brand-dot">.</span><small>LOCAL DESKTOP</small></span>
-    </button>
-    <nav class="console-nav" aria-label="Menu principal">
-      <button class="console-nav-item active" data-action="go" data-page="home"><span data-icon="home"></span>Início</button>
-      <button class="console-nav-item" data-action="go" data-page="pcs"><span data-icon="monitor"></span>Meus PCs</button>
-      <button class="console-nav-item" data-action="go" data-page="create"><span data-icon="plus"></span>Novo PC</button>
-      <button class="console-nav-item" data-action="go" data-page="discover"><span data-icon="compass"></span>Descobrir</button>
+      <button class="ps5-nav-item" data-action="coming-soon" data-system="Windows 10">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21h8m-4-4v4"/></svg><span>Windows</span>
+      </button>
+      <button class="ps5-nav-item" data-action="open-linux">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 5 7 7-7 7M13 19h7"/></svg><span>Linux</span>
+      </button>
+      <button class="ps5-nav-item" data-action="start-desktop">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Aplicativos</span>
+      </button>
+      <button class="ps5-nav-item" data-action="go" data-page="profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2 2.1 2.8-.2 1.2 2.5 2.6 1-.2 2.8 2 2-2 2 .2 2.8-2.6 1-1.2 2.5-2.8-.2-2 2.1-2-2.1-2.8.2L6 17.9l-2.6-1 .2-2.8-2-2 2-2-.2-2.8 2.6-1 1.2-2.5 2.8.2z"/><circle cx="12" cy="12" r="3"/></svg><span>Configurações</span>
+      </button>
     </nav>
-    <div class="console-top-actions">
-      <span class="console-status"><i></i> MOTOR LOCAL</span>
-      <button class="console-profile" data-action="go" data-page="profile" aria-label="Perfil"><span class="avatar small" id="topAvatar">N</span></button>
+    <div class="ps5-account">
+      <button class="ps5-avatar" data-action="go" data-page="profile" aria-label="Abrir perfil"><span id="topAvatar">N</span></button>
+      <span class="ps5-account-status">Local</span><i aria-hidden="true"></i>
     </div>
-  </div>
+  </header>
 
-  <div class="console-hero">
-    <div class="console-hero-backdrop"></div>
-    <div class="console-hero-content">
-      <div class="console-eyebrow"><span></span> SEU ESPAÇO DIGITAL</div>
-      <h1 id="homeTitle">Seu PC.<br><em>Seu espaço.</em> NEVOZ.</h1>
-      <p>Um desktop Linux no seu Android. Abra seu ambiente e continue de onde quiser.</p>
-      <div class="console-hero-actions">
-        <button class="console-primary" data-action="go" data-page="create"><span data-icon="play"></span> Iniciar PC</button>
-        <button class="console-secondary" data-action="go" data-page="discover">Explorar NEVOZ <span>→</span></button>
-      </div>
-      <div class="console-hero-meta"><span><i></i> EXECUÇÃO NO PRÓPRIO APARELHO</span><span>SEM SERVIDOR EXTERNO</span></div>
+  <section class="ps5-hero" aria-label="Destaque NEVOZ">
+    <div class="ps5-hero-art"><img data-nevoz-visual="hero" alt="" aria-hidden="true"></div>
+    <div class="ps5-hero-shade"></div>
+    <div class="ps5-hero-copy">
+      <div class="ps5-eyebrow">SEU AMBIENTE DIGITAL</div>
+      <h1 id="homeTitle">Seu PC.<br>Seu espaço.<br>NEVOZ.</h1>
+      <p>Seu ambiente virtual, pronto para iniciar.</p>
+      <button class="ps5-start-button" data-action="open-linux"><span class="ps5-play">›</span> Iniciar PC</button>
     </div>
-    <div class="console-hero-art" aria-hidden="true"><img src="assets/nevoz-hero.png" alt=""></div>
-    <div class="console-hero-gradient"></div>
-  </div>
+  </section>
 
-  <div class="console-library-head">
-    <div><span class="console-kicker">SUA BIBLIOTECA</span><h2>Escolha seu ambiente</h2></div>
-    <button class="console-see-all" data-action="go" data-page="pcs">Meus ambientes <span>→</span></button>
-  </div>
-  <div class="console-tiles">
-    <button class="console-tile tile-windows" data-action="go" data-page="create">
-      <span class="tile-art"><span class="windows-symbol"><i></i><i></i><i></i><i></i></span><span class="tile-glow"></span></span>
-      <span class="tile-copy"><small>AMBIENTE EM PREPARAÇÃO</small><b>Windows 10</b><span>Em breve</span></span><span class="tile-arrow">↗</span>
-    </button>
-    <button class="console-tile tile-arch" data-action="go" data-page="create">
-      <span class="tile-art"><span class="arch-symbol">A</span><span class="tile-glow"></span></span>
-      <span class="tile-copy"><small>DESKTOP LINUX</small><b>Arch Linux ARM64</b><span>XFCE · Disponível</span></span><span class="tile-arrow">↗</span>
-    </button>
-    <button class="console-tile tile-debian" data-action="go" data-page="discover">
-      <span class="tile-art"><span class="debian-symbol">∞</span><span class="tile-glow"></span></span>
-      <span class="tile-copy"><small>AMBIENTE LINUX</small><b>Debian 13</b><span>Em breve</span></span><span class="tile-arrow">↗</span>
-    </button>
-    <button class="console-tile tile-apps" data-action="go" data-page="discover">
-      <span class="tile-art"><span class="apps-symbol"><i></i><i></i><i></i><i></i></span><span class="tile-glow"></span></span>
-      <span class="tile-copy"><small>SEU ESPAÇO</small><b>Aplicativos</b><span>Explore os recursos</span></span><span class="tile-arrow">↗</span>
-    </button>
-  </div>
-  <div class="console-bottom-line"><span>© 2026 NEVOZ</span><span>FEITO PARA UM NOVO ESPAÇO DIGITAL <b>✦</b></span></div>
+  <section class="ps5-library" aria-label="Ambientes disponíveis">
+    <article class="ps5-system-card windows-card">
+      <img data-nevoz-visual="windows" alt="" aria-hidden="true">
+      <div class="ps5-card-scrim"></div>
+      <h2>Windows 10</h2>
+      <div class="ps5-card-footer"><span class="ps5-status coming"><i></i> Em breve</span><button data-action="coming-soon" data-system="Windows 10">Em breve</button></div>
+    </article>
+    <article class="ps5-system-card arch-card">
+      <img data-nevoz-visual="arch" alt="" aria-hidden="true">
+      <div class="ps5-card-scrim"></div>
+      <h2>Arch Linux</h2>
+      <div class="ps5-card-footer"><span class="ps5-status available"><i></i> Disponível</span><button data-action="open-linux"><span>▷</span> Iniciar</button></div>
+    </article>
+    <article class="ps5-system-card debian-card">
+      <img data-nevoz-visual="debian" alt="" aria-hidden="true">
+      <div class="ps5-card-scrim"></div>
+      <h2>Debian 13</h2>
+      <div class="ps5-card-footer"><span class="ps5-status coming"><i></i> Em breve</span><button data-action="coming-soon" data-system="Debian 13">Em breve</button></div>
+    </article>
+  </section>
+
+  <section class="ps5-quick-access" aria-label="Acessos rápidos">
+    <h2>Acessos rápidos</h2>
+    <div class="ps5-quick-items">
+      <button data-action="start-desktop" title="Abrir o desktop Linux para acessar Arquivos">
+        <span class="quick-app-icon folder-app"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></span><b>Arquivos</b>
+      </button>
+      <button data-action="start-desktop" title="Abrir o desktop Linux para acessar o Terminal">
+        <span class="quick-app-icon terminal-app"><svg viewBox="0 0 24 24"><path d="m5 7 5 5-5 5m7 0h7"/></svg></span><b>Terminal</b>
+      </button>
+      <button data-action="start-desktop" title="Abrir o desktop Linux para acessar suas ferramentas">
+        <span class="quick-app-icon code-app"><svg viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></svg></span><b>VS Code</b>
+      </button>
+      <button data-action="start-desktop" title="Abrir o desktop Linux para acessar o navegador">
+        <span class="quick-app-icon browser-app"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span><b>Navegador</b>
+      </button>
+    </div>
+  </section>
+  <footer class="ps5-footer"><span>© 2026 NEVOZ</span><span>LOCAL DESKTOP</span></footer>
 </section>
 
 <section class="page" id="page-pcs" aria-labelledby="pcsTitle">
@@ -155,6 +123,6 @@
     </main>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="app.js"></script>
+  <script src="visuals.js"></script>\n  <script src="app.js"></script>
 </body>
 </html>
