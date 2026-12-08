@@ -41,7 +41,212 @@ class NevozApp extends StatelessWidget {
           displayColor: const Color(0xFFF4F8FF),
         ),
       ),
-      home: const NevozHome(),
+      home: const NevozBootScreen(),
+    );
+  }
+}
+
+
+class NevozBootScreen extends StatefulWidget {
+  const NevozBootScreen({super.key});
+
+  @override
+  State<NevozBootScreen> createState() => _NevozBootScreenState();
+}
+
+class _NevozBootScreenState extends State<NevozBootScreen>
+    with TickerProviderStateMixin {
+  late final AnimationController _intro;
+  late final AnimationController _pulse;
+  late final Animation<double> _fade;
+  late final Animation<double> _scale;
+  Timer? _openTimer;
+  bool _opened = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _intro = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1750),
+    );
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2100),
+    )..repeat(reverse: true);
+    _fade = CurvedAnimation(parent: _intro, curve: Curves.easeOutCubic);
+    _scale = Tween<double>(begin: .88, end: 1).animate(
+      CurvedAnimation(parent: _intro, curve: Curves.easeOutBack),
+    );
+    _intro.forward();
+    _openTimer = Timer(const Duration(milliseconds: 2250), _openHome);
+  }
+
+  void _openHome() {
+    if (!mounted || _opened) return;
+    _opened = true;
+    Navigator.of(context).pushReplacement(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, __, ___) => const NevozHome(),
+        transitionDuration: const Duration(milliseconds: 520),
+        transitionsBuilder: (_, animation, __, child) => FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _openTimer?.cancel();
+    _intro.dispose();
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: _bg,
+      body: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          Image.asset('assets/nevoz-console-hero.webp', fit: BoxFit.cover),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[
+                  Color(0xD9071B31),
+                  Color(0xEE050D19),
+                  Color(0xF9050912),
+                ],
+              ),
+            ),
+          ),
+          AnimatedBuilder(
+            animation: _pulse,
+            builder: (context, child) => Positioned(
+              left: -90 + (_pulse.value * 55),
+              top: -150 + (_pulse.value * 35),
+              child: Container(
+                width: 360,
+                height: 360,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: <Color>[
+                      _blue.withValues(alpha: .23 + _pulse.value * .12),
+                      _blue.withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          AnimatedBuilder(
+            animation: _pulse,
+            builder: (context, child) => Positioned(
+              right: -120 + (_pulse.value * 35),
+              bottom: -190,
+              child: Container(
+                width: 430,
+                height: 430,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: <Color>[
+                      const Color(0xFF35D8CF).withValues(alpha: .17),
+                      const Color(0xFF35D8CF).withValues(alpha: 0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Center(
+              child: FadeTransition(
+                opacity: _fade,
+                child: ScaleTransition(
+                  scale: _scale,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Container(
+                        width: 106,
+                        height: 106,
+                        padding: const EdgeInsets.all(13),
+                        decoration: BoxDecoration(
+                          color: const Color(0x55213F60),
+                          borderRadius: BorderRadius.circular(30),
+                          border: Border.all(color: const Color(0x775CCDF3)),
+                          boxShadow: const <BoxShadow>[
+                            BoxShadow(
+                              color: Color(0x5534B6F2),
+                              blurRadius: 38,
+                              spreadRadius: 2,
+                            ),
+                          ],
+                        ),
+                        child: Image.asset(
+                          'assets/nevoz-icon.png',
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                      const SizedBox(height: 18),
+                      const Text(
+                        'NEVOZ',
+                        style: TextStyle(
+                          fontSize: 38,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 3.2,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      const Text(
+                        'LOCAL DESKTOP EXPERIENCE',
+                        style: TextStyle(
+                          color: _cyan,
+                          fontSize: 9,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 2.6,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+                      SizedBox(
+                        width: 190,
+                        height: 3,
+                        child: AnimatedBuilder(
+                          animation: _intro,
+                          builder: (context, child) => LinearProgressIndicator(
+                            value: _intro.value,
+                            backgroundColor: Colors.white12,
+                            valueColor: const AlwaysStoppedAnimation<Color>(_cyan),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 13),
+                      Text(
+                        'INICIALIZANDO SEU AMBIENTE',
+                        style: TextStyle(
+                          color: _muted.withValues(alpha: .9),
+                          fontSize: 8,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1.7,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -94,7 +299,7 @@ const List<_SystemInfo> _systems = <_SystemInfo>[
   _SystemInfo(
     id: 'mint',
     name: 'Mint Edition',
-    subtitle: 'Debian XFCE · visual Mint',
+    subtitle: 'Debian ARM64 · visual inspirado no Mint',
     asset: 'assets/mint-console-tile.png',
     accent: Color(0xFF68D59D),
     kind: 'LINUX',
@@ -108,7 +313,7 @@ class NevozHome extends StatefulWidget {
   State<NevozHome> createState() => _NevozHomeState();
 }
 
-class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
+class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   _Page _page = _Page.home;
   String _selected = 'arch';
   Map<String, dynamic> _status = <String, dynamic>{};
@@ -116,6 +321,8 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
   bool _loadingStatus = true;
   bool _loadingLogs = false;
   bool _starting = false;
+  bool _returningFromEnvironment = false;
+  late final AnimationController _ambientPulse;
 
   _SystemInfo get _selectedSystem =>
       _systems.firstWhere((system) => system.id == _selected);
@@ -124,18 +331,31 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _ambientPulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2600),
+    )..repeat(reverse: true);
     unawaited(_refreshStatus());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _ambientPulse.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      if (_returningFromEnvironment) {
+        setState(() {
+          _returningFromEnvironment = false;
+          _starting = false;
+          _loadingLogs = false;
+          _page = _Page.home;
+        });
+      }
       unawaited(_refreshStatus());
       if (_page == _Page.diagnostics) unawaited(_loadLogs());
     }
@@ -147,6 +367,10 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
     setState(() {
       _status = status;
       _loadingStatus = false;
+      final saved = status['selectedDistro'];
+      if (saved is String && _systems.any((system) => system.id == saved)) {
+        _selected = saved;
+      }
     });
   }
 
@@ -154,14 +378,17 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
     if (_starting) return;
     setState(() => _starting = true);
     try {
+      _returningFromEnvironment = true;
       if (_selected == 'windows') {
         await NevozBridge.startWindows();
       } else {
         await NevozBridge.startLinux(_selected);
       }
     } on PlatformException catch (error) {
+      _returningFromEnvironment = false;
       _toast(error.message ?? 'Não foi possível iniciar o ambiente.');
     } catch (error) {
+      _returningFromEnvironment = false;
       _toast('Falha ao iniciar: $error');
     } finally {
       if (mounted) setState(() => _starting = false);
@@ -170,14 +397,20 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
 
   Future<void> _loadLogs() async {
     setState(() => _loadingLogs = true);
-    final logs = await NevozBridge.getInstallerLogs(
-      _selected == 'windows' ? 'debian' : _selected,
-    );
-    if (!mounted) return;
-    setState(() {
-      _logs = logs;
-      _loadingLogs = false;
-    });
+    try {
+      final logs = await NevozBridge.getInstallerLogs(
+        _selected == 'windows' ? 'debian' : _selected,
+      );
+      if (!mounted) return;
+      setState(() {
+        _logs = logs;
+        _loadingLogs = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _loadingLogs = false);
+      _toast('Não foi possível atualizar o diagnóstico: $error');
+    }
   }
 
   void _toast(String value) {
@@ -372,6 +605,29 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
             'assets/nevoz-console-hero.webp',
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => const ColoredBox(color: _panel2),
+          ),
+          Positioned(
+            right: compact ? -52 : -76,
+            top: compact ? -52 : -78,
+            child: AnimatedBuilder(
+              animation: _ambientPulse,
+              builder: (context, child) => Transform.scale(
+                scale: .88 + (_ambientPulse.value * .23),
+                child: Container(
+                  width: compact ? 150 : 230,
+                  height: compact ? 150 : 230,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: RadialGradient(
+                      colors: <Color>[
+                        system.accent.withValues(alpha: .22),
+                        system.accent.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
           const DecoratedBox(
             decoration: BoxDecoration(
