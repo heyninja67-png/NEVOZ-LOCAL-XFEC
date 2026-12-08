@@ -832,7 +832,16 @@ fn download_arch_fs(
                     }
                     Ok(extracted_count)
                 })();
-                if let Err(e) = extraction_result {"""
+                if let Err(e) = extraction_result {
+                    // Keep the completed archive. The upstream retry loop deletes it and
+                    // downloads hundreds of megabytes again after any extraction warning.
+                    let _ = fs::remove_dir_all(&extracted_dir);
+                    let _ = mpsc_sender.send(SetupMessage::Error(format!(
+                        "Extraction of the downloaded {} ARM64 base failed: {}. The archive was preserved; reopening NEVOZ will retry extraction without downloading it again.",
+                        distro_id, e
+                    )));
+                    return;
+                }"""
     if source.count(extraction_marker) != 1:
         if "Extracting Linux ARM64: {} files processed..." not in source:
             raise RuntimeError("Could not instrument root filesystem extraction progress")
@@ -1091,8 +1100,6 @@ pub fn default_distro_install(distro_id: &str) -> String {
         if let Some(launch) = get_string(env, &settings, "launch")? {
             config.command.launch = launch;
         }'''
-        } else if config.distro_id == "mint" {
-            config.command.launch = "dbus-launch --exit-with-session cinnamon-session".to_string();
     new_settings = '''        let settings = preferences(env, activity, PREFERENCES)?;
         let nevoz = preferences(env, activity, "nevoz.native")?;
         let mut config = defaults.clone();
@@ -1101,22 +1108,26 @@ pub fn default_distro_install(distro_id: &str) -> String {
             Some("mint") => "mint".to_string(),
             _ => "arch".to_string(),
         };
+        let command_preferences_name = format!("nevoz.commands.{}", config.distro_id);
+        let commands = preferences(env, activity, &command_preferences_name)?;
         if let Some(username) = get_string(env, &settings, "username")? {
             config.user.username = username;
         }
-        config.command.check = get_string(env, &settings, "check")?
+        config.command.check = get_string(env, &commands, "check")?
             .unwrap_or_else(|| default_distro_check(&config.distro_id));
-        config.command.install = get_string(env, &settings, "install")?
+        config.command.install = get_string(env, &commands, "install")?
             .unwrap_or_else(|| default_distro_install(&config.distro_id));
-        if let Some(launch) = get_string(env, &settings, "launch")? {
-            config.command.launch = launch;
-        } else if config.distro_id == "mint" {
-            config.command.launch = "dbus-launch --exit-with-session cinnamon-session".to_string();
-        }'''
+        let default_launch = if config.distro_id == "mint" {
+            "dbus-launch --exit-with-session cinnamon-wayland-session".to_string()
+        } else {
+            config.command.launch.clone()
+        };
+        config.command.launch = get_string(env, &commands, "launch")?
+            .unwrap_or(default_launch);'''
     if old_settings in settings:
         settings = settings.replace(old_settings, new_settings, 1)
-    elif 'config.distro_id = match get_string(env, &nevoz, "linux_distro")?' not in settings:
-        raise RuntimeError("Could not update Android settings for Linux distro selection")
+    elif 'let command_preferences_name = format!("nevoz.commands.{}", config.distro_id);' not in settings:
+        raise RuntimeError("Could not update Android settings for distro-specific commands")
     settings_path.write_text(settings, encoding="utf-8")
 
     setup_path = engine / "src/android/proot/setup.rs"
