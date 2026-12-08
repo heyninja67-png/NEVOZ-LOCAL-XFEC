@@ -308,8 +308,13 @@ jobs:
           grep -q 'distroArt' engine/assets/setup-progress.html
           grep -q 'NEVOZ_DISTRO=' engine/src/android/proot/setup.rs
           grep -q 'archive was preserved' engine/src/android/proot/setup.rs
+          grep -q 'nevoz_sha256_file' engine/src/android/proot/setup.rs
+          grep -q '08d74365213e647c558e561b0a2a7afb6fa3dfe345a1994c62ccac5af1a1cdc6' engine/src/android/proot/setup.rs
+          grep -q '3834a11cbc6496935760bdc20cca7e2c25724d0cd8f5e4926da8fd5ca1857918' engine/src/android/proot/setup.rs
           grep -q 'nevoz.commands.' engine/src/android/utils/settings.rs
           grep -q 'cinnamon-session-cinnamon --wayland' engine/src/android/utils/settings.rs
+          grep -q 'cinnamon-session-cinnamon' engine-integration/kotlin/com/nevoz/app/NevozFlutterActivity.kt
+          grep -q 'cinnamon-session-cinnamon' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'localdesktop-cinnamon-squeekboard.desktop' engine/src/android/proot/setup.rs
           grep -q 'Mint Edition' engine/src/android/proot/setup.rs
           grep -q 'Extracting Linux ARM64: {} files processed' engine/src/android/proot/setup.rs
@@ -322,6 +327,8 @@ jobs:
           grep -q 'BouncingScrollPhysics' flutter_ui/lib/main.dart
           grep -q 'shortLandscape' flutter_ui/lib/main.dart
           grep -q 'showMicrosoftIsoFallback' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'windows10ISO' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsIsoDownloader.kt
+          grep -q 'windows10ISO' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'REQUEST_IMPORT_ISO' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'verifyOfficialIso(temporary)' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'arch-landscape.png' engine/assets/setup-progress.html
