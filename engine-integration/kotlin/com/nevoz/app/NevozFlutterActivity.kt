@@ -87,8 +87,13 @@ class NevozFlutterActivity : FlutterActivity() {
 
     private fun isLinuxInstalled(distro: String): Boolean {
         val root = distroRoot(distro)
-        return File(root, "usr/bin/xfce4-session").isFile &&
-            File(root, "usr/bin/labwc").isFile
+        val desktopReady = if (distro == "mint") {
+            File(root, "usr/bin/cinnamon").isFile &&
+                File(root, "usr/bin/cinnamon-session-cinnamon").isFile
+        } else {
+            File(root, "usr/bin/xfce4-session").isFile
+        }
+        return desktopReady && File(root, "usr/bin/labwc").isFile
     }
 
     private fun hasLinuxRootfs(distro: String): Boolean {
