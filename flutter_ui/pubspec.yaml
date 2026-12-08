@@ -1,0 +1,20 @@
+name: nevoz_ui
+description: Native Flutter interface module for NEVOZ Local Desktop.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+flutter:
+  module:
+    androidX: true
+    androidPackage: com.nevoz.flutter_ui
+    iosBundleIdentifier: com.nevoz.flutterUi
+  assets:
+    - assets/nevoz-icon.png
+    - assets/nevoz-console-hero.webp
+    - assets/windows-console-tile.webp
+    - assets/arch-console-tile.webp
+    - assets/debian-console-tile.webp
+    - assets/mint-console-tile.png
