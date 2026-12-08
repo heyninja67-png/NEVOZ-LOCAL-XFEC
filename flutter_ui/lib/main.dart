@@ -108,7 +108,7 @@ class NevozHome extends StatefulWidget {
   State<NevozHome> createState() => _NevozHomeState();
 }
 
-class _NevozHomeState extends State<NevozHome> {
+class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
   _Page _page = _Page.home;
   String _selected = 'arch';
   Map<String, dynamic> _status = <String, dynamic>{};
@@ -123,7 +123,22 @@ class _NevozHomeState extends State<NevozHome> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_refreshStatus());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshStatus());
+      if (_page == _Page.diagnostics) unawaited(_loadLogs());
+    }
   }
 
   Future<void> _refreshStatus() async {
