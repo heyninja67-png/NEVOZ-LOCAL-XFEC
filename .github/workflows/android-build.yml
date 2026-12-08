@@ -316,6 +316,8 @@ jobs:
           grep -q 'cinnamon-session-cinnamon' engine-integration/kotlin/com/nevoz/app/NevozFlutterActivity.kt
           grep -q 'cinnamon-session-cinnamon' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'localdesktop-cinnamon-squeekboard.desktop' engine/src/android/proot/setup.rs
+          grep -q 'distro_id != "mint"' engine/src/android/proot/setup.rs
+          grep -q 'labwc_dir = if distro_id == "mint"' engine/src/android/proot/setup.rs
           grep -q 'Mint Edition' engine/src/android/proot/setup.rs
           grep -q 'Extracting Linux ARM64: {} files processed' engine/src/android/proot/setup.rs
           grep -q 'VOLTAR AO NEVOZ' engine/assets/setup-progress.html
