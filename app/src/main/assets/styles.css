@@ -85,3 +85,73 @@ body.home-console #page-home.active{display:flex}
 @media(max-height:500px) and (orientation:landscape){.console-home{padding-top:10px;padding-bottom:10px}.console-top{height:47px;min-height:47px}.console-brand .brand-mark{width:32px;height:32px}.console-hero{min-height:clamp(205px,42vh,270px);margin:10px 0 15px}.console-hero-content{padding:23px 0 18px 30px}.console-hero h1{font-size:clamp(27px,5vh,39px);margin:9px 0}.console-hero-content>p{font-size:10px;max-width:340px}.console-hero-actions{margin-top:13px}.console-primary,.console-secondary{height:34px;font-size:10px}.console-hero-meta{margin-top:12px}.console-library-head{margin-bottom:8px}.console-library-head h2{font-size:17px}.console-tiles{gap:9px}.console-tile{min-height:112px}.tile-art{height:59px}.tile-copy{padding:7px 9px}.console-bottom-line{padding-top:9px}}
 @media(max-width:560px) and (orientation:landscape){.console-home{padding:9px 13px 8px}.console-top{gap:12px;height:43px;min-height:43px}.console-brand .brand-mark{width:30px;height:30px}.console-nav{gap:11px}.console-nav-item{font-size:8px;gap:4px}.console-nav-item svg{width:12px;height:12px}.console-profile{width:31px;height:31px}.console-hero{min-height:190px;margin:8px 0 12px;border-radius:14px}.console-hero-content{width:63%;padding:18px 0 13px 18px}.console-eyebrow{font-size:7px}.console-hero h1{font-size:27px;letter-spacing:-1px}.console-hero-content>p{font-size:8px;max-width:250px}.console-hero-actions{margin-top:10px;gap:7px}.console-primary,.console-secondary{height:29px;padding:0 10px;font-size:8px}.console-hero-meta{font-size:6px;margin-top:9px;gap:9px}.console-hero-art{width:48%}.console-library-head h2{font-size:14px}.console-kicker{font-size:6px}.console-see-all{font-size:8px}.console-tiles{gap:6px}.console-tile{min-height:95px;border-radius:8px}.tile-art{height:47px}.tile-copy{padding:6px 7px;gap:3px}.tile-copy small{font-size:5px}.tile-copy b{font-size:8px}.tile-copy>span{font-size:6px}.tile-arrow{right:6px;bottom:8px;font-size:11px}.console-bottom-line{font-size:5px;padding-top:7px}}
 @media(orientation:portrait){body.home-console .app-shell{display:none}.console-home{display:none!important}}
+
+/* NEVOZ home — faithful composition from individual Canva artwork crops, not a flattened screenshot */
+body.home-console{background:#030912}
+body.home-console .app-shell{display:flex;background:#030912}
+body.home-console .sidebar,
+body.home-console .main-area>.topbar,
+body.home-console .app-footer{display:none!important}
+body.home-console .main-area{height:100dvh;min-width:0;overflow:hidden}
+body.home-console .page-scroll{height:100%;flex:1;padding:0;overflow:auto;scrollbar-width:none;background:#030912}
+body.home-console .page-scroll::-webkit-scrollbar{display:none}
+body.home-console .nevoz-ps5-home.active{display:flex!important}
+.nevoz-ps5-home{position:relative;width:100%;max-width:none;min-height:100%;height:100%;overflow:hidden;flex-direction:column;gap:0;padding:clamp(14px,2.1vh,24px) clamp(22px,4.2vw,68px) 12px;color:#f4f8ff;background:radial-gradient(ellipse at 70% 38%,rgba(0,74,134,.14),transparent 42%),linear-gradient(115deg,#030a12 0%,#061321 50%,#020711 100%);font-family:Inter,Roboto,"Segoe UI",Arial,sans-serif}
+.ps5-topbar{height:64px;min-height:64px;display:grid;grid-template-columns:150px minmax(0,1fr) 150px;align-items:center;gap:16px;position:relative;z-index:8;border-bottom:1px solid rgba(70,154,221,.08)}
+.ps5-wordmark{justify-self:start;display:flex;align-items:center;background:none;border:0;padding:0;color:#f5f8ff;font-size:clamp(22px,2.2vw,34px);font-weight:850;letter-spacing:-1.4px}
+.ps5-wordmark b{color:#20b8ff}
+.ps5-nav{height:100%;display:flex;align-items:center;justify-content:center;gap:clamp(14px,3.1vw,52px);min-width:0}
+.ps5-nav-item{position:relative;height:100%;display:flex;align-items:center;gap:9px;padding:0 3px;border:0;background:none;color:#d1d8e4;font-size:clamp(10px,.98vw,14px);font-weight:700;white-space:nowrap;transition:color .18s}
+.ps5-nav-item svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.94}
+.ps5-nav-item:first-child svg{fill:currentColor;stroke:none}
+.ps5-nav-item.active,.ps5-nav-item:hover{color:#fff}
+.ps5-nav-item.active:after{content:"";position:absolute;left:-8px;right:-8px;bottom:-1px;height:3px;background:#18baff;box-shadow:0 0 15px rgba(22,174,255,.8);border-radius:4px}
+.ps5-account{justify-self:end;display:flex;align-items:center;gap:11px;white-space:nowrap}
+.ps5-avatar{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(68,176,255,.35);background:radial-gradient(circle at 35% 30%,#50d8ff,#1555a5 55%,#09152e);color:#fff;font-weight:800}
+.ps5-account-status{font-size:12px;font-weight:750;color:#eff7ff}
+.ps5-account>i{width:9px;height:9px;background:#03e4d3;border-radius:50%;box-shadow:0 0 13px rgba(0,228,211,.75)}
+.ps5-hero{position:relative;isolation:isolate;flex:1 1 auto;min-height:250px;max-height:clamp(285px,48vh,500px);margin:0 -1.7vw 13px;overflow:hidden}
+.ps5-hero-art{position:absolute;z-index:0;inset:0 0 0 29%;display:flex;align-items:center;justify-content:flex-end;overflow:hidden}
+.ps5-hero-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:center center;filter:saturate(1.12) contrast(1.06)}
+.ps5-hero-shade{position:absolute;z-index:1;inset:0;background:linear-gradient(90deg,#030b14 0%,rgba(3,11,20,.98) 20%,rgba(3,11,20,.83) 37%,rgba(3,11,20,.18) 67%,rgba(3,11,20,.04) 100%),linear-gradient(0deg,rgba(1,7,15,.68),transparent 35%,rgba(1,7,15,.16))}
+.ps5-hero-copy{position:relative;z-index:3;width:min(39%,500px);padding:clamp(27px,5.2vh,66px) 0 28px clamp(16px,2vw,30px)}
+.ps5-eyebrow{color:#5dcaff;font-size:9px;font-weight:800;letter-spacing:2px;margin-bottom:13px}
+.ps5-hero-copy h1{font-size:clamp(33px,3.55vw,56px);line-height:1.06;letter-spacing:-1.7px;margin:0 0 17px;color:#f6f8ff;font-weight:820}
+.ps5-hero-copy p{font-size:clamp(11px,1.14vw,16px);line-height:1.5;margin:0;color:#e0e8f3;max-width:390px}
+.ps5-start-button{height:54px;min-width:224px;display:inline-flex;align-items:center;justify-content:center;gap:16px;margin-top:24px;padding:0 24px;border:2px solid #21b9ff;border-radius:15px;background:linear-gradient(180deg,#148bff,#0755ed);box-shadow:0 0 0 1px rgba(140,224,255,.16),0 0 22px rgba(0,135,255,.62),inset 0 1px 0 rgba(255,255,255,.32);color:#fff;font-size:16px;font-weight:800;transition:transform .18s,filter .18s}
+.ps5-start-button:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.ps5-play{font-size:31px;line-height:1;font-weight:400}
+.ps5-library{position:relative;z-index:4;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.5vw,22px);flex:0 0 clamp(126px,24vh,226px);min-height:126px;margin:0 0 16px}
+.ps5-system-card{position:relative;min-width:0;overflow:hidden;border:1px solid rgba(51,151,245,.5);border-radius:14px;background:#061426;box-shadow:0 8px 20px rgba(0,0,0,.22),inset 0 0 0 1px rgba(130,194,255,.06);isolation:isolate}
+.ps5-system-card>img{position:absolute;z-index:-2;inset:0;width:100%;height:100%;object-fit:cover;object-position:center center;display:block;transition:transform .4s}
+.ps5-system-card:hover>img{transform:scale(1.035)}
+.ps5-system-card .ps5-card-scrim{position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgba(3,12,25,.42) 0%,rgba(3,10,20,.02) 44%,rgba(2,8,16,.85) 100%)}
+.ps5-system-card h2{position:relative;margin:15px 15px 0;font-size:clamp(14px,1.38vw,21px);font-weight:780;letter-spacing:-.35px;color:#f7faff;text-shadow:0 2px 7px rgba(0,0,0,.55)}
+.ps5-card-footer{position:absolute;left:14px;right:14px;bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:9px}
+.ps5-status{display:inline-flex;align-items:center;gap:8px;font-size:clamp(9px,.9vw,13px);font-weight:750;color:#f5f8ff;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.ps5-status i{width:9px;height:9px;border-radius:50%;background:#04e5d0;box-shadow:0 0 10px rgba(4,229,208,.65)}
+.ps5-status.coming i{background:#95a9be;box-shadow:0 0 7px rgba(149,169,190,.45)}
+.ps5-card-footer button{height:35px;min-width:108px;padding:0 13px;border:1.5px solid #188cff;border-radius:11px;background:rgba(1,12,29,.65);color:#fff;font-size:12px;font-weight:750;white-space:nowrap}
+.ps5-card-footer button:hover{background:#0759c9}
+.ps5-card-footer button span{font-size:17px;margin-right:5px}
+.windows-card{border-color:rgba(36,124,250,.55)}
+.arch-card{border-color:rgba(42,154,255,.44)}
+.debian-card{border-color:rgba(213,79,147,.4);background:#1a1022}
+.ps5-quick-access{display:grid;grid-template-columns:160px minmax(0,1fr);align-items:center;gap:18px;flex:0 0 clamp(57px,10vh,84px);min-height:54px}
+.ps5-quick-access h2{margin:0;font-size:clamp(12px,1.05vw,15px);font-weight:800;white-space:nowrap}
+.ps5-quick-items{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ps5-quick-items button{min-width:0;height:clamp(49px,7.5vh,74px);display:flex;align-items:center;gap:12px;padding:0 14px;border:1px solid rgba(130,174,219,.09);border-radius:12px;background:linear-gradient(135deg,rgba(15,28,43,.94),rgba(7,16,28,.93));color:#f1f6ff;text-align:left;box-shadow:0 7px 20px rgba(0,0,0,.17);transition:transform .18s,border-color .18s}
+.ps5-quick-items button:hover{transform:translateY(-2px);border-color:rgba(41,174,255,.45)}
+.ps5-quick-items b{font-size:clamp(10px,1vw,14px);font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.quick-app-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:8px;background:rgba(40,143,255,.1);color:#2faaff}
+.quick-app-icon svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.folder-app svg{fill:#178cff;stroke:#1686f7}
+.terminal-app{background:rgba(161,189,220,.15);color:#eaf6ff}
+.code-app{background:rgba(107,79,255,.14);color:#a98bff}
+.browser-app{color:#1d9bff}
+.ps5-footer{display:flex;align-items:center;justify-content:space-between;flex:0 0 19px;padding-top:8px;color:#51657e;font-size:7px;letter-spacing:1.2px}
+@media(max-width:900px){.ps5-topbar{grid-template-columns:100px minmax(0,1fr) 94px;gap:8px}.ps5-nav{gap:clamp(8px,1.8vw,20px)}.ps5-nav-item{gap:5px;font-size:9px}.ps5-nav-item svg{width:17px;height:17px}.ps5-avatar{width:36px;height:36px}.ps5-account{gap:7px}.ps5-account-status{font-size:10px}.ps5-quick-access{grid-template-columns:125px minmax(0,1fr);gap:10px}.ps5-quick-items{gap:7px}.ps5-quick-items button{padding:0 9px;gap:8px}.quick-app-icon{width:28px;height:28px;flex-basis:28px}.quick-app-icon svg{width:21px;height:21px}}
+@media(max-height:500px) and (orientation:landscape){.nevoz-ps5-home{padding-top:7px;padding-bottom:5px}.ps5-topbar{height:45px;min-height:45px}.ps5-wordmark{font-size:22px}.ps5-nav-item svg{width:15px;height:15px}.ps5-hero{min-height:180px;max-height:38vh;margin-bottom:8px}.ps5-hero-copy{padding-top:16px;padding-bottom:12px}.ps5-hero-copy h1{font-size:clamp(25px,5.7vh,35px);margin-bottom:9px}.ps5-hero-copy p{font-size:9px}.ps5-start-button{height:34px;min-width:148px;border-radius:9px;font-size:11px;margin-top:12px;gap:9px}.ps5-play{font-size:22px}.ps5-library{flex-basis:clamp(92px,24vh,124px);min-height:90px;margin-bottom:8px;gap:8px}.ps5-system-card h2{margin:8px 9px 0;font-size:11px}.ps5-card-footer{left:9px;right:9px;bottom:7px}.ps5-card-footer button{height:26px;min-width:70px;padding:0 7px;font-size:8px;border-radius:8px}.ps5-status{font-size:8px;gap:5px}.ps5-status i{width:6px;height:6px}.ps5-quick-access{grid-template-columns:118px minmax(0,1fr);flex-basis:42px;min-height:40px}.ps5-quick-access h2{font-size:9px}.ps5-quick-items button{height:38px;border-radius:8px;padding:0 7px;gap:6px}.ps5-quick-items b{font-size:8px}.quick-app-icon{width:22px;height:22px;flex-basis:22px}.quick-app-icon svg{width:17px;height:17px}.ps5-footer{display:none}}
+@media(max-width:650px) and (orientation:landscape){.nevoz-ps5-home{padding-left:14px;padding-right:14px}.ps5-topbar{grid-template-columns:64px minmax(0,1fr) 63px}.ps5-wordmark{font-size:17px;letter-spacing:-.8px}.ps5-nav{gap:7px}.ps5-nav-item{font-size:7px;gap:3px}.ps5-nav-item svg{width:12px;height:12px}.ps5-account-status{display:none}.ps5-avatar{width:28px;height:28px}.ps5-hero{margin-left:-5px;margin-right:-5px}.ps5-hero-copy{width:45%;padding-left:12px}.ps5-hero-copy h1{font-size:clamp(21px,5vh,30px)}.ps5-hero-copy p{font-size:8px}.ps5-hero-art{left:32%}.ps5-library{gap:6px}.ps5-system-card h2{font-size:9px}.ps5-card-footer{left:6px;right:6px}.ps5-card-footer button{min-width:55px;font-size:7px;padding:0 5px}.ps5-status{font-size:7px}.ps5-quick-access{grid-template-columns:90px minmax(0,1fr);gap:6px}.ps5-quick-access h2{font-size:7px}.ps5-quick-items{gap:5px}.ps5-quick-items button{height:34px;padding:0 5px;gap:4px}.ps5-quick-items b{font-size:7px}.quick-app-icon{width:18px;height:18px;flex-basis:18px}.quick-app-icon svg{width:14px;height:14px}}
+@media(orientation:portrait){body.home-console .app-shell{display:none}.nevoz-ps5-home{display:none!important}}
+@media(prefers-reduced-motion:reduce){.ps5-system-card>img,.ps5-quick-items button,.ps5-start-button{transition:none}}
