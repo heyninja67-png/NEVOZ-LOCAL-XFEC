@@ -887,14 +887,14 @@ pub const DEBIAN_FS_ARCHIVE: &str = "https://github.com/termux/proot-distro/rele
 
 pub fn rootfs_archive_url(distro_id: &str) -> &'static str {
     match distro_id {
-        "debian" => DEBIAN_FS_ARCHIVE,
+        "debian" | "mint" => DEBIAN_FS_ARCHIVE,
         _ => ARCH_FS_ARCHIVE,
     }
 }
 
 pub fn rootfs_extracted_dir(distro_id: &str) -> &'static str {
     match distro_id {
-        "debian" => "debian-trixie-aarch64",
+        "debian" | "mint" => "debian-trixie-aarch64",
         _ => "archlinux-aarch64",
     }
 }
@@ -902,13 +902,15 @@ pub fn rootfs_extracted_dir(distro_id: &str) -> &'static str {
 pub fn default_distro_check(distro_id: &str) -> String {
     match distro_id {
         "debian" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-settings-manager && command -v xfce4-terminal && command -v thunar && command -v xfdesktop && command -v labwc && command -v wlr-randr && command -v Xwayland && command -v pipewire && command -v wl-paste && command -v squeekboard && command -v firefox-esr".to_string(),
+        "mint" => "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-settings-manager && command -v xfce4-terminal && command -v thunar && command -v xfdesktop && command -v labwc && command -v wlr-randr && command -v Xwayland && command -v pipewire && command -v wl-paste && command -v squeekboard && command -v firefox-esr && command -v plank && test -d /usr/share/icons/Papirus-Dark && test -d /usr/share/themes/Arc-Dark && dpkg-query -W -f='${Status}' xfce4-whiskermenu-plugin 2>/dev/null | grep -q 'install ok installed'".to_string(),
         _ => "pacman -Q ttf-dejavu && pacman -Q xfce4-session && pacman -Q xfce4-panel && pacman -Q xfce4-settings && pacman -Q xfce4-terminal && pacman -Q thunar && pacman -Q xfdesktop && pacman -Q xfconf && pacman -Q labwc && pacman -Q wlr-randr && pacman -Q xorg-xwayland && pacman -Q pipewire && pacman -Q pipewire-audio && pacman -Q pipewire-alsa && pacman -Q wl-clipboard && pacman -Q squeekboard && pacman -Q firefox".to_string(),
     }
 }
 
 pub fn default_distro_install(distro_id: &str) -> String {
     match distro_id {
-        "debian" => "set -e; mkdir -p /etc/apt/apt.conf.d; printf 'Acquire::Queue-Mode \"access\";\\nAcquire::Retries \"3\";\\nAcquire::Languages \"none\";\\n' > /etc/apt/apt.conf.d/99nevoz-download; printf '#!/bin/sh\\nexit 101\\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard squeekboard fonts-dejavu-core firefox-esr; apt-get clean; rm -rf /var/lib/apt/lists/*".to_string(),
+        "debian" => "set -e; mkdir -p /etc/apt/apt.conf.d; printf 'Acquire::Queue-Mode \\"access\\";\\nAcquire::Retries \\"3\\";\\nAcquire::Languages \\"none\\";\\n' > /etc/apt/apt.conf.d/99nevoz-download; printf '#!/bin/sh\\nexit 101\\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard squeekboard fonts-dejavu-core firefox-esr; apt-get clean; rm -rf /var/lib/apt/lists/*".to_string(),
+        "mint" => "set -e; mkdir -p /etc/apt/apt.conf.d; printf 'Acquire::Queue-Mode \\"access\\";\\nAcquire::Retries \\"3\\";\\nAcquire::Languages \\"none\\";\\n' > /etc/apt/apt.conf.d/99nevoz-download; printf '#!/bin/sh\\nexit 101\\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard squeekboard fonts-dejavu-core firefox-esr xfce4-whiskermenu-plugin plank arc-theme papirus-icon-theme; apt-get clean; rm -rf /var/lib/apt/lists/*".to_string(),
         _ => "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard squeekboard firefox".to_string(),
     }
 }
@@ -1019,6 +1021,7 @@ pub fn default_distro_install(distro_id: &str) -> String {
         let mut config = defaults.clone();
         config.distro_id = match get_string(env, &nevoz, "linux_distro")?.as_deref() {
             Some("debian") => "debian".to_string(),
+            Some("mint") => "mint".to_string(),
             _ => "arch".to_string(),
         };
         if let Some(username) = get_string(env, &settings, "username")? {
@@ -1045,7 +1048,9 @@ pub fn default_distro_install(distro_id: &str) -> String {
     let extracted_dir = context.data_dir.join("archlinux-aarch64");'''
     new_temp = '''    let distro_id = context.local_config.distro_id.clone();
     // Keep the historical Arch archive filename so partial downloads from old NEVOZ builds resume.
-    let archive_name = if distro_id == "arch" { "archlinux-fs.tar.xz" } else { "debian-fs.tar.xz" };
+    let archive_name = if distro_id == "arch" { "archlinux-fs.tar.xz" }
+        else if distro_id == "mint" { "mint-fs.tar.xz" }
+        else { "debian-fs.tar.xz" };
     let temp_file = context.data_dir.join(archive_name);
     let partial_file = context.data_dir.join(format!("{archive_name}.part"));
     let fs_root = Path::new(arch_fs_root());
@@ -1272,6 +1277,94 @@ def add_java_bridge(root: Path, engine: Path) -> None:
 
 
 
+
+def patch_install_diagnostics(engine: Path) -> None:
+    """Persist full APT output (stdout + stderr) so failures can be diagnosed in-app."""
+    process_path = engine / "src/android/proot/process.rs"
+    process = process_path.read_text(encoding="utf-8")
+    old_command = '        process.arg("-c").arg(&self.command);'
+    new_command = '''        // In streamed install commands, merge stderr into stdout so the diagnostic
+        // callback receives the original APT/pacman error lines as well.
+        if self.log.is_some() {
+            process.arg("-c").arg(format!("{} 2>&1", self.command));
+        } else {
+            process.arg("-c").arg(&self.command);
+        }'''
+    if old_command in process:
+        process = process.replace(old_command, new_command, 1)
+    elif 'format!("{} 2>&1", self.command)' not in process:
+        raise RuntimeError("Could not merge installer stderr into the streamed output")
+    process_path.write_text(process, encoding="utf-8")
+
+    setup_path = engine / "src/android/proot/setup.rs"
+    setup = setup_path.read_text(encoding="utf-8")
+    start_marker = "fn install_dependencies(options: &SetupOptions) -> StageOutput {"
+    end_marker = "\n}\n\n/// Drop the offline User Manual"
+    start = setup.find(start_marker)
+    end = setup.find(end_marker, start)
+    if start < 0 or end < 0:
+        raise RuntimeError("Could not locate install_dependencies for diagnostic logging")
+    block = setup[start:end]
+    block = block.replace(
+        "    let context = get_application_context();",
+        '''    let context = get_application_context();
+    let distro_id = context.local_config.distro_id.clone();
+    let diagnostic_dir = context.data_dir.join("nevoz-logs");
+    let _ = fs::create_dir_all(&diagnostic_dir);
+    let log_path = diagnostic_dir.join(format!("{}-install.log", distro_id));
+    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(&log_path) {
+        let _ = writeln!(file, "\\n--- NEVOZ {} install session ---", distro_id);
+    }''',
+        1,
+    )
+    block = block.replace("const MAX_INSTALL_ATTEMPTS: usize = 10;", "const MAX_INSTALL_ATTEMPTS: usize = 3;", 1)
+    old_install = '''            let sender = mpsc_sender.clone();
+            ArchProcess {
+                command: install.clone(),
+                user: None,
+                log: Some(Arc::new(move |it| {
+                    sender
+                        .send(SetupMessage::Progress(it))
+                        .expect("Failed to send log message");
+                })),
+            }
+            .run();'''
+    new_install = '''            let sender = mpsc_sender.clone();
+            let callback_log_path = log_path.clone();
+            let install_output = ArchProcess {
+                command: install.clone(),
+                user: None,
+                log: Some(Arc::new(move |it| {
+                    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(&callback_log_path) {
+                        let _ = writeln!(file, "{}", it);
+                    }
+                    let _ = sender.send(SetupMessage::Progress(it));
+                })),
+            }
+            .run();
+            if !install_output.status.success() {
+                if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(&log_path) {
+                    let _ = writeln!(file, "APT/pacman transaction exited with status: {}", install_output.status);
+                }
+            }'''
+    if old_install not in block:
+        if "callback_log_path" not in block:
+            raise RuntimeError("Could not safely attach persistent installer log callback")
+    else:
+        block = block.replace(old_install, new_install, 1)
+    old_error = '''                    "Failed to install desktop dependencies after {} attempts. Please check your net connection and try restarting the app.",
+                    MAX_INSTALL_ATTEMPTS'''
+    new_error = '''                    "Failed to install desktop dependencies after {} attempts. Diagnostic log: {}",
+                    MAX_INSTALL_ATTEMPTS,
+                    log_path.display()'''
+    if old_error in block:
+        block = block.replace(old_error, new_error, 1)
+    elif "Diagnostic log:" not in block:
+        raise RuntimeError("Could not include the diagnostic path in the installer error")
+    setup = setup[:start] + block + setup[end:]
+    setup_path.write_text(setup, encoding="utf-8")
+
+
 def patch_flutter_gradle(engine: Path) -> None:
     """Expose the Flutter add-to-app AAR repository to xbuild's generated Gradle project."""
     settings_path = engine / "patches/xbuild/xbuild/src/gradle/settings.gradle"
@@ -1318,6 +1411,7 @@ def main() -> int:
     patch_lean_install(engine)
     patch_multi_distro_support(engine)
     patch_fast_arch_download(engine)
+    patch_install_diagnostics(engine)
     disable_telemetry(engine)
     patch_mobile_keyboard(engine)
     patch_low_memory_rendering(engine)
