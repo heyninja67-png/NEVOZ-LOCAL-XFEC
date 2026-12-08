@@ -1110,6 +1110,8 @@ pub fn default_distro_install(distro_id: &str) -> String {
             .unwrap_or_else(|| default_distro_install(&config.distro_id));
         if let Some(launch) = get_string(env, &settings, "launch")? {
             config.command.launch = launch;
+        } else if config.distro_id == "mint" {
+            config.command.launch = "dbus-launch --exit-with-session cinnamon-session".to_string();
         }'''
     if old_settings in settings:
         settings = settings.replace(old_settings, new_settings, 1)
