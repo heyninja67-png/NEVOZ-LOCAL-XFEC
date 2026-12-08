@@ -234,7 +234,7 @@ def configure_manifest(engine: Path) -> None:
         "org.apache.commons:commons-compress:1.26.0",
         "org.tukaani:xz:1.9",
         "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1",
-        "com.nevoz.flutter_ui:flutter_release:1.0",
+        "com.nevoz.flutter_ui:flutter_debug:1.0",
     ):
         if dependency not in dependencies:
             dependencies.append(dependency)
@@ -1417,7 +1417,7 @@ def main() -> int:
     patch_low_memory_rendering(engine)
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
-    print("Launcher: com.nevoz.app.MainActivity | Linux desktop: android.app.NativeActivity")
+    print("Launcher: com.nevoz.app.NevozFlutterActivity | Linux desktop: android.app.NativeActivity")
     print("UI: Flutter AAR hosted by the existing Android application")
     print("Guests: Arch Linux ARM64, Debian Trixie ARM64, Mint-styled Debian XFCE and separate Windows 10 QEMU TCG VM")
     return 0
