@@ -94,7 +94,7 @@ h1{font-size:clamp(23px,3.2vw,43px);line-height:1.04;letter-spacing:-1.2px;margi
 <h1 id="heroTitle">Preparando seu<br>ambiente.</h1>
 <p class="desc" id="heroDesc">O NEVOZ está configurando o sistema e preparando a área de trabalho local.</p>
 </div>
-<div class="art"><img class="scene" id="sceneArt" src="arch-landscape.png" alt=""><img class="systemLogo" id="distroArt" src="archlinux.png" alt="Sistema selecionado"></div>
+<div class="art"><img class="scene" id="sceneArt" src="nevoz-waterwall.png" alt=""><img class="systemLogo" id="distroArt" src="nevoz-icon.png" alt="Sistema selecionado"></div>
 <div class="featureBottom"><span class="chip primary" id="systemChip">LINUX ARM64</span><span class="chip">XFCE DESKTOP</span></div>
 </article>
 <section class="progressPanel">
@@ -178,8 +178,8 @@ ws.onmessage=e=>{
   const downloadPercent=msg.match(/Downloading (?:Arch Linux|Debian 13|Mint Edition|Linux) ARM64:\s*([0-9]{1,3})%/i);
   const packageStep=msg.match(/\(([0-9]+)\/([0-9]+)\)\s*(installing|upgrading|removing)/i);
   const permissionWarning=/warning given when extracting .*Can't set permissions to 0777/i.test(msg);
-  if(downloadPercent){shown=Number(downloadPercent[1])/100*15;phase=selected==="debian"?"Baixando a base do Debian 13":"Baixando a base do Arch Linux";step=0}
-  else if(download){shown=Math.max(0,Math.min(1,Number(download[1])/Math.max(1,Number(download[2]))))*15;phase=selected==="debian"?"Baixando a base do Debian 13":"Baixando a base do Arch Linux";step=0}
+  if(downloadPercent){shown=Number(downloadPercent[1])/100*15;phase=selected==="debian"?"Baixando a base do Debian 13":selected==="mint"?"Preparando a base da Mint Edition":"Baixando a base do Arch Linux";step=0}
+  else if(download){shown=Math.max(0,Math.min(1,Number(download[1])/Math.max(1,Number(download[2]))))*15;phase=selected==="debian"?"Baixando a base do Debian 13":selected==="mint"?"Preparando a base da Mint Edition":"Baixando a base do Arch Linux";step=0}
   else if(/Downloading .* parallel connections/i.test(msg)){shown=1;indeterminate=true;phase="Conectando aos repositórios Linux";step=0}
   else if(/Extracting|Preparing extraction/i.test(msg)){shown=15;indeterminate=true;phase="Extraindo o sistema de arquivos";step=0}
   if(permissionWarning){indeterminate=true;phase="Ajustando permissões compatíveis com Android";}
@@ -188,7 +188,7 @@ ws.onmessage=e=>{
   else if(/firefox|browser|navegador/i.test(msg)){shown=Math.max(64,stage);indeterminate=true;phase="Configurando o navegador";step=2}
   else if(stage>=15&&stage<70){shown=stage;indeterminate=true;phase="Instalando e configurando o desktop";step=1}
   else if(stage>=70){shown=stage;phase="Finalizando a configuração";step=3}
-  shown=Math.max(0,Math.min(99.5,shown));
+  shown=stage>=100?100:Math.max(0,Math.min(99.5,shown));
   fill.style.width=shown+"%";fill.classList.toggle("busy",indeterminate);
   percent.textContent=indeterminate?"…":Math.round(shown)+"%";
   percent.classList.toggle("waiting",indeterminate);
@@ -201,7 +201,7 @@ ws.onmessage=e=>{
  }catch(_){message.textContent="Resposta inválida recebida do instalador."}
 };
 ws.onerror=()=>{status.textContent="Falha de comunicação";message.textContent="Verifique a conexão e tente abrir o desktop novamente.";footerState.textContent="ERRO DE CONEXÃO"};
-ws.onclose=()=>{if(percent.textContent!=="100%")footerState.textContent="CONEXÃO ENCERRADA"};
+ws.onclose=()=>{if(status.textContent!=="Instalação concluída")footerState.textContent="CONEXÃO ENCERRADA"};
 })();
 </script></body></html>'''
 
