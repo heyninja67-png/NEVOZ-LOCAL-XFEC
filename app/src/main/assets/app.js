@@ -315,3 +315,5 @@
     } catch (_) { /* A orientação já é travada pelo Android no APK. */ }
   }, { once: true });
 })();
+
+// Console home visual mode is initialized before the first render.
