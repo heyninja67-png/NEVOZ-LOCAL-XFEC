@@ -815,6 +815,43 @@ fn download_arch_fs(
     source = source.replace("Extracting Arch Linux FS...", "Extracting Linux ARM64 system files...")
     source = source.replace("Failed to extract Arch Linux FS:", "Failed to extract Linux ARM64 root filesystem:")
 
+    extraction_progress_marker = """                mpsc_sender
+                    .send(SetupMessage::Progress(
+                        "Extracting Arch Linux FS...".to_string(),
+                    ))
+                    .expect("Failed to send log message");"""
+    checksum_gate = r"""                let expected_sha256 = if distro_id == "arch" {
+                    "08d74365213e647c558e561b0a2a7afb6fa3dfe345a1994c62ccac5af1a1cdc6"
+                } else {
+                    "3834a11cbc6496935760bdc20cca7e2c25724d0cd8f5e4926da8fd5ca1857918"
+                };
+                let actual_sha256 = match nevoz_sha256_file(&temp_file) {
+                    Ok(value) => value,
+                    Err(error) => {
+                        let _ = mpsc_sender.send(SetupMessage::Error(format!(
+                            "Could not verify the downloaded {} ARM64 base: {}",
+                            distro_id, error
+                        )));
+                        return;
+                    }
+                };
+                if actual_sha256 != expected_sha256 {
+                    let _ = fs::remove_file(&temp_file);
+                    let _ = mpsc_sender.send(SetupMessage::Error(format!(
+                        "The downloaded {} ARM64 base failed its official SHA-256 check. The invalid archive was removed; try the download again.",
+                        distro_id
+                    )));
+                    return;
+                }"""
+    if source.count(extraction_progress_marker) == 1:
+        source = source.replace(
+            extraction_progress_marker,
+            checksum_gate + "\n\n" + extraction_progress_marker,
+            1,
+        )
+    elif "nevoz_sha256_file(&temp_file)" not in source:
+        raise RuntimeError("Could not insert the rootfs SHA-256 validation before extraction")
+
     extraction_marker = '                if let Err(e) = archive.unpack(context.data_dir.clone()) {'
     extraction_replacement = r"""                let extraction_result = (|| -> std::io::Result<u64> {
                     let entries = archive.entries()?;
@@ -1133,6 +1170,27 @@ pub fn default_distro_install(distro_id: &str) -> String {
     setup_path = engine / "src/android/proot/setup.rs"
     setup = setup_path.read_text(encoding="utf-8")
     setup = setup.replace("CommandConfig, ARCH_FS_ARCHIVE, DOCS_HOME_URL,", "CommandConfig, DOCS_HOME_URL,")
+    if "use sha2::{Digest, Sha256};" not in setup:
+        setup = setup.replace(
+            "use tar::Archive;",
+            "use sha2::{Digest, Sha256};\nuse tar::Archive;",
+            1,
+        )
+    hash_helper = r"""fn nevoz_sha256_file(path: &Path) -> std::io::Result<String> {
+    let mut file = File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 1024 * 1024];
+    loop {
+        let count = file.read(&mut buffer)?;
+        if count == 0 { break; }
+        hasher.update(&buffer[..count]);
+    }
+    Ok(hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+"""
+    if "fn nevoz_sha256_file(" not in setup:
+        setup = setup.replace("fn setup_arch_fs(options: &SetupOptions) -> StageOutput {", hash_helper + "fn setup_arch_fs(options: &SetupOptions) -> StageOutput {", 1)
     old_labwc_dir = '    let labwc_dir = home_dir.join(".config/xfce4/labwc");'
     new_labwc_dir = """    let distro_id = get_application_context().local_config.distro_id.clone();
     let labwc_dir = if distro_id == "mint" {
