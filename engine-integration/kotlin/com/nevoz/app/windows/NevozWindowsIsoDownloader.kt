@@ -94,7 +94,7 @@ class NevozWindowsIsoDownloader {
             val linksResponse = JSONObject(
                 request(
                     linksUrl,
-                    referer = "https://www.microsoft.com/software-download/windows11"
+                    referer = "https://www.microsoft.com/pt-br/software-download/windows10ISO"
                 )
             )
             throwMicrosoftError(linksResponse)
