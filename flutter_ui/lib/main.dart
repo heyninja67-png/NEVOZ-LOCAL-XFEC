@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -58,28 +59,53 @@ class _NevozBootScreenState extends State<NevozBootScreen>
     with TickerProviderStateMixin {
   late final AnimationController _intro;
   late final AnimationController _pulse;
+  late final AnimationController _orbit;
+  late final AnimationController _scan;
   late final Animation<double> _fade;
   late final Animation<double> _scale;
   Timer? _openTimer;
+  Timer? _messageTimer;
+  int _messageIndex = 0;
   bool _opened = false;
+
+  static const List<String> _bootMessages = <String>[
+    'PREPARANDO A INTERFACE',
+    'ORGANIZANDO OS AMBIENTES',
+    'ATIVANDO OS CONTROLES',
+    'ABRINDO A BIBLIOTECA LOCAL',
+  ];
 
   @override
   void initState() {
     super.initState();
     _intro = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1750),
+      duration: const Duration(milliseconds: 1650),
     );
     _pulse = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2100),
+      duration: const Duration(milliseconds: 3200),
     )..repeat(reverse: true);
+    _orbit = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 16),
+    )..repeat();
+    _scan = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 3600),
+    )..repeat();
     _fade = CurvedAnimation(parent: _intro, curve: Curves.easeOutCubic);
-    _scale = Tween<double>(begin: .88, end: 1).animate(
-      CurvedAnimation(parent: _intro, curve: Curves.easeOutBack),
+    _scale = Tween<double>(begin: .94, end: 1).animate(
+      CurvedAnimation(parent: _intro, curve: Curves.easeOutCubic),
     );
     _intro.forward();
-    _openTimer = Timer(const Duration(milliseconds: 2250), _openHome);
+    _messageTimer = Timer.periodic(const Duration(milliseconds: 760), (_) {
+      if (!mounted || _opened) return;
+      setState(() {
+        _messageIndex = (_messageIndex + 1) % _bootMessages.length;
+      });
+    });
+    _openTimer = Timer(const Duration(milliseconds: 3300), _openHome);
   }
 
   void _openHome() {
@@ -88,11 +114,23 @@ class _NevozBootScreenState extends State<NevozBootScreen>
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (_, __, ___) => const NevozHome(),
-        transitionDuration: const Duration(milliseconds: 520),
-        transitionsBuilder: (_, animation, __, child) => FadeTransition(
-          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
-          child: child,
-        ),
+        transitionDuration: const Duration(milliseconds: 650),
+        transitionsBuilder: (_, animation, __, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutQuart,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, .018),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
       ),
     );
   }
@@ -100,8 +138,11 @@ class _NevozBootScreenState extends State<NevozBootScreen>
   @override
   void dispose() {
     _openTimer?.cancel();
+    _messageTimer?.cancel();
     _intro.dispose();
     _pulse.dispose();
+    _orbit.dispose();
+    _scan.dispose();
     super.dispose();
   }
 
@@ -109,146 +150,623 @@ class _NevozBootScreenState extends State<NevozBootScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: _bg,
-      body: Stack(
-        fit: StackFit.expand,
-        children: <Widget>[
-          Image.asset('assets/nevoz-console-hero.webp', fit: BoxFit.cover),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: <Color>[
-                  Color(0xD9071B31),
-                  Color(0xEE050D19),
-                  Color(0xF9050912),
-                ],
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxHeight < 430 ||
+              constraints.maxWidth < 760;
+          final side = compact ? 18.0 : 52.0;
+          return Stack(
+            fit: StackFit.expand,
+            children: <Widget>[
+              Image.asset(
+                'assets/nevoz-console-hero.webp',
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) =>
+                    const ColoredBox(color: Color(0xFF091726)),
               ),
-            ),
-          ),
-          AnimatedBuilder(
-            animation: _pulse,
-            builder: (context, child) => Positioned(
-              left: -90 + (_pulse.value * 55),
-              top: -150 + (_pulse.value * 35),
-              child: Container(
-                width: 360,
-                height: 360,
+              const DecoratedBox(
                 decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                     colors: <Color>[
-                      _blue.withValues(alpha: .23 + _pulse.value * .12),
-                      _blue.withValues(alpha: 0),
+                      Color(0xC908192C),
+                      Color(0xED050D18),
+                      Color(0xF8050A12),
                     ],
                   ),
                 ),
               ),
-            ),
-          ),
-          AnimatedBuilder(
-            animation: _pulse,
-            builder: (context, child) => Positioned(
-              right: -120 + (_pulse.value * 35),
-              bottom: -190,
-              child: Container(
-                width: 430,
-                height: 430,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: <Color>[
-                      const Color(0xFF35D8CF).withValues(alpha: .17),
-                      const Color(0xFF35D8CF).withValues(alpha: 0),
-                    ],
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _pulse,
+                  builder: (context, child) => CustomPaint(
+                    painter: _BootAtmospherePainter(phase: _pulse.value),
                   ),
                 ),
               ),
-            ),
-          ),
-          SafeArea(
-            child: Center(
-              child: FadeTransition(
-                opacity: _fade,
-                child: ScaleTransition(
-                  scale: _scale,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: <Widget>[
-                      Container(
-                        width: 106,
-                        height: 106,
-                        padding: const EdgeInsets.all(13),
-                        decoration: BoxDecoration(
-                          color: const Color(0x55213F60),
-                          borderRadius: BorderRadius.circular(30),
-                          border: Border.all(color: const Color(0x775CCDF3)),
-                          boxShadow: const <BoxShadow>[
-                            BoxShadow(
-                              color: Color(0x5534B6F2),
-                              blurRadius: 38,
-                              spreadRadius: 2,
+              Positioned(
+                top: compact ? 28 : 42,
+                left: side,
+                right: side,
+                child: Row(
+                  children: <Widget>[
+                    Image.asset(
+                      'assets/nevoz-icon.png',
+                      width: compact ? 33 : 42,
+                      height: compact ? 33 : 42,
+                      fit: BoxFit.contain,
+                    ),
+                    const SizedBox(width: 10),
+                    const Text(
+                      'NEVOZ',
+                      style: TextStyle(
+                        fontSize: 25,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -1.1,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 1,
+                      height: 22,
+                      color: Colors.white24,
+                    ),
+                    const SizedBox(width: 12),
+                    const Text(
+                      'LOCAL DESKTOP',
+                      style: TextStyle(
+                        color: _muted,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.8,
+                      ),
+                    ),
+                    const Spacer(),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0x5515253A),
+                        borderRadius: BorderRadius.circular(30),
+                        border: Border.all(color: Colors.white12),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(Icons.shield_moon_outlined,
+                              size: 13, color: _green),
+                          SizedBox(width: 7),
+                          Text(
+                            'AMBIENTE PRIVADO',
+                            style: TextStyle(
+                              color: Color(0xFFD7E6F4),
+                              fontSize: 8,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.1,
                             ),
-                          ],
-                        ),
-                        child: Image.asset(
-                          'assets/nevoz-icon.png',
-                          fit: BoxFit.contain,
-                        ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 18),
-                      const Text(
-                        'NEVOZ',
-                        style: TextStyle(
-                          fontSize: 38,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 3.2,
-                        ),
-                      ),
-                      const SizedBox(height: 5),
-                      const Text(
-                        'LOCAL DESKTOP EXPERIENCE',
-                        style: TextStyle(
-                          color: _cyan,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 2.6,
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-                      SizedBox(
-                        width: 190,
-                        height: 3,
-                        child: AnimatedBuilder(
-                          animation: _intro,
-                          builder: (context, child) => LinearProgressIndicator(
-                            value: _intro.value,
-                            backgroundColor: Colors.white12,
-                            valueColor: const AlwaysStoppedAnimation<Color>(_cyan),
-                            borderRadius: BorderRadius.circular(10),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                top: compact ? 76 : 92,
+                bottom: compact ? 22 : 34,
+                left: side,
+                right: side,
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      flex: 11,
+                      child: FadeTransition(
+                        opacity: _fade,
+                        child: ScaleTransition(
+                          scale: _scale,
+                          alignment: Alignment.centerLeft,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  Container(
+                                    width: 7,
+                                    height: 7,
+                                    decoration: const BoxDecoration(
+                                      color: _cyan,
+                                      shape: BoxShape.circle,
+                                      boxShadow: <BoxShadow>[
+                                        BoxShadow(
+                                          color: Color(0x9975E5F4),
+                                          blurRadius: 12,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(width: 9),
+                                  const Text(
+                                    'SEU ESPAÇO DIGITAL',
+                                    style: TextStyle(
+                                      color: _cyan,
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 2.2,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              SizedBox(height: compact ? 12 : 20),
+                              Text(
+                                'Seu mundo.\\nSeu desktop.',
+                                style: TextStyle(
+                                  fontSize: compact ? 30 : 48,
+                                  height: .98,
+                                  letterSpacing: -1.8,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              SizedBox(height: compact ? 10 : 16),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 390),
+                                child: Text(
+                                  'Um espaço para iniciar seus sistemas, '
+                                  'retomar suas sessões e manter tudo no seu '
+                                  'próprio dispositivo.',
+                                  style: TextStyle(
+                                    color: const Color(0xFFC0D0E1),
+                                    fontSize: compact ? 10 : 13,
+                                    height: 1.55,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(height: compact ? 18 : 29),
+                              AnimatedBuilder(
+                                animation: _scan,
+                                builder: (context, child) => Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Container(
+                                      width: 30,
+                                      height: 30,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0x3321C9D4),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: _cyan.withValues(
+                                            alpha: .35 + _scan.value * .4,
+                                          ),
+                                        ),
+                                      ),
+                                      child: const Icon(
+                                        Icons.bolt_rounded,
+                                        size: 17,
+                                        color: _cyan,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 11),
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: <Widget>[
+                                        AnimatedSwitcher(
+                                          duration: const Duration(
+                                            milliseconds: 260,
+                                          ),
+                                          child: Text(
+                                            _bootMessages[_messageIndex],
+                                            key: ValueKey<int>(_messageIndex),
+                                            style: const TextStyle(
+                                              color: Color(0xFFEAF6FF),
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.w900,
+                                              letterSpacing: 1.1,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 5),
+                                        Row(
+                                          children: List<Widget>.generate(
+                                            4,
+                                            (index) => AnimatedContainer(
+                                              duration: const Duration(
+                                                milliseconds: 240,
+                                              ),
+                                              margin: const EdgeInsets.only(
+                                                right: 5,
+                                              ),
+                                              width: 17,
+                                              height: 2,
+                                              decoration: BoxDecoration(
+                                                color: index ==
+                                                        (_messageIndex % 4)
+                                                    ? _cyan
+                                                    : Colors.white24,
+                                                borderRadius:
+                                                    BorderRadius.circular(4),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      const SizedBox(height: 13),
-                      Text(
-                        'INICIALIZANDO SEU AMBIENTE',
-                        style: TextStyle(
-                          color: _muted.withValues(alpha: .9),
-                          fontSize: 8,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.7,
-                        ),
+                    ),
+                    SizedBox(width: compact ? 4 : 20),
+                    Expanded(
+                      flex: 10,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: <Widget>[
+                          Positioned.fill(
+                            child: AnimatedBuilder(
+                              animation: Listenable.merge(<Listenable>[
+                                _orbit,
+                                _scan,
+                                _pulse,
+                              ]),
+                              builder: (context, child) => CustomPaint(
+                                painter: _BootOrbitPainter(
+                                  rotation: _orbit.value,
+                                  scan: _scan.value,
+                                  pulse: _pulse.value,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            right: compact ? 2 : 18,
+                            bottom: compact ? 20 : 38,
+                            child: FadeTransition(
+                              opacity: _fade,
+                              child: Container(
+                                width: compact ? 150 : 205,
+                                padding: EdgeInsets.all(compact ? 10 : 14),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xB80A1B2D),
+                                  borderRadius: BorderRadius.circular(15),
+                                  border: Border.all(
+                                    color: const Color(0x4468C9E9),
+                                  ),
+                                  boxShadow: const <BoxShadow>[
+                                    BoxShadow(
+                                      color: Color(0x44000000),
+                                      blurRadius: 24,
+                                      offset: Offset(0, 12),
+                                    ),
+                                  ],
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    const Text(
+                                      'NEVOZ CONTROL',
+                                      style: TextStyle(
+                                        color: _cyan,
+                                        fontSize: 7,
+                                        fontWeight: FontWeight.w900,
+                                        letterSpacing: 1.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    const Row(
+                                      children: <Widget>[
+                                        Icon(Icons.devices_rounded,
+                                            size: 17, color: Colors.white70),
+                                        SizedBox(width: 8),
+                                        Text(
+                                          'LOCAL SESSION',
+                                          style: TextStyle(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 9),
+                                    Row(
+                                      children: <Widget>[
+                                        _bootTinyDot(_green),
+                                        const SizedBox(width: 5),
+                                        const Text(
+                                          'READY TO EXPLORE',
+                                          style: TextStyle(
+                                            color: _muted,
+                                            fontSize: 7,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: .7,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: compact ? 2 : 16,
+                            top: compact ? 30 : 54,
+                            child: _bootSpecCard(
+                              compact,
+                              Icons.memory_rounded,
+                              'PRIVATE',
+                              'ON-DEVICE',
+                            ),
+                          ),
+                          Positioned(
+                            right: compact ? 5 : 22,
+                            top: compact ? 25 : 42,
+                            child: _bootSpecCard(
+                              compact,
+                              Icons.layers_outlined,
+                              'SYSTEMS',
+                              'ONE LIBRARY',
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
-            ),
+              Positioned(
+                bottom: compact ? 8 : 14,
+                left: side,
+                right: side,
+                child: Row(
+                  children: <Widget>[
+                    const Text(
+                      'NEVOZ  /  LOCAL DESKTOP EXPERIENCE',
+                      style: TextStyle(
+                        color: Color(0x778EA7BF),
+                        fontSize: 7,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'DESIGNED FOR YOUR DEVICE',
+                      style: TextStyle(
+                        color: const Color(0x778EA7BF),
+                        fontSize: 7,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  static Widget _bootTinyDot(Color color) => Container(
+        width: 6,
+        height: 6,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          boxShadow: <BoxShadow>[
+            BoxShadow(color: color.withValues(alpha: .55), blurRadius: 8),
+          ],
+        ),
+      );
+
+  static Widget _bootSpecCard(
+    bool compact,
+    IconData icon,
+    String title,
+    String caption,
+  ) {
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? 8 : 11,
+        vertical: compact ? 7 : 9,
+      ),
+      decoration: BoxDecoration(
+        color: const Color(0x8814263B),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: Colors.white12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Icon(icon, size: compact ? 14 : 17, color: _cyan),
+          SizedBox(width: compact ? 6 : 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                title,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: compact ? 7 : 8,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: .9,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                caption,
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 6,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: .7,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
+}
+
+class _BootAtmospherePainter extends CustomPainter {
+  const _BootAtmospherePainter({required this.phase});
+
+  final double phase;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = const Color(0x0F8DCBEA)
+      ..strokeWidth = 1;
+    const spacing = 44.0;
+    for (double x = 0; x <= size.width; x += spacing) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), line);
+    }
+    for (double y = 0; y <= size.height; y += spacing) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+    }
+
+    final center = Offset(size.width * .76, size.height * .52);
+    final glow = Paint()
+      ..shader = RadialGradient(
+        colors: <Color>[
+          _cyan.withValues(alpha: .08 + phase * .035),
+          const Color(0x0035A6D7),
+        ],
+      ).createShader(Rect.fromCircle(center: center, radius: size.height));
+    canvas.drawCircle(center, size.height * .78, glow);
+
+    final dash = Paint()
+      ..color = const Color(0x2262D9ED)
+      ..strokeWidth = 1.2
+      ..style = PaintingStyle.stroke;
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: size.height * .39),
+      math.pi * (.1 + phase * .12),
+      math.pi * 1.18,
+      false,
+      dash,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _BootAtmospherePainter oldDelegate) =>
+      oldDelegate.phase != phase;
+}
+
+class _BootOrbitPainter extends CustomPainter {
+  const _BootOrbitPainter({
+    required this.rotation,
+    required this.scan,
+    required this.pulse,
+  });
+
+  final double rotation;
+  final double scan;
+  final double pulse;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * .51, size.height * .49);
+    final radius = math.min(size.width, size.height) * .32;
+    final faint = Paint()
+      ..color = const Color(0x3366D4EE)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final bright = Paint()
+      ..color = _cyan.withValues(alpha: .55 + pulse * .3)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.2
+      ..strokeCap = StrokeCap.round;
+    final soft = Paint()
+      ..color = const Color(0x227AC4E8)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+
+    canvas.drawCircle(center, radius * 1.38, faint);
+    canvas.drawCircle(center, radius * .98, soft);
+    canvas.drawCircle(center, radius * .57, faint);
+
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(rotation * math.pi * 2);
+    canvas.scale(1, .46);
+    canvas.drawCircle(Offset.zero, radius * 1.2, soft);
+    canvas.drawArc(
+      Rect.fromCircle(center: Offset.zero, radius: radius * 1.2),
+      scan * math.pi * 2,
+      math.pi * .62,
+      false,
+      bright,
+    );
+    canvas.restore();
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius * .98),
+      scan * math.pi * 2,
+      math.pi * .35,
+      false,
+      bright,
+    );
+
+    final ticks = Paint()
+      ..color = const Color(0x6680D9EC)
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (int i = 0; i < 48; i++) {
+      final angle = (i / 48) * math.pi * 2;
+      final inner = radius * (i % 4 == 0 ? 1.25 : 1.32);
+      final outer = radius * 1.39;
+      canvas.drawLine(
+        Offset(center.dx + math.cos(angle) * inner,
+            center.dy + math.sin(angle) * inner),
+        Offset(center.dx + math.cos(angle) * outer,
+            center.dy + math.sin(angle) * outer),
+        ticks,
+      );
+    }
+
+    final nodeAngle = scan * math.pi * 2;
+    final node = Offset(
+      center.dx + math.cos(nodeAngle) * radius * 1.38,
+      center.dy + math.sin(nodeAngle) * radius * 1.38,
+    );
+    canvas.drawCircle(
+      node,
+      4.5 + pulse * 1.5,
+      Paint()..color = _cyan.withValues(alpha: .25),
+    );
+    canvas.drawCircle(node, 2.2, Paint()..color = _cyan);
+
+    final core = Paint()
+      ..shader = const RadialGradient(
+        colors: <Color>[
+          Color(0xCCB3F7FF),
+          Color(0xAA40BCEB),
+          Color(0x0040BCEB),
+        ],
+      ).createShader(Rect.fromCircle(center: center, radius: radius * .44));
+    canvas.drawCircle(center, radius * .44, core);
+    canvas.drawCircle(center, radius * .2, faint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _BootOrbitPainter oldDelegate) =>
+      oldDelegate.rotation != rotation ||
+      oldDelegate.scan != scan ||
+      oldDelegate.pulse != pulse;
 }
 
 enum _Page { home, diagnostics }
