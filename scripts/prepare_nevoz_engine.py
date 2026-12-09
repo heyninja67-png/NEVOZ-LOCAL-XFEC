@@ -1181,6 +1181,201 @@ def patch_mobile_keyboard(engine: Path) -> None:
         raise RuntimeError("Android keyboard relay setup is incomplete: " + ", ".join(missing))
 
 
+TEXT_RELAY_FORWARD_GUARD = """        if (event.getAction() == KeyEvent.ACTION_MULTIPLE
+                && event.getKeyCode() == KeyEvent.KEYCODE_UNKNOWN
+                && event.getCharacters() != null
+                && !event.getCharacters().isEmpty()) {
+            nevozSendText(event.getCharacters());
+            return;
+        }
+"""
+
+TEXT_RELAY_JAVA_HELPER = """    private static android.content.Context nevozContext;
+    private static final java.util.concurrent.ExecutorService NEVOZ_TEXT_QUEUE =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+
+    /** Sends text to the guest's text relay FIFO, in order, without ever blocking the UI thread. */
+    private static void nevozSendText(final String text) {
+        final android.content.Context context = nevozContext;
+        if (context == null) {
+            return;
+        }
+        NEVOZ_TEXT_QUEUE.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    String distro = context.getSharedPreferences("nevoz.native", 0)
+                            .getString("linux_distro", "arch");
+                    java.io.File root = "arch".equals(distro)
+                            ? new java.io.File(context.getFilesDir(), "arch")
+                            : new java.io.File(new java.io.File(context.getFilesDir(), "linux"), distro);
+                    java.io.File fifo = new java.io.File(root, "tmp/localdesktop-text/in");
+                    byte[] data = (text.replace('\\n', ' ').replace('\\r', ' ') + "\\n").getBytes("UTF-8");
+                    // The guest reopens the FIFO after every line, so retry briefly while no reader waits.
+                    for (int attempt = 0; attempt < 20; attempt++) {
+                        try {
+                            java.io.FileDescriptor fd = android.system.Os.open(
+                                    fifo.getPath(),
+                                    android.system.OsConstants.O_WRONLY | android.system.OsConstants.O_NONBLOCK,
+                                    0);
+                            try {
+                                android.system.Os.write(fd, data, 0, data.length);
+                            } finally {
+                                android.system.Os.close(fd);
+                            }
+                            return;
+                        } catch (android.system.ErrnoException error) {
+                            if (error.errno != android.system.OsConstants.ENXIO
+                                    && error.errno != android.system.OsConstants.ENOENT) {
+                                return;
+                            }
+                            Thread.sleep(100);
+                        }
+                    }
+                } catch (Exception ignored) {
+                    // Text input is best effort; key-code typing keeps working.
+                }
+            }
+        });
+    }
+
+"""
+
+TEXT_RELAY_RUST_WRITE = r'''    // Android to Linux text that has no key code (accents, cedilla, emoji): the app writes a line
+    // to this FIFO and wtype types it. The shell blocks in `read`, so nothing polls.
+    write_executable(
+        &fs_root.join("usr/local/bin/localdesktop-text-relay"),
+        r#"#!/bin/sh
+dir=/tmp/localdesktop-text
+mkdir -p "$dir"
+rm -f "$dir/in"
+mkfifo "$dir/in"
+while true; do
+    if ! command -v wtype >/dev/null 2>&1; then
+        sleep 60
+        continue
+    fi
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        case "$line" in
+            -*) wtype -- "$line" ;;
+            *) wtype "$line" ;;
+        esac
+    done < "$dir/in"
+done
+"#,
+    );
+'''
+
+TEXT_RELAY_RUST_STAGE = r'''/// Best-effort install of `wtype`, used by the text relay for accented characters. Never fatal:
+/// the desktop works without it; only non-ASCII typing from the Android keyboard needs it.
+/// Tried at most three times so an offline device is not held at the setup screen forever.
+fn setup_text_input_package(options: &SetupOptions) -> StageOutput {
+    let SetupOptions { mpsc_sender, .. } = options;
+    let root = Path::new(arch_fs_root());
+    if root.join("usr/bin/wtype").exists() || root.join("usr/local/bin/wtype").exists() {
+        return None;
+    }
+    if !root.join("usr/bin/xfce4-session").exists() {
+        return None;
+    }
+    let marker = root.join("etc/nevoz-wtype-attempts");
+    let attempts: u32 = fs::read_to_string(&marker)
+        .ok()
+        .and_then(|text| text.trim().parse().ok())
+        .unwrap_or(0);
+    if attempts >= 3 {
+        return None;
+    }
+    let _ = fs::write(&marker, (attempts + 1).to_string());
+
+    let distro_id = get_application_context().local_config.distro_id.clone();
+    let sender = mpsc_sender.clone();
+    Some(thread::spawn(move || {
+        let _ = sender.send(SetupMessage::Progress(
+            "Installing the text input helper (wtype)...".to_string(),
+        ));
+        let command = if distro_id == "arch" {
+            "pacman -S --needed --noconfirm --noprogressbar wtype"
+        } else {
+            "DEBIAN_FRONTEND=noninteractive apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends wtype"
+        };
+        let output = ArchProcess {
+            command: command.to_string(),
+            user: None,
+            log: None,
+        }
+        .run();
+        if output.status.success() {
+            let _ = fs::remove_file(&marker);
+        } else {
+            log::warn!("Could not install wtype; accented text input will be limited");
+        }
+    }))
+}
+'''
+
+
+def patch_text_input_relay(engine: Path) -> None:
+    """Deliver characters the Android keyboard cannot send as key codes (a-tilde, c-cedilla, ...).
+
+    The Android IME reports such text as ACTION_MULTIPLE key events carrying a string, which the
+    upstream forwardKey() drops. We write that text to a FIFO inside the guest's /tmp, where a
+    small guest script types it with wtype (the same blocking-FIFO design as the clipboard bridge).
+    """
+    # --- Android side (Java) ---
+    java_path = engine / "src/android/java/io/github/localdesktop/TrackpadControls.java"
+    java = java_path.read_text(encoding="utf-8")
+    if "nevozSendText" not in java:
+        old_ctor = "        this.activity = activity;\n"
+        if java.count(old_ctor) != 1:
+            raise RuntimeError("Could not locate TrackpadControls constructor for text relay")
+        java = java.replace(old_ctor, old_ctor + "        nevozContext = activity.getApplicationContext();\n", 1)
+
+        old_forward = "    static void forwardKey(KeyEvent event) {\n"
+        if java.count(old_forward) != 1:
+            raise RuntimeError("Could not locate forwardKey for text relay")
+        java = java.replace(old_forward, old_forward + TEXT_RELAY_FORWARD_GUARD, 1)
+
+        marker = "    /** Passes a key on to the desktop, from the Android keyboard or one typing on the monitor. */\n"
+        if java.count(marker) != 1:
+            raise RuntimeError("Could not locate insertion point for text relay helper")
+        java = java.replace(marker, TEXT_RELAY_JAVA_HELPER + marker, 1)
+    java_path.write_text(java, encoding="utf-8")
+
+    # --- Guest side (Rust setup) ---
+    setup_path = engine / "src/android/proot/setup.rs"
+    setup = setup_path.read_text(encoding="utf-8")
+    if "localdesktop-text-relay" not in setup:
+        autostart_line = "/usr/local/bin/localdesktop-keyboard-relay >/tmp/localdesktop-keyboard-relay.log 2>&1 &\n"
+        if setup.count(autostart_line) != 1:
+            raise RuntimeError("Could not locate labwc autostart keyboard relay line")
+        setup = setup.replace(
+            autostart_line,
+            autostart_line + "/usr/local/bin/localdesktop-text-relay >/tmp/localdesktop-text-relay.log 2>&1 &\n",
+            1,
+        )
+        autostart_write = '    write_executable(\n        &labwc_dir.join("autostart"),'
+        if setup.count(autostart_write) != 1:
+            raise RuntimeError("Could not locate labwc autostart writer")
+        setup = setup.replace(autostart_write, TEXT_RELAY_RUST_WRITE + autostart_write, 1)
+
+        anchor_fn = "fn setup_machine_id(_: &SetupOptions) -> StageOutput {"
+        if setup.count(anchor_fn) != 1:
+            raise RuntimeError("Could not locate setup_machine_id for stage insertion")
+        setup = setup.replace(anchor_fn, TEXT_RELAY_RUST_STAGE + "\n" + anchor_fn, 1)
+
+        stage_reg = "        Box::new(setup_machine_id),"
+        if setup.count(stage_reg) != 1:
+            raise RuntimeError("Could not locate setup stage registration")
+        setup = setup.replace(
+            stage_reg,
+            "        Box::new(setup_text_input_package), // NEVOZ: optional wtype for accented text\n" + stage_reg,
+            1,
+        )
+    setup_path.write_text(setup, encoding="utf-8")
+
+
 def patch_low_memory_rendering(engine: Path) -> None:
     """Cap mobile guest rendering resolution without changing external monitor output."""
     wayland_path = engine / "src/android/backend/wayland/mod.rs"
@@ -1424,6 +1619,7 @@ def main() -> int:
     patch_install_diagnostics(engine)
     disable_telemetry(engine)
     patch_mobile_keyboard(engine)
+    patch_text_input_relay(engine)
     patch_low_memory_rendering(engine)
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
