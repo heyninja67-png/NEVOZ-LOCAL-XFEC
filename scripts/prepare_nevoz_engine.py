@@ -359,6 +359,12 @@ def patch_fast_arch_download(engine: Path) -> None:
     )
     if "fn download_arch_fs(" not in source:
         insertion = r'''
+/// Human-readable name of the rootfs being downloaded, derived from its URL so
+/// the setup screen never labels a Debian download as Arch Linux.
+fn nevoz_rootfs_label(url: &str) -> &'static str {
+    if url.contains("debian") { "Debian 13 ARM64" } else { "Arch Linux ARM64" }
+}
+
 /// Download the root filesystem as six independent resumable HTTP ranges.
 fn download_arch_fs_parallel(
     url: &str,
@@ -412,10 +418,12 @@ fn download_arch_fs_parallel(
         chunks.push((path, start, end));
     }
 
+    let label = nevoz_rootfs_label(url);
     let progress = Arc::new(Mutex::new(already_downloaded));
     let last_report = Arc::new(Mutex::new(already_downloaded / (8 * 1024 * 1024)));
     let _ = sender.send(SetupMessage::Progress(format!(
-        "Downloading Linux ARM64 using 6 parallel connections ({:.0} MB)...",
+        "Downloading {} using 6 parallel connections ({:.0} MB)...",
+        label,
         total as f64 / 1024.0 / 1024.0
     )));
 
@@ -500,7 +508,8 @@ fn download_arch_fs_parallel(
                                 };
                                 if should_report {
                                     let _ = sender.send(SetupMessage::Progress(format!(
-                                        "Downloading Arch Linux ARM64: {:.0} / {:.0} MB (6 connections)",
+                                        "Downloading {}: {:.0} / {:.0} MB (6 connections)",
+                                        label,
                                         total_now as f64 / 1024.0 / 1024.0,
                                         total as f64 / 1024.0 / 1024.0
                                     )));
@@ -615,6 +624,7 @@ fn download_arch_fs(
         .build()
         .map_err(|error| format!("Could not create HTTP client: {error}"))?;
 
+    let label = nevoz_rootfs_label(url);
     let mut attempt = 0;
     loop {
         attempt += 1;
@@ -707,14 +717,14 @@ fn download_arch_fs(
                             let downloaded_mb = downloaded as f64 / 1024.0 / 1024.0;
                             let total_mb = total_size as f64 / 1024.0 / 1024.0;
                             let _ = sender.send(SetupMessage::Progress(format!(
-                                "Downloading Arch Linux ARM64: {percent}% ({downloaded_mb:.1} / {total_mb:.1} MB)"
+                                "Downloading {label}: {percent}% ({downloaded_mb:.1} / {total_mb:.1} MB)"
                             )));
                             last_percent = percent;
                         }
                     } else if downloaded >= next_report {
                         let downloaded_mb = downloaded as f64 / 1024.0 / 1024.0;
                         let _ = sender.send(SetupMessage::Progress(format!(
-                            "Downloading Arch Linux ARM64: {downloaded_mb:.0} MB received"
+                            "Downloading {label}: {downloaded_mb:.0} MB received"
                         )));
                         next_report = downloaded + REPORT_INTERVAL;
                     }
@@ -754,7 +764,7 @@ fn download_arch_fs(
         }
 
         let _ = sender.send(SetupMessage::Progress(
-            "Arch Linux ARM64 download finished. Extracting files...".to_string()
+            format!("{label} download finished. Extracting files...")
         ));
         return Ok(());
     }
