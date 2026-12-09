@@ -110,11 +110,16 @@ class NevozFlutterActivity : FlutterActivity() {
             status["${distro}RootfsExists"] = hasLinuxRootfs(distro)
         }
         val windowsDir = File(filesDir, "windows10")
-        status["windowsDiskExists"] = windowsDir.isDirectory &&
-            (File(windowsDir, "windows10.qcow2").exists() ||
-             File(windowsDir, "windows10.img").exists() ||
-             File(windowsDir, "windows10.raw").exists())
-        status["windowsInstalled"] = status["windowsDiskExists"] == true
+        val windowsDiskExists = windowsDir.isDirectory &&
+            (File(windowsDir, "windows10.qcow2").isFile ||
+             File(windowsDir, "windows10.img").isFile ||
+             File(windowsDir, "windows10.raw").isFile)
+        status["windowsDiskExists"] = windowsDiskExists
+        // A virtual disk may be empty or contain only the installer.
+        // Report installed only after the user confirms reaching the real desktop.
+        val windowsPreferences = getSharedPreferences("nevoz.windows", MODE_PRIVATE)
+        status["windowsInstalled"] = windowsDiskExists &&
+            windowsPreferences.getBoolean("windows_desktop_confirmed", false)
         return status
     }
 
