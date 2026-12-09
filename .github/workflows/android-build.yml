@@ -2,7 +2,7 @@ name: Build NEVOZ Local Desktop APK
 
 on:
   push:
-    branches: [main, master, mega/flutter-native-ui, fix/distro-progress-lifecycle-ui, mega/mint-arm64-visual-v2, fix/distro-download-ui-v3]
+    branches: [main, master, mega/flutter-native-ui, fix/distro-progress-lifecycle-ui, mega/mint-arm64-visual-v2, fix/distro-download-ui-v3, polish/nevoz-cinematic-ui-and-build-fix]
   workflow_dispatch:
 
 permissions:
@@ -313,6 +313,12 @@ jobs:
           grep -q '3834a11cbc6496935760bdc20cca7e2c25724d0cd8f5e4926da8fd5ca1857918' engine/src/android/proot/setup.rs
           grep -q 'nevoz.commands.' engine/src/android/utils/settings.rs
           grep -q 'cinnamon-session-cinnamon --wayland' engine/src/android/utils/settings.rs
+          grep -q 'legacy_retry_body' scripts/prepare_nevoz_engine.py
+          grep -q 'source.replace(legacy_retry_body' scripts/prepare_nevoz_engine.py
+          grep -q '_BootOrbitPainter' flutter_ui/lib/main.dart
+          grep -q '_NevozAtmospherePainter' flutter_ui/lib/main.dart
+          grep -q '_HeroHudPainter' flutter_ui/lib/main.dart
+          ! grep -q 'LinearProgressIndicator' flutter_ui/lib/main.dart
           grep -q 'cinnamon-session-cinnamon' engine-integration/kotlin/com/nevoz/app/NevozFlutterActivity.kt
           grep -q 'cinnamon-session-cinnamon' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'localdesktop-cinnamon-squeekboard.desktop' engine/src/android/proot/setup.rs
