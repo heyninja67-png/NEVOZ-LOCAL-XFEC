@@ -64,6 +64,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private var retryCount = 0
     private var vncConnected = false
     private var windowsBootedFromDisk = false
+    private var pendingDiskBootConfirmation = false
     private var isoDownloadId: Long = -1L
     private var isoDownloadPoll: Runnable? = null
     private var isoResolveInProgress = false
@@ -96,6 +97,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private lateinit var rightMouse: Button
     private lateinit var keyboardToggle: Button
     private lateinit var ctrlAltDel: Button
+    private lateinit var confirmDesktop: Button
     private lateinit var display: ImageView
     private lateinit var input: EditText
     private lateinit var displayPanel: FrameLayout
@@ -343,12 +345,32 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         keyboardToggle = smallButton(if (autoKeyboardEnabled) "⌨  AUTO: ON" else "⌨  AUTO: OFF")
         rightMouse = smallButton("◉  CLIQUE DIREITO")
         ctrlAltDel = smallButton("CTRL + ALT + DEL")
+        confirmDesktop = smallButton("CONFIRMAR ÁREA DE TRABALHO")
+        confirmDesktop.visibility = View.GONE
+        confirmDesktop.setOnClickListener {
+            if (!vncConnected || !pendingDiskBootConfirmation) return@setOnClickListener
+            AlertDialog.Builder(this)
+                .setTitle("Confirmar inicialização do Windows")
+                .setMessage("Você está vendo a área de trabalho do Windows 10 (e não uma tela preta, BIOS ou instalador)? Só confirme se a área de trabalho estiver realmente carregada.")
+                .setNegativeButton("AINDA NÃO", null)
+                .setPositiveButton("SIM, ÁREA DE TRABALHO ABERTA") { _, _ ->
+                    windowsBootedFromDisk = true
+                    pendingDiskBootConfirmation = false
+                    confirmDesktop.visibility = View.GONE
+                    firefoxButton.isEnabled = true
+                    firefoxButton.visibility = View.VISIBLE
+                    googleDriveButton.isEnabled = true
+                    googleDriveButton.visibility = View.VISIBLE
+                    details.text = "Área de trabalho confirmada manualmente. O NEVOZ liberou os atalhos adicionais."
+                }
+                .show()
+        }
         stopWindows = smallButton("⏻  DESLIGAR")
         firefoxButton = smallButton("INSTALAR FIREFOX")
         googleDriveButton = smallButton("☁ DRIVE")
         firefoxButton.visibility = View.GONE
         googleDriveButton.visibility = View.GONE
-        listOf(keyboardToggle, rightMouse, ctrlAltDel, firefoxButton, googleDriveButton, stopWindows).forEachIndexed { index, item ->
+        listOf(keyboardToggle, rightMouse, ctrlAltDel, confirmDesktop, firefoxButton, googleDriveButton, stopWindows).forEachIndexed { index, item ->
             val p = LinearLayout.LayoutParams(-2, -1)
             if (index > 0) p.leftMargin = dp(6)
             controlPanel.addView(item, p)
@@ -1357,7 +1379,10 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         worker.execute {
             val result = controller.startWindows(bootIso)
             main.post {
-                if (result.isSuccess) windowsBootedFromDisk = !bootIso
+                if (result.isSuccess) {
+                    windowsBootedFromDisk = false
+                    pendingDiskBootConfirmation = !bootIso
+                }
                 setBusy(false, result.fold({ "Conectando à tela do Windows…" }, { "Falha ao iniciar Windows" }))
                 details.text = result.fold(
                     { if (bootIso) "Instalador iniciando. A chave pode ser pulada e informada depois." else "Windows iniciando pelo disco…" },
@@ -1397,6 +1422,8 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         hideMobileKeyboard()
         vncConnected = false
         windowsBootedFromDisk = false
+        pendingDiskBootConfirmation = false
+        confirmDesktop.visibility = View.GONE
         firefoxButton.isEnabled = false
         googleDriveButton.isEnabled = false
         vnc?.disconnect()
@@ -1613,15 +1640,16 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             isConnecting.set(false)
             retryCount = 0
             vncConnected = true
+            confirmDesktop.visibility = if (pendingDiskBootConfirmation) View.VISIBLE else View.GONE
             firefoxButton.isEnabled = windowsBootedFromDisk
             firefoxButton.visibility = if (windowsBootedFromDisk) View.VISIBLE else View.GONE
             googleDriveButton.isEnabled = windowsBootedFromDisk
             googleDriveButton.visibility = if (windowsBootedFromDisk) View.VISIBLE else View.GONE
             controlPanel.visibility = View.VISIBLE
-            status.text = "Windows conectado"
+            status.text = if (pendingDiskBootConfirmation) "Vídeo conectado · aguardando confirmação da área de trabalho" else "Vídeo da máquina virtual conectado"
             headerState.text = "●  TELA CONECTADA"
             headerState.setTextColor(GREEN)
-            details.text = if (autoKeyboardEnabled) "Toque na tela: o teclado do celular abre automaticamente para digitar. O modo AUTO pode ser desligado no controle inferior." else "Toque para controlar. Segure o botão do teclado para abrir a digitação manualmente."
+            details.text = if (pendingDiskBootConfirmation) "O QEMU e o vídeo VNC estão ativos, mas isso não prova que o Windows iniciou. Confirme somente depois de visualizar a área de trabalho." else if (autoKeyboardEnabled) "Toque na tela: o teclado do celular abre automaticamente para digitar. O modo AUTO pode ser desligado no controle inferior." else "Toque para controlar. Segure o botão do teclado para abrir a digitação manualmente."
             progress.visibility = View.GONE
             showSetupOverlay(3, "Tela conectada", "Recebendo a imagem real do Windows…")
         }
@@ -1631,6 +1659,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         main.post {
             if (!isFinishing) {
                 display.setImageBitmap(bitmap)
+                if (pendingDiskBootConfirmation) confirmDesktop.visibility = View.VISIBLE
                 placeholder.visibility = View.GONE
                 hideSetupOverlay()
                 displayPanel.invalidate()
