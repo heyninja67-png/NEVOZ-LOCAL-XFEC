@@ -199,6 +199,15 @@ class NevozWindowsVmController(context: Context) {
             if (bootInstaller) {
                 args.addAll(listOf("-cdrom", isoFile.absolutePath))
             }
+            // The official ISO is pt-BR, so Windows starts with the ABNT2 layout. Without the matching
+            // QEMU keymap, punctuation and c-cedilla arrive as the wrong keys. Use it only when the
+            // installed QEMU actually ships the file, so a missing keymap can never stop the VM.
+            val ptBrKeymap = File(installer.usrDir, "share/qemu/keymaps/pt-br")
+            if (ptBrKeymap.isFile) {
+                args.addAll(listOf("-k", "pt-br"))
+            } else {
+                Log.w("NEVOZ-WINDOWS", "Mapa de teclado pt-br ausente no QEMU instalado; usando o padrão.")
+            }
 
             val builder = ProcessBuilder(args)
                 .directory(root)

@@ -394,6 +394,16 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                 KeyEvent.KEYCODE_DEL -> { sendKey(0xff08); true }
                 KeyEvent.KEYCODE_ENTER -> { sendKey(0xff0d); true }
                 KeyEvent.KEYCODE_TAB -> { sendKey(0xff09); true }
+                KeyEvent.KEYCODE_ESCAPE -> { sendKey(0xff1b); true }
+                KeyEvent.KEYCODE_FORWARD_DEL -> { sendKey(0xffff); true }
+                KeyEvent.KEYCODE_DPAD_LEFT -> { sendKey(0xff51); true }
+                KeyEvent.KEYCODE_DPAD_UP -> { sendKey(0xff52); true }
+                KeyEvent.KEYCODE_DPAD_RIGHT -> { sendKey(0xff53); true }
+                KeyEvent.KEYCODE_DPAD_DOWN -> { sendKey(0xff54); true }
+                KeyEvent.KEYCODE_MOVE_HOME -> { sendKey(0xff50); true }
+                KeyEvent.KEYCODE_MOVE_END -> { sendKey(0xff57); true }
+                KeyEvent.KEYCODE_PAGE_UP -> { sendKey(0xff55); true }
+                KeyEvent.KEYCODE_PAGE_DOWN -> { sendKey(0xff56); true }
                 else -> false
             }
         }
