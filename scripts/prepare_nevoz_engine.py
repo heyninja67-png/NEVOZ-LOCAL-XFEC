@@ -1192,6 +1192,24 @@ pub fn default_distro_install(distro_id: &str) -> String {
     setup_path = engine / "src/android/proot/setup.rs"
     setup = setup_path.read_text(encoding="utf-8")
     setup = setup.replace("CommandConfig, ARCH_FS_ARCHIVE, DOCS_HOME_URL,", "CommandConfig, DOCS_HOME_URL,")
+
+    # PRoot validates bind targets against the guest rootfs. The upstream stage
+    # creates /proc and /sys lazily, but does not guarantee /tmp or /dev exists
+    # before the first launch. Prepare all four mount points even for older
+    # installations whose proc/.version marker skips the remaining setup stage.
+    sysdata_marker = """fn simulate_linux_sysdata_stage(options: &SetupOptions) -> StageOutput {
+    let fs_root = Path::new(arch_fs_root());
+    let mpsc_sender = options.mpsc_sender.clone();"""
+    sysdata_ready = sysdata_marker + """
+
+    for directory in ["tmp", "proc", "dev", "sys"] {
+        fs::create_dir_all(fs_root.join(directory))
+            .expect("Failed to prepare a required PRoot mount point");
+    }"""
+    if sysdata_marker in setup:
+        setup = setup.replace(sysdata_marker, sysdata_ready, 1)
+    elif 'for directory in ["tmp", "proc", "dev", "sys"]' not in setup:
+        raise RuntimeError("Could not safely prepare the Linux PRoot mount-point directories")
     if "use sha2::{Digest, Sha256};" not in setup:
         setup = setup.replace(
             "use tar::Archive;",
