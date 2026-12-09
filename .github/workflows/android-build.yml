@@ -2,7 +2,7 @@ name: Build NEVOZ Local Desktop APK
 
 on:
   push:
-    branches: [main, master, mega/flutter-native-ui]
+    branches: [main, master, mega/flutter-native-ui, mega/definitive-liquid-glass]
   workflow_dispatch:
 
 permissions:
