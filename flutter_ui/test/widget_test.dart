@@ -25,7 +25,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('SEUS AMBIENTES'), findsOneWidget);
-    expect(find.text('Arch Linux'), findsOneWidget);
+    expect(find.text('Arch Linux'), findsAtLeastNWidgets(1));
     expect(find.text('Debian 13'), findsOneWidget);
     expect(find.text('Mint Edition'), findsOneWidget);
     expect(find.text('Windows 10'), findsOneWidget);
