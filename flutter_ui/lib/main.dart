@@ -961,49 +961,83 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver, Sing
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[
-              Color(0xFF10253B),
-              _bg,
-              Color(0xFF050B14),
-            ],
+      backgroundColor: _bg,
+      body: Stack(
+        fit: StackFit.expand,
+        children: <Widget>[
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: <Color>[
+                  Color(0xFF102A43),
+                  Color(0xFF091727),
+                  Color(0xFF040A12),
+                ],
+              ),
+            ),
           ),
-        ),
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final shortLandscape = constraints.maxHeight < 430;
-              final compact = constraints.maxWidth < 850 || shortLandscape;
-              return Padding(
-                padding: EdgeInsets.fromLTRB(
-                  compact ? 12 : 28,
-                  compact ? 5 : 14,
-                  compact ? 12 : 28,
-                  compact ? 5 : 12,
+          Positioned.fill(
+            child: AnimatedBuilder(
+              animation: _ambientPulse,
+              builder: (context, child) => CustomPaint(
+                painter: _NevozAtmospherePainter(
+                  phase: _ambientPulse.value,
                 ),
-                child: Column(
-                  children: <Widget>[
-                    _buildHeader(compact),
-                    SizedBox(height: shortLandscape ? 4 : 9),
-                    Expanded(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 240),
-                        child: _page == _Page.home
-                            ? _buildHomeContent(compact, shortLandscape)
-                            : _buildDiagnosticsContent(compact),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final shortLandscape = constraints.maxHeight < 430;
+                final compact = constraints.maxWidth < 850 || shortLandscape;
+                return Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 12 : 30,
+                    compact ? 5 : 14,
+                    compact ? 12 : 30,
+                    compact ? 5 : 12,
+                  ),
+                  child: Column(
+                    children: <Widget>[
+                      _buildHeader(compact),
+                      SizedBox(height: shortLandscape ? 5 : 11),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 440),
+                          switchInCurve: Curves.easeOutQuart,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, animation) {
+                            final curved = CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeOutCubic,
+                            );
+                            return FadeTransition(
+                              opacity: curved,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(.025, .012),
+                                  end: Offset.zero,
+                                ).animate(curved),
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: _page == _Page.home
+                              ? _buildHomeContent(compact, shortLandscape)
+                              : _buildDiagnosticsContent(compact),
+                        ),
                       ),
-                    ),
-                    _buildFooter(compact),
-                  ],
-                ),
-              );
-            },
+                      _buildFooter(compact),
+                    ],
+                  ),
+                );
+              },
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
