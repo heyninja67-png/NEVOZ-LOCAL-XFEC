@@ -303,7 +303,7 @@ class _NevozBootScreenState extends State<NevozBootScreen>
                               ),
                               SizedBox(height: compact ? 12 : 20),
                               Text(
-                                'Seu mundo.\\nSeu desktop.',
+                                'Seu mundo.\nSeu desktop.',
                                 style: TextStyle(
                                   fontSize: compact ? 30 : 48,
                                   height: .98,
@@ -372,27 +372,19 @@ class _NevozBootScreenState extends State<NevozBootScreen>
                                         ),
                                         const SizedBox(height: 5),
                                         Row(
-                                          children: List<Widget>.generate(
-                                            4,
-                                            (index) => AnimatedContainer(
-                                              duration: const Duration(
-                                                milliseconds: 240,
-                                              ),
-                                              margin: const EdgeInsets.only(
-                                                right: 5,
-                                              ),
-                                              width: 17,
-                                              height: 2,
-                                              decoration: BoxDecoration(
-                                                color: index ==
-                                                        (_messageIndex % 4)
-                                                    ? _cyan
-                                                    : Colors.white24,
-                                                borderRadius:
-                                                    BorderRadius.circular(4),
+                                          children: <Widget>[
+                                            _bootTinyDot(_cyan),
+                                            const SizedBox(width: 6),
+                                            const Text(
+                                              'LOCAL SESSION  /  STARTUP',
+                                              style: TextStyle(
+                                                color: _muted,
+                                                fontSize: 6,
+                                                fontWeight: FontWeight.w800,
+                                                letterSpacing: .8,
                                               ),
                                             ),
-                                          ),
+                                          ],
                                         ),
                                       ],
                                     ),
