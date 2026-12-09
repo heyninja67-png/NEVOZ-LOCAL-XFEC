@@ -1928,134 +1928,263 @@ class _SystemCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      decoration: BoxDecoration(
-        color: selected ? const Color(0xDD123753) : _panel,
-        borderRadius: BorderRadius.circular(compact ? 12 : 17),
-        border: Border.all(
-          color: selected ? system.accent : const Color(0x334B7295),
-          width: selected ? 1.5 : 1,
+    final icon = switch (system.id) {
+      'windows' => Icons.window_rounded,
+      'mint' => Icons.eco_rounded,
+      'debian' => Icons.layers_rounded,
+      _ => Icons.terminal_rounded,
+    };
+    return AnimatedScale(
+      scale: selected ? 1 : .985,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOutCubic,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xDD143A54) : _panel,
+          borderRadius: BorderRadius.circular(compact ? 13 : 18),
+          border: Border.all(
+            color: selected
+                ? system.accent.withValues(alpha: .95)
+                : const Color(0x44557B99),
+            width: selected ? 1.5 : 1,
+          ),
+          boxShadow: selected
+              ? <BoxShadow>[
+                  BoxShadow(
+                    color: system.accent.withValues(alpha: .19),
+                    blurRadius: 22,
+                    spreadRadius: 1,
+                    offset: const Offset(0, 5),
+                  ),
+                  const BoxShadow(
+                    color: Color(0x33000000),
+                    blurRadius: 10,
+                    offset: Offset(0, 6),
+                  ),
+                ]
+              : const <BoxShadow>[
+                  BoxShadow(
+                    color: Color(0x22000000),
+                    blurRadius: 8,
+                    offset: Offset(0, 4),
+                  ),
+                ],
         ),
-        boxShadow: selected
-            ? <BoxShadow>[
-                BoxShadow(
-                  color: system.accent.withValues(alpha: .13),
-                  blurRadius: 16,
-                  spreadRadius: 1,
-                ),
-              ]
-            : const <BoxShadow>[],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
+        child: ClipRRect(
           borderRadius: BorderRadius.circular(compact ? 12 : 17),
-          onTap: onTap,
-          child: Stack(
-            fit: StackFit.expand,
-            children: <Widget>[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(compact ? 11 : 16),
-                child: Image.asset(
-                  system.asset,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => ColoredBox(
-                    color: system.accent.withValues(alpha: .14),
-                  ),
-                ),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: <Color>[
-                      Colors.black.withValues(alpha: .12),
-                      const Color(0x22071320),
-                      const Color(0xEE071321),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.all(compact ? 6 : 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      system.kind,
-                      style: TextStyle(
-                        color: system.accent,
-                        fontSize: compact ? 6 : 8,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.2,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: onTap,
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  Transform.scale(
+                    scale: selected ? 1.065 : 1.015,
+                    child: Image.asset(
+                      system.asset,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => ColoredBox(
+                        color: system.accent.withValues(alpha: .18),
+                        child: Center(
+                          child: Icon(icon, size: 44, color: system.accent),
+                        ),
                       ),
                     ),
-                    const Spacer(),
-                    Text(
-                      system.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: compact ? 10 : 14,
-                        fontWeight: FontWeight.w900,
+                  ),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: <Color>[
+                          Color(0x77061420),
+                          Color(0x22061420),
+                          Color(0xD9061420),
+                          Color(0xF5061420),
+                        ],
+                        stops: <double>[0, .34, .69, 1],
                       ),
                     ),
-                    const SizedBox(height: 2),
-                    Row(
-                      children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            state,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: _green,
-                              fontSize: compact ? 6 : 8,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: .5,
-                            ),
+                  ),
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(
+                          begin: 0,
+                          end: selected ? 1 : .35,
+                        ),
+                        duration: const Duration(milliseconds: 450),
+                        builder: (context, value, child) => CustomPaint(
+                          painter: _SystemCardArtworkPainter(
+                            phase: value,
+                            accent: system.accent,
                           ),
                         ),
-                        InkWell(
-                          onTap: onStart,
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: compact ? 7 : 10,
-                              vertical: compact ? 3 : 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: system.accent,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              system.id == 'windows' ? 'ABRIR' : 'INICIAR',
-                              style: TextStyle(
-                                color: const Color(0xFF071321),
-                                fontSize: compact ? 6 : 8,
-                                fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.all(compact ? 7 : 11),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: compact ? 6 : 8,
+                                vertical: compact ? 3 : 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xAA081724),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: system.accent.withValues(alpha: .5),
+                                ),
+                              ),
+                              child: Text(
+                                system.kind,
+                                style: TextStyle(
+                                  color: system.accent,
+                                  fontSize: compact ? 5.5 : 7,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.1,
+                                ),
                               ),
                             ),
+                            const Spacer(),
+                            if (selected)
+                              Icon(
+                                Icons.check_circle_rounded,
+                                color: system.accent,
+                                size: compact ? 13 : 17,
+                              )
+                            else
+                              Icon(
+                                icon,
+                                color: Colors.white.withValues(alpha: .85),
+                                size: compact ? 13 : 17,
+                              ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Text(
+                          system.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: compact ? 10 : 14,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: -.25,
+                            shadows: const <Shadow>[
+                              Shadow(
+                                color: Colors.black54,
+                                blurRadius: 7,
+                                offset: Offset(0, 1),
+                              ),
+                            ],
                           ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          system.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: const Color(0xFFCFDFED),
+                            fontSize: compact ? 5.5 : 7,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(height: compact ? 5 : 8),
+                        Row(
+                          children: <Widget>[
+                            Container(
+                              width: 5,
+                              height: 5,
+                              decoration: BoxDecoration(
+                                color: state == 'INSTALADO'
+                                    ? _green
+                                    : const Color(0xFFFFC56B),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Expanded(
+                              child: Text(
+                                state,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: state == 'INSTALADO'
+                                      ? _green
+                                      : const Color(0xFFD6E6F3),
+                                  fontSize: compact ? 5.5 : 7,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: .6,
+                                ),
+                              ),
+                            ),
+                            Material(
+                              color: system.accent,
+                              borderRadius: BorderRadius.circular(20),
+                              child: InkWell(
+                                onTap: onStart,
+                                borderRadius: BorderRadius.circular(20),
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: compact ? 7 : 10,
+                                    vertical: compact ? 4 : 5,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      Text(
+                                        system.id == 'windows'
+                                            ? 'ABRIR'
+                                            : 'INICIAR',
+                                        style: TextStyle(
+                                          color: const Color(0xFF071321),
+                                          fontSize: compact ? 5.5 : 7,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: .4,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      Icon(
+                                        Icons.arrow_forward_rounded,
+                                        size: compact ? 8 : 10,
+                                        color: const Color(0xFF071321),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ],
                     ),
-                  ],
-                ),
-              ),
-              if (selected)
-                Positioned(
-                  right: compact ? 6 : 9,
-                  top: compact ? 6 : 9,
-                  child: Icon(
-                    Icons.check_circle_rounded,
-                    size: compact ? 12 : 16,
-                    color: system.accent,
                   ),
-                ),
-            ],
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 280),
+                      height: selected ? 2.5 : 1,
+                      color: system.accent.withValues(
+                        alpha: selected ? .95 : .4,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
