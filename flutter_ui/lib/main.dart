@@ -264,6 +264,8 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
         children: <Widget>[
           Image.asset(
             'assets/nevoz-brand-logo.png',
+            key: const ValueKey<String>('nevoz-brand-logo'),
+            semanticLabel: 'NEVOZ',
             width: compact ? 82 : 132,
             height: compact ? 30 : 42,
             fit: BoxFit.contain,

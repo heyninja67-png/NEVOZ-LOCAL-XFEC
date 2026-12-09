@@ -22,6 +22,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/nevoz-icon.png
+    - assets/nevoz-brand-logo.png
     - assets/nevoz-console-hero.webp
     - assets/windows-console-tile.webp
     - assets/arch-console-tile.webp
