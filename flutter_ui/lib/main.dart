@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -262,18 +263,15 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
       child: Row(
         children: <Widget>[
           Image.asset(
-            'assets/nevoz-icon.png',
-            width: compact ? 27 : 38,
-            height: compact ? 27 : 38,
+            'assets/nevoz-brand-logo.png',
+            width: compact ? 82 : 132,
+            height: compact ? 30 : 42,
             fit: BoxFit.contain,
-          ),
-          const SizedBox(width: 7),
-          Text(
-            'NEVOZ',
-            style: TextStyle(
-              fontSize: compact ? 18 : 25,
-              fontWeight: FontWeight.w900,
-              letterSpacing: -0.8,
+            errorBuilder: (_, __, ___) => Image.asset(
+              'assets/nevoz-icon.png',
+              width: compact ? 27 : 38,
+              height: compact ? 27 : 38,
+              fit: BoxFit.contain,
             ),
           ),
           const SizedBox(width: 12),
@@ -595,23 +593,42 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
   }
 
   Widget _glassPill(String label, Color accent, bool compact) {
-    return Container(
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 7 : 10,
-        vertical: compact ? 4 : 6,
-      ),
-      decoration: BoxDecoration(
-        color: const Color(0xAA08182A),
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: accent.withValues(alpha: .55)),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: accent,
-          fontSize: compact ? 6 : 8,
-          fontWeight: FontWeight.w900,
-          letterSpacing: 1,
+    final radius = BorderRadius.circular(30);
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 7 : 10,
+            vertical: compact ? 4 : 6,
+          ),
+          decoration: BoxDecoration(
+            color: const Color(0xAA08182A),
+            borderRadius: radius,
+            border: Border.all(color: accent.withValues(alpha: .62)),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: accent.withValues(alpha: .12),
+                blurRadius: 18,
+                spreadRadius: 1,
+              ),
+              const BoxShadow(
+                color: Color(0x22FFFFFF),
+                blurRadius: 1,
+                offset: Offset(0, -1),
+              ),
+            ],
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: accent,
+              fontSize: compact ? 6 : 8,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 1,
+            ),
+          ),
         ),
       ),
     );
