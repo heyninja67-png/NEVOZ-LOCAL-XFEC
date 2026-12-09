@@ -1081,7 +1081,7 @@ def patch_proot_binding_directories(engine: Path) -> None:
     """Create host-side bind sources required by PRoot before launching a guest process."""
     path = engine / "src/android/proot/process.rs"
     source = path.read_text(encoding="utf-8")
-    marker = '        let user = self.user.as_deref().unwrap_or("root");\\n\\n        let mut process = Command::new(context.native_library_dir.join("libproot.so"));'
+    marker = '        let user = self.user.as_deref().unwrap_or("root");\n\n        let mut process = Command::new(context.native_library_dir.join("libproot.so"));'
     if "Ensure the guest /tmp exists before binding it as /dev/shm." not in source:
         if source.count(marker) != 1:
             raise RuntimeError("Could not safely locate the PRoot process setup")
