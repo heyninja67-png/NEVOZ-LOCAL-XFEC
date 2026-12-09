@@ -177,6 +177,7 @@ jobs:
           grep -q 'NevozWindowsVmActivity' engine/src/android/java/com/nevoz/app/MainActivity.java
           grep -q 'config.android_keyboard = true;' engine/src/android/utils/settings.rs
           grep -q 'Exec=squeekboard' engine/src/android/proot/setup.rs
+          grep -q 'for directory in ["tmp", "proc", "dev", "sys"]' engine/src/android/proot/setup.rs
           grep -q 'localdesktop-keyboard-relay' engine/src/android/proot/setup.rs
           grep -q 'optimize_mobile_output' engine/src/android/backend/wayland/mod.rs
           grep -q 'optimize_mobile_output(window_size.w, window_size.h)' engine/src/android/app/run.rs
