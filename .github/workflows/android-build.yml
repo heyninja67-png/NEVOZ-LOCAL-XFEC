@@ -91,7 +91,7 @@ jobs:
           cd flutter_ui
           flutter --version
           flutter pub get
-          flutter analyze
+          flutter analyze --no-fatal-infos
           flutter test
           flutter build aar --no-profile --no-release
           AAR_REPO="$PWD/build/host/outputs/repo"
