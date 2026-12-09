@@ -86,6 +86,7 @@ jobs:
       - name: Build NEVOZ Flutter UI AAR
         run: |
           set -euo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/flutter-aar.log") 2>&1
           python scripts/prepare_flutter_assets.py
           cd flutter_ui
           flutter --version
@@ -102,6 +103,18 @@ jobs:
           fi
           echo "Flutter AAR: $AAR"
           echo "NEVOZ_FLUTTER_AAR_REPO=$AAR_REPO" >> "$GITHUB_ENV"
+
+      - name: Surface Flutter AAR errors as annotations
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          p = os.path.join(os.environ["RUNNER_TEMP"], "flutter-aar.log")
+          lines = open(p, errors="replace").read().splitlines()[-60:] if os.path.exists(p) else ["no log captured"]
+          msg = "%0A".join(l.replace("%", "%25").replace("\r", "") for l in lines)
+          print(f"::error title=Flutter AAR log tail::{msg}")
+          PY
 
       - name: Download Android NDK r28
         run: |
