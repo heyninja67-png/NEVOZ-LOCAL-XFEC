@@ -1,24 +1,33 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nevoz_ui/main.dart';
 
 void main() {
-  testWidgets('NEVOZ boot animation transitions to the desktop library',
+  testWidgets('NEVOZ cinematic boot opens the desktop library without a progress bar',
       (tester) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(const NevozApp());
 
-    expect(find.text('INICIALIZANDO SEU AMBIENTE'), findsOneWidget);
+    expect(find.text('NEVOZ'), findsOneWidget);
+    expect(find.text('SEU ESPAÇO DIGITAL'), findsOneWidget);
+    expect(find.text('PREPARANDO A INTERFACE'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('SEUS AMBIENTES'), findsNothing);
 
-    // Let the intro timer fire, then finish the cross-fade route animation.
-    // The home ambient glow is intentionally infinite, so do not use pumpAndSettle.
-    await tester.pump(const Duration(milliseconds: 2300));
-    await tester.pump(const Duration(milliseconds: 600));
+    // The intro uses a timed handoff; the home glow/orbit intentionally loops.
+    await tester.pump(const Duration(milliseconds: 3400));
+    await tester.pump(const Duration(milliseconds: 750));
     await tester.pump();
 
-    expect(find.text('NEVOZ'), findsOneWidget);
     expect(find.text('SEUS AMBIENTES'), findsOneWidget);
     expect(find.text('Arch Linux'), findsOneWidget);
     expect(find.text('Debian 13'), findsOneWidget);
     expect(find.text('Mint Edition'), findsOneWidget);
+    expect(find.text('Windows 10'), findsOneWidget);
   });
 }
