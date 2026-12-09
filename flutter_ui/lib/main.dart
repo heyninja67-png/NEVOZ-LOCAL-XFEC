@@ -1706,6 +1706,209 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver, Sing
   }
 }
 
+class _NevozAtmospherePainter extends CustomPainter {
+  const _NevozAtmospherePainter({required this.phase});
+
+  final double phase;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final grid = Paint()
+      ..color = const Color(0x0B91C7E8)
+      ..strokeWidth = 1;
+    const spacing = 52.0;
+    for (double x = 0; x < size.width; x += spacing) {
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), grid);
+    }
+    for (double y = 0; y < size.height; y += spacing) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), grid);
+    }
+
+    final glowCenter = Offset(size.width * .84, size.height * .18);
+    final glow = Paint()
+      ..shader = RadialGradient(
+        colors: <Color>[
+          _blue.withValues(alpha: .07 + phase * .025),
+          const Color(0x000A3B65),
+        ],
+      ).createShader(
+        Rect.fromCircle(center: glowCenter, radius: size.width * .48),
+      );
+    canvas.drawCircle(glowCenter, size.width * .48, glow);
+
+    final ring = Paint()
+      ..color = const Color(0x186EC5E2)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    canvas.drawArc(
+      Rect.fromCircle(
+        center: Offset(size.width * .93, size.height * .84),
+        radius: size.height * .52,
+      ),
+      math.pi * (1.08 + phase * .045),
+      math.pi * .8,
+      false,
+      ring,
+    );
+
+    final cross = Paint()
+      ..color = const Color(0x1D8BCDE9)
+      ..strokeWidth = 1;
+    for (int i = 0; i < 5; i++) {
+      final x = size.width * (.07 + i * .045);
+      final y = size.height * (.86 - i * .055);
+      canvas.drawLine(Offset(x - 4, y), Offset(x + 4, y), cross);
+      canvas.drawLine(Offset(x, y - 4), Offset(x, y + 4), cross);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _NevozAtmospherePainter oldDelegate) =>
+      oldDelegate.phase != phase;
+}
+
+class _HeroHudPainter extends CustomPainter {
+  const _HeroHudPainter({
+    required this.phase,
+    required this.accent,
+  });
+
+  final double phase;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width * .83, size.height * .34);
+    final radius = math.min(size.width, size.height) * .19;
+    final ring = Paint()
+      ..color = accent.withValues(alpha: .13 + phase * .045)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+    final bright = Paint()
+      ..color = accent.withValues(alpha: .5 + phase * .28)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(center, radius * 1.55, ring);
+    canvas.drawCircle(center, radius, ring);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius * 1.55),
+      phase * math.pi * 2,
+      math.pi * .43,
+      false,
+      bright,
+    );
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -phase * math.pi * 2,
+      math.pi * .31,
+      false,
+      bright,
+    );
+
+    final guide = Paint()
+      ..color = const Color(0x2C9FC8E2)
+      ..strokeWidth = 1;
+    canvas.drawLine(
+      Offset(center.dx - radius * 1.9, center.dy),
+      Offset(center.dx + radius * 1.9, center.dy),
+      guide,
+    );
+    canvas.drawLine(
+      Offset(center.dx, center.dy - radius * 1.9),
+      Offset(center.dx, center.dy + radius * 1.9),
+      guide,
+    );
+
+    final bracket = Paint()
+      ..color = const Color(0x4482D3E9)
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.square;
+    const inset = 13.0;
+    const length = 14.0;
+    final corners = <Offset>[
+      const Offset(inset, inset),
+      Offset(size.width - inset, inset),
+      Offset(inset, size.height - inset),
+      Offset(size.width - inset, size.height - inset),
+    ];
+    for (int i = 0; i < corners.length; i++) {
+      final p = corners[i];
+      final sx = i.isEven ? 1.0 : -1.0;
+      final sy = i < 2 ? 1.0 : -1.0;
+      canvas.drawLine(p, p + Offset(length * sx, 0), bracket);
+      canvas.drawLine(p, p + Offset(0, length * sy), bracket);
+    }
+
+    final trace = Paint()
+      ..color = accent.withValues(alpha: .3)
+      ..strokeWidth = 1;
+    final path = Path()
+      ..moveTo(size.width * .67, size.height * .68)
+      ..lineTo(size.width * .76, size.height * .68)
+      ..lineTo(size.width * .8, size.height * .74)
+      ..lineTo(size.width * .94, size.height * .74);
+    canvas.drawPath(path, trace);
+    canvas.drawCircle(
+      Offset(size.width * .94, size.height * .74),
+      2.5,
+      Paint()..color = accent.withValues(alpha: .8),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _HeroHudPainter oldDelegate) =>
+      oldDelegate.phase != phase || oldDelegate.accent != accent;
+}
+
+class _SystemCardArtworkPainter extends CustomPainter {
+  const _SystemCardArtworkPainter({
+    required this.phase,
+    required this.accent,
+  });
+
+  final double phase;
+  final Color accent;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = accent.withValues(alpha: .18 + phase * .04)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final center = Offset(size.width * .84, size.height * .24);
+    canvas.drawCircle(center, size.height * .17, paint);
+    canvas.drawCircle(center, size.height * .25, paint);
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: size.height * .25),
+      phase * math.pi * 2,
+      math.pi * .55,
+      false,
+      Paint()
+        ..color = accent.withValues(alpha: .75)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8,
+    );
+    final beam = Paint()
+      ..shader = LinearGradient(
+        colors: <Color>[
+          accent.withValues(alpha: 0),
+          accent.withValues(alpha: .12),
+          accent.withValues(alpha: 0),
+        ],
+      ).createShader(Rect.fromLTWH(0, size.height * .8, size.width, 2));
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height * .8, size.width, 2),
+      beam,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _SystemCardArtworkPainter oldDelegate) =>
+      oldDelegate.phase != phase || oldDelegate.accent != accent;
+}
+
 class _SystemCard extends StatelessWidget {
   const _SystemCard({
     required this.system,
