@@ -29,5 +29,11 @@ void main() {
     expect(find.text('Debian 13'), findsOneWidget);
     expect(find.text('Mint Edition'), findsOneWidget);
     expect(find.text('Windows 10'), findsOneWidget);
+
+    // Re-layout at a short landscape phone size similar to the NEVOZ target.
+    tester.view.physicalSize = const Size(760, 340);
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(find.text('SEUS AMBIENTES'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
