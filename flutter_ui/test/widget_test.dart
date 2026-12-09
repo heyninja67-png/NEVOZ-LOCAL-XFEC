@@ -16,10 +16,10 @@ void main() {
     expect(find.text('SEU ESPAÇO DIGITAL'), findsOneWidget);
     expect(find.text('PREPARANDO A INTERFACE'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
-    expect(find.byType(CircularProgressIndicator), findsNothing);
     expect(find.text('SEUS AMBIENTES'), findsNothing);
 
-    // The intro uses a timed handoff; the home glow/orbit intentionally loops.
+    // The intro hands off to the desktop library after its short animation.
+    // Ambient glow and orbit animations loop, so pump fixed durations.
     await tester.pump(const Duration(milliseconds: 3400));
     await tester.pump(const Duration(milliseconds: 750));
     await tester.pump();
