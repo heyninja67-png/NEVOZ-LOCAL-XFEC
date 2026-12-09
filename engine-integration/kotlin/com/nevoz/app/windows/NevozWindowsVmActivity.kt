@@ -355,6 +355,9 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                 .setNegativeButton("AINDA NÃO", null)
                 .setPositiveButton("SIM, ÁREA DE TRABALHO ABERTA") { _, _ ->
                     windowsBootedFromDisk = true
+                    // Persist only after explicit confirmation that the real desktop is visible.
+                    // A QCOW2 file or VNC connection alone is not proof of installation.
+                    isoPreferences.edit().putBoolean("windows_desktop_confirmed", true).apply()
                     pendingDiskBootConfirmation = false
                     confirmDesktop.visibility = View.GONE
                     firefoxButton.isEnabled = true
