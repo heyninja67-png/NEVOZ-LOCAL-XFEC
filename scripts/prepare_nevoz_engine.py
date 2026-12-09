@@ -885,6 +885,28 @@ fn download_arch_fs(
     else:
         source = source.replace(extraction_marker, extraction_replacement, 1)
 
+    # The upstream failure handler remains after replacing only its opening
+    # condition. Remove the obsolete body and closing brace to keep the
+    # generated Rust balanced and preserve the verified archive on retry.
+    legacy_retry_body = r"""                    // Clean up the failed extraction
+                    let _ = fs::remove_dir_all(&extracted_dir);
+                    let _ = fs::remove_file(&temp_file);
+
+                    mpsc_sender
+                        .send(SetupMessage::Error(format!(
+                            "Failed to extract Linux ARM64 root filesystem: {}. Restarting download...",
+                            e
+                        )))
+                        .unwrap_or(());
+
+                    // Continue the outer loop to retry the download
+                    continue;
+                }"""
+    if source.count(legacy_retry_body) == 1:
+        source = source.replace(legacy_retry_body, "", 1)
+    elif "Restarting download..." in source:
+        raise RuntimeError("Could not remove the obsolete rootfs extraction retry handler")
+
     setup_marker = '    let progress = Arc::new(Mutex::new(0));\n\n    if ArchProcess::is_supported(&android_app) {'
     if source.count(setup_marker) != 1:
         if "NEVOZ_DISTRO=" not in source:
