@@ -1077,6 +1077,33 @@ pub fn default_distro_install(distro_id: &str) -> String {
     setup_path.write_text(setup, encoding="utf-8")
 
 
+def patch_proot_binding_directories(engine: Path) -> None:
+    """Create host-side bind sources required by PRoot before launching a guest process."""
+    path = engine / "src/android/proot/process.rs"
+    source = path.read_text(encoding="utf-8")
+    marker = '        let user = self.user.as_deref().unwrap_or("root");\\n\\n        let mut process = Command::new(context.native_library_dir.join("libproot.so"));'
+    if "Ensure the guest /tmp exists before binding it as /dev/shm." not in source:
+        if source.count(marker) != 1:
+            raise RuntimeError("Could not safely locate the PRoot process setup")
+        replacement = '''        let user = self.user.as_deref().unwrap_or("root");
+
+        // The upstream command binds <rootfs>/tmp to /dev/shm. Some extracted
+        // rootfs images omit this directory (or preserve it as a missing path),
+        // and PRoot then aborts with "can't sanitize binding". Create the host
+        // source before passing any --bind arguments.
+        // Ensure the guest /tmp exists before binding it as /dev/shm.
+        let guest_root = Path::new(config::arch_fs_root());
+        if guest_root.is_dir() {
+            fs::create_dir_all(guest_root.join("tmp"))
+                .expect("Failed to create the Linux guest /tmp bind source");
+        }
+
+        let mut process = Command::new(context.native_library_dir.join("libproot.so"));'''
+        source = source.replace(marker, replacement, 1)
+        path.write_text(source, encoding="utf-8")
+
+
+
 def disable_telemetry(engine: Path) -> None:
     config_path = engine / "src/core/config.rs"
     text = config_path.read_text(encoding="utf-8")
@@ -1271,6 +1298,7 @@ def main() -> int:
     configure_manifest(engine)
     patch_lean_install(engine)
     patch_multi_distro_support(engine)
+    patch_proot_binding_directories(engine)
     patch_fast_arch_download(engine)
     disable_telemetry(engine)
     patch_mobile_keyboard(engine)
