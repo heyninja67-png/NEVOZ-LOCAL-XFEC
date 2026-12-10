@@ -20,6 +20,7 @@ except ImportError as exc:  # pragma: no cover - CI installs PyYAML
     raise SystemExit("PyYAML is required. Install it with: python -m pip install pyyaml") from exc
 
 UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
+PROGRESS_ART = ("app-bg.jpg", "card-arch.jpg", "card-debian.jpg", "mark-arch.png", "mark-debian.png")
 VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg", "windows-ambient.svg", "arch-landscape.svg", "debian-ambient.svg")
 RASTER_ASSETS = ("nevoz-console-hero.webp", "windows-console-tile.webp", "arch-console-tile.webp", "debian-console-tile.webp")
 
@@ -29,40 +30,40 @@ PROGRESS_HTML = r'''<!doctype html>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark"><title>NEVOZ · Preparando desktop</title>
 <style>
-:root{--ink:#06101f;--panel:rgba(8,22,40,.86);--line:rgba(151,202,235,.25);--text:#f3f8ff;--muted:#b4c9dd;--cyan:#7ceaff;--blue:#46bdf4;--green:#74e3b6}
+:root{--ink:#07041a;--panel:rgba(18,10,46,.86);--line:rgba(196,181,253,.28);--text:#f7f5ff;--muted:#bdb4e0;--cyan:#c4b5fd;--blue:#8b5cf6;--green:#5eead4}
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
-body{font:14px Inter,system-ui,Arial,sans-serif;color:var(--text);background:#06101f}
-.backdrop{position:fixed;inset:0;background:url("nevoz-waterwall.png") center/cover no-repeat;filter:saturate(.8);transform:scale(1.025)}
-.backdrop:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,rgba(3,10,23,.78),rgba(4,17,34,.54) 48%,rgba(4,11,25,.88)),radial-gradient(ellipse at 80% 20%,rgba(77,177,236,.2),transparent 45%)}
+body{font:14px Inter,system-ui,Arial,sans-serif;color:var(--text);background:#07041a}
+.backdrop{position:fixed;inset:0;background:url("app-bg.jpg") center/cover no-repeat;transform:scale(1.025)}
+.backdrop:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,rgba(7,4,26,.7),rgba(20,8,48,.3) 48%,rgba(7,4,26,.75)),radial-gradient(ellipse at 80% 15%,rgba(244,114,182,.22),transparent 45%)}
 .screen{position:relative;width:100%;height:100%;min-height:0;padding:3.5vh 5vw 3vh;display:flex;flex-direction:column;gap:2vh}
 .header{height:42px;display:flex;align-items:center;gap:18px;flex-shrink:0}
 .brand{width:118px;height:32px;object-fit:contain;object-position:left center}
 .nav{display:flex;align-items:center;gap:8px}
 .nav span{font-size:9px;font-weight:800;letter-spacing:1.5px;padding:8px 12px;border-radius:30px;color:#c0d3e4;background:rgba(18,39,63,.45);border:1px solid rgba(140,184,216,.12)}
-.nav .active{color:#edfbff;background:rgba(47,110,151,.45);border-color:rgba(126,222,247,.45);box-shadow:0 0 22px rgba(46,179,227,.12)}
+.nav .active{color:#fff;background:rgba(139,92,246,.4);border-color:rgba(196,181,253,.5);box-shadow:0 0 22px rgba(139,92,246,.25)}
 .live{margin-left:auto;display:flex;align-items:center;gap:8px;color:#a8d9e8;font-size:8px;font-weight:800;letter-spacing:1.5px}
 .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 14px var(--green)}
 .layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(250px,.85fr) minmax(380px,1.25fr);gap:2vw;align-items:stretch}
-.feature{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,rgba(17,44,72,.72),rgba(4,18,37,.65));box-shadow:0 26px 70px rgba(0,0,0,.28);display:flex;flex-direction:column;justify-content:space-between;padding:clamp(16px,2.4vw,32px)}
-.feature:before{content:"";position:absolute;width:70%;height:70%;right:-20%;bottom:-15%;background:radial-gradient(circle,rgba(41,166,224,.27),transparent 70%);pointer-events:none}
+.feature{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:linear-gradient(145deg,rgba(139,92,246,.24),rgba(18,8,46,.72));box-shadow:0 26px 70px rgba(0,0,0,.28);display:flex;flex-direction:column;justify-content:space-between;padding:clamp(16px,2.4vw,32px)}
+.feature:before{content:"";position:absolute;width:70%;height:70%;right:-20%;bottom:-15%;background:radial-gradient(circle,rgba(244,114,182,.28),transparent 70%);pointer-events:none}
 .featureHead,.featureBottom{position:relative;z-index:1}
 .eyebrow{font-size:9px;letter-spacing:2px;color:var(--cyan);font-weight:850}
 h1{font-size:clamp(23px,3.2vw,43px);line-height:1.04;letter-spacing:-1.2px;margin:16px 0 10px}
 .desc{font-size:clamp(10px,1.05vw,13px);line-height:1.55;color:var(--muted);max-width:390px;margin:0}
 .art{position:relative;z-index:1;display:flex;align-items:center;justify-content:flex-start;height:36%;min-height:80px;overflow:hidden;border-radius:16px;border:1px solid rgba(145,205,235,.18);background:rgba(5,18,35,.5)}
-.art .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.72}
+.art .scene{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:1}
 .art:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,15,31,.15),rgba(5,15,31,.55))}
 .art .systemLogo{position:relative;z-index:1;width:clamp(72px,10vw,118px);height:86%;object-fit:contain;margin-left:16px;filter:drop-shadow(0 12px 22px rgba(0,0,0,.35))}
 .featureBottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .chip{border:1px solid rgba(143,203,231,.26);background:rgba(12,37,62,.55);border-radius:30px;padding:8px 12px;color:#cde6f3;font-size:8px;font-weight:800;letter-spacing:.7px}
-.chip.primary{background:rgba(25,129,174,.25);border-color:rgba(89,210,239,.5);color:#baf5ff}
-.progressPanel{min-width:0;border:1px solid rgba(151,202,235,.28);border-radius:24px;background:linear-gradient(150deg,rgba(10,28,50,.92),rgba(6,16,32,.9));box-shadow:0 26px 70px rgba(0,0,0,.32);padding:clamp(16px,2.5vw,32px);display:flex;flex-direction:column;justify-content:center}
+.chip.primary{background:rgba(139,92,246,.28);border-color:rgba(196,181,253,.55);color:#efe9ff}
+.progressPanel{min-width:0;border:1px solid rgba(196,181,253,.3);border-radius:24px;background:linear-gradient(150deg,rgba(30,14,70,.9),rgba(10,5,30,.92));box-shadow:0 26px 70px rgba(0,0,0,.32);padding:clamp(16px,2.5vw,32px);display:flex;flex-direction:column;justify-content:center}
 .panelTop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .panelKicker{font-size:9px;color:var(--cyan);font-weight:850;letter-spacing:1.8px}
 .percent{font-size:clamp(29px,4.5vw,54px);font-weight:850;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-2px}
 .track{height:9px;background:rgba(128,166,198,.2);border-radius:30px;overflow:hidden;margin:18px 0 20px}
-.fill{height:100%;width:0;border-radius:30px;background:linear-gradient(90deg,#348fe0,#61e3f4,#7ae4bb);box-shadow:0 0 20px rgba(67,198,238,.45);transition:width .25s}
+.fill{height:100%;width:0;border-radius:30px;background:linear-gradient(90deg,#8b5cf6,#c084fc,#f472b6);box-shadow:0 0 22px rgba(192,132,252,.55);transition:width .25s}
 .fill.busy{width:40%!important;animation:busy 1.2s ease-in-out infinite alternate}
 @keyframes busy{from{transform:translateX(-30%);opacity:.6}to{transform:translateX(160%);opacity:1}}
 .phase{font-size:clamp(15px,1.75vw,22px);font-weight:800;line-height:1.2}
@@ -71,7 +72,7 @@ h1{font-size:clamp(23px,3.2vw,43px);line-height:1.04;letter-spacing:-1.2px;margi
 .step{min-width:0;border-radius:12px;padding:11px 9px;background:rgba(29,51,75,.52);border:1px solid rgba(116,158,190,.12);color:#8da8c2;transition:.2s}
 .step small{display:block;font-size:7px;letter-spacing:1px;font-weight:850;opacity:.8}
 .step strong{display:block;font-size:clamp(8px,.9vw,11px);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.step.active{background:rgba(32,125,166,.28);border-color:rgba(94,215,245,.55);color:#eaffff;box-shadow:0 0 20px rgba(54,170,219,.13)}
+.step.active{background:rgba(139,92,246,.3);border-color:rgba(196,181,253,.6);color:#fff;box-shadow:0 0 22px rgba(139,92,246,.25)}
 .step.done{border-color:rgba(109,224,175,.35);color:#9be8c4}
 .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;color:#7893ad;font-size:8px;letter-spacing:.5px}
 @media(max-height:390px){.screen{padding:2.5vh 4vw;gap:1.2vh}.header{height:30px}.brand{height:26px}.layout{grid-template-columns:minmax(220px,.82fr) minmax(340px,1.3fr);gap:1.4vw}.feature,.progressPanel{padding:14px;border-radius:18px}.art{height:27%;min-height:42px}h1{margin:9px 0 6px;font-size:clamp(20px,2.9vw,32px)}.track{margin:11px 0 13px}.steps{margin-top:14px;gap:5px}.step{padding:8px 6px}.foot{margin-top:10px}}
@@ -92,7 +93,7 @@ h1{font-size:clamp(23px,3.2vw,43px);line-height:1.04;letter-spacing:-1.2px;margi
 <h1 id="heroTitle">Preparando seu<br>ambiente.</h1>
 <p class="desc" id="heroDesc">O NEVOZ está configurando o sistema e preparando a área de trabalho local.</p>
 </div>
-<div class="art"><img class="scene" id="sceneArt" src="arch-landscape.png" alt=""><img class="systemLogo" id="distroArt" src="archlinux.png" alt="Sistema selecionado"></div>
+<div class="art"><img class="scene" id="sceneArt" src="card-arch.jpg" alt=""><img class="systemLogo" id="distroArt" src="mark-arch.png" alt="Sistema selecionado"></div>
 <div class="featureBottom"><span class="chip primary" id="systemChip">LINUX ARM64</span><span class="chip">XFCE DESKTOP</span></div>
 </article>
 <section class="progressPanel">
@@ -120,17 +121,17 @@ distroArt=document.getElementById("distroArt"),sceneArt=document.getElementById(
 footerState=document.getElementById("footerState");
 let selected="arch";
 function setSystem(msg){
- if(/debian|trixie|apt-get|apt /i.test(msg)) selected="debian";
- else if(/arch|pacman|xfce4-session/i.test(msg)) selected="arch";
+ if(/debian|trixie|apt-get|dpkg|apt /i.test(msg)) selected="debian";
+ else if(selected!=="debian" && /archlinux|arch linux|pacman/i.test(msg)) selected="arch";
  if(selected==="debian"){
-  distroArt.src="debian.png";distroArt.alt="Debian 13";
-  sceneArt.src="debian-ambient.png";
+  distroArt.src="mark-debian.png";distroArt.alt="Debian 13";
+  sceneArt.src="card-debian.jpg";
   heroTitle.innerHTML="Preparando o<br>Debian 13.";
   heroDesc.textContent="Baixando e configurando o Debian 13 com XFCE e Firefox ESR.";
   systemChip.textContent="DEBIAN 13 · ARM64";
  }else{
-  distroArt.src="archlinux.png";distroArt.alt="Arch Linux";
-  sceneArt.src="arch-landscape.png";
+  distroArt.src="mark-arch.png";distroArt.alt="Arch Linux";
+  sceneArt.src="card-arch.jpg";
   heroTitle.innerHTML="Preparando o<br>Arch Linux.";
   heroDesc.textContent="Baixando e configurando o Arch Linux ARM64 com XFCE e Firefox.";
   systemChip.textContent="ARCH LINUX · ARM64";
@@ -219,6 +220,12 @@ def copy_ui(root: Path, engine: Path) -> None:
         if not source.is_file():
             raise FileNotFoundError(f"NEVOZ console artwork missing: {source}")
         shutil.copy2(source, assets / filename)
+    art = root / "flutter_ui" / "assets" / "art"
+    for filename in PROGRESS_ART:
+        source = art / filename
+        if not source.is_file():
+            raise FileNotFoundError(f"NEVOZ progress artwork missing: {source}")
+        shutil.copy2(source, assets / filename)
     (assets / "setup-progress.html").write_text(PROGRESS_HTML, encoding="utf-8")
     (assets / "unsupported.html").write_text(UNSUPPORTED_HTML, encoding="utf-8")
 
@@ -259,6 +266,7 @@ def configure_manifest(engine: Path) -> None:
         "assets/nevoz-console-hero.webp", "assets/windows-console-tile.webp",
         "assets/arch-console-tile.webp", "assets/debian-console-tile.webp",
         "assets/setup-progress.html", "assets/unsupported.html",
+        *[f"assets/{name}" for name in PROGRESS_ART],
     ]))
 
     manifest = android.setdefault("manifest", {})
