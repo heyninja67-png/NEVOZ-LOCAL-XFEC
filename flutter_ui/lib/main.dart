@@ -323,6 +323,7 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
           const Spacer(),
           _Glass(
             radius: 30,
+            blur: true,
             padding: EdgeInsets.symmetric(
               horizontal: compact ? 10 : 14,
               vertical: compact ? 6 : 8,
