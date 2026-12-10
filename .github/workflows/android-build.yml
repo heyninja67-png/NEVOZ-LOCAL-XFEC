@@ -144,6 +144,7 @@ jobs:
       - name: Prepare NEVOZ integration
         run: |
           set -euxo pipefail
+          exec > >(tee -a "$RUNNER_TEMP/prepare.log") 2>&1
           python scripts/prepare_nevoz_engine.py --engine engine
           python -m py_compile scripts/prepare_nevoz_engine.py
           python - <<'PY'
@@ -328,6 +329,18 @@ jobs:
           ! grep -q 'pacman -Q xdg-desktop-portal' engine/src/core/config.rs
           ! grep -q 'pacman -Q squeekboard' engine/src/core/config.rs
           ! grep -q 'pacman -Q evince' engine/src/core/config.rs
+
+      - name: Surface integration errors as annotations
+        if: failure()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import os
+          p = os.path.join(os.environ["RUNNER_TEMP"], "prepare.log")
+          lines = open(p, errors="replace").read().splitlines()[-60:] if os.path.exists(p) else ["no log captured"]
+          msg = "%0A".join(l.replace("%", "%25").replace("\r", "") for l in lines)
+          print(f"::error title=Integration log tail::{msg}")
+          PY
 
       - name: Patch Android Gradle configuration and native packaging
         run: |
