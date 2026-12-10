@@ -22,9 +22,9 @@ class NevozWindowsIsoDownloader {
         private const val INSTANCE_ID = "560dc9f3-1aa5-4a2f-b63c-9e18f8d0e175"
         private const val WINDOWS_10_22H2_EDITION_ID = "2618"
         private const val LOCALE = "pt-BR"
-        private const val EXPECTED_SHA256 =
+        const val EXPECTED_SHA256 =
             "0CA714572FCB5B8CE480ACC3C93EAF2F34CC6507DF5F693CFF021BF4A32FAC68"
-        private const val USER_AGENT =
+        const val USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
         private const val MIN_ISO_BYTES = 1024L * 1024L * 1024L
     }

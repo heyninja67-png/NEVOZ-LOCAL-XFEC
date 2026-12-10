@@ -184,13 +184,17 @@ jobs:
           grep -q 'com.termux.permission.RUN_COMMAND' engine/manifest.yaml
           grep -q 'windows-console-tile.webp' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'DownloadManager' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
-          grep -q 'NEVOZ-Windows10-x64.iso' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'NEVOZ-Windows10-x64.iso' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
+          test -f engine-integration/kotlin/com/nevoz/app/windows/NevozDownloadEngine.kt
+          test -f engine-integration/kotlin/com/nevoz/app/windows/NevozDownloadPresenter.kt
+          grep -q 'NevozDownloadEngine(' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          grep -q 'NevozDownloadPresenter.present' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
+          ! grep -q 'DownloadManager.Request' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           test -f engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsIsoDownloader.kt
           grep -q 'getskuinformationbyproductedition' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsIsoDownloader.kt
           grep -q 'GetProductDownloadLinksBySku' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsIsoDownloader.kt
           grep -q 'windows10.iso.state.json' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           grep -q 'restoreWindowsIsoState' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
-          grep -q 'setAllowedOverMetered(false)' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'verifyOfficialIso' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'qemu-utils' engine-integration/kotlin/com/nevoz/app/windows/NevozQemuInstaller.kt
           grep -q 'qemu-img' engine-integration/kotlin/com/nevoz/app/windows/NevozQemuInstaller.kt

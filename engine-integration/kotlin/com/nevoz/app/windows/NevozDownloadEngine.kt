@@ -1,5 +1,6 @@
 package com.nevoz.app.windows
 
+import java.util.Locale
 import java.util.Properties
 import java.io.File
 import java.io.IOException
@@ -380,11 +381,13 @@ class NevozDownloadEngine(
     }
 
     companion object {
+        private val PT_BR = Locale("pt", "BR")
+
         fun formatBytes(bytes: Long): String = when {
             bytes < 0 -> "—"
-            bytes >= 1L shl 30 -> "%.2f GB".format(bytes / 1073741824.0)
-            bytes >= 1L shl 20 -> "%.1f MB".format(bytes / 1048576.0)
-            bytes >= 1L shl 10 -> "%.0f KB".format(bytes / 1024.0)
+            bytes >= 1L shl 30 -> "%.2f GB".format(PT_BR, bytes / 1073741824.0)
+            bytes >= 1L shl 20 -> "%.1f MB".format(PT_BR, bytes / 1048576.0)
+            bytes >= 1L shl 10 -> "%.0f KB".format(PT_BR, bytes / 1024.0)
             else -> "$bytes B"
         }
 
