@@ -320,8 +320,10 @@ jobs:
           grep -q '6 parallel connections' engine/src/android/proot/setup.rs
           grep -q 'PROGRESSO DA INSTALAÇÃO' engine/assets/setup-progress.html
           grep -q 'distroArt' engine/assets/setup-progress.html
-          grep -q 'arch-landscape.png' engine/assets/setup-progress.html
-          grep -q 'debian-ambient.png' engine/assets/setup-progress.html
+          grep -q 'card-arch.jpg' engine/assets/setup-progress.html
+          grep -q 'card-debian.jpg' engine/assets/setup-progress.html
+          test -f engine/assets/app-bg.jpg
+          test -f engine/assets/mark-debian.png
           grep -q 'BASE DO SISTEMA' engine/assets/setup-progress.html
           grep -q 'pacman -Q xfce4-session' engine/src/core/config.rs
           grep -q 'pacman -Q ttf-dejavu' engine/src/core/config.rs
