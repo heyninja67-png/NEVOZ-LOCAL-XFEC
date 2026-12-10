@@ -616,25 +616,35 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
 
   Widget _buildFooter(bool compact) {
     final installed = _systems.where((s) => _isInstalled(s.id)).length;
+    final base = TextStyle(
+      color: _muted.withValues(alpha: 0.8),
+      fontSize: compact ? 9.5 : 11,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 0.4,
+    );
     return Padding(
       padding: EdgeInsets.only(top: compact ? 4 : 10),
       child: Row(
         children: <Widget>[
-          Text(
-            'NEVOZ  ·  $installed de ${_systems.length} ambientes instalados',
-            style: TextStyle(
-              color: _muted.withValues(alpha: 0.8),
-              fontSize: compact ? 9.5 : 11,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 0.4,
+          Flexible(
+            child: Text(
+              'NEVOZ  ·  $installed de ${_systems.length} ambientes instalados',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: base,
             ),
           ),
-          const Spacer(),
-          Text(
-            'Mantenha o NEVOZ aberto durante instalações',
-            style: TextStyle(
-              color: _muted.withValues(alpha: 0.6),
-              fontSize: compact ? 9.5 : 11,
+          const SizedBox(width: 16),
+          Flexible(
+            child: Text(
+              'Mantenha o NEVOZ aberto durante instalações',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: base.copyWith(
+                color: _muted.withValues(alpha: 0.6),
+                fontWeight: FontWeight.w400,
+              ),
             ),
           ),
         ],
