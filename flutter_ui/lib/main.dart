@@ -8,13 +8,13 @@ import 'nevoz_bridge.dart';
 
 void main() => runApp(const NevozApp());
 
-const Color _bg = Color(0xFF07111F);
-const Color _panel = Color(0xFF101F32);
-const Color _panel2 = Color(0xFF142943);
-const Color _blue = Color(0xFF42AFFF);
-const Color _cyan = Color(0xFF75E5F4);
-const Color _muted = Color(0xFF9DB2C9);
-const Color _green = Color(0xFF6DE0B2);
+const Color _ink = Color(0xFF07041A);
+const Color _violet = Color(0xFF8B5CF6);
+const Color _pink = Color(0xFFF472B6);
+const Color _cyan = Color(0xFF22D3EE);
+const Color _text = Color(0xFFF7F5FF);
+const Color _muted = Color(0xFFB9B1DC);
+const Color _mint = Color(0xFF5EEAD4);
 
 class NevozApp extends StatelessWidget {
   const NevozApp({super.key});
@@ -24,11 +24,11 @@ class NevozApp extends StatelessWidget {
     final base = ThemeData(
       brightness: Brightness.dark,
       useMaterial3: true,
-      scaffoldBackgroundColor: _bg,
+      scaffoldBackgroundColor: _ink,
       colorScheme: ColorScheme.fromSeed(
-        seedColor: _blue,
+        seedColor: _violet,
         brightness: Brightness.dark,
-        surface: _panel,
+        surface: const Color(0xFF120A2E),
       ),
       fontFamily: 'Roboto',
     );
@@ -37,10 +37,7 @@ class NevozApp extends StatelessWidget {
       title: 'NEVOZ',
       debugShowCheckedModeBanner: false,
       theme: base.copyWith(
-        textTheme: base.textTheme.apply(
-          bodyColor: const Color(0xFFF4F8FF),
-          displayColor: const Color(0xFFF4F8FF),
-        ),
+        textTheme: base.textTheme.apply(bodyColor: _text, displayColor: _text),
       ),
       home: const NevozHome(),
     );
@@ -54,7 +51,9 @@ class _SystemInfo {
     required this.id,
     required this.name,
     required this.subtitle,
-    required this.asset,
+    required this.tagline,
+    required this.art,
+    required this.mark,
     required this.accent,
     required this.kind,
   });
@@ -62,7 +61,9 @@ class _SystemInfo {
   final String id;
   final String name;
   final String subtitle;
-  final String asset;
+  final String tagline;
+  final String art;
+  final String mark;
   final Color accent;
   final String kind;
 }
@@ -71,33 +72,45 @@ const List<_SystemInfo> _systems = <_SystemInfo>[
   _SystemInfo(
     id: 'windows',
     name: 'Windows 10',
-    subtitle: 'PC virtual · QEMU',
-    asset: 'assets/windows-console-tile.webp',
-    accent: Color(0xFF4D91FF),
+    subtitle: 'PC virtual completo',
+    tagline:
+        'ISO oficial da Microsoft rodando em um QEMU local, em tela cheia, '
+        'com instalação de programas de verdade.',
+    art: 'assets/art/card-windows.jpg',
+    mark: 'assets/art/mark-windows.png',
+    accent: Color(0xFF4DA3FF),
     kind: 'WINDOWS',
   ),
   _SystemInfo(
     id: 'arch',
     name: 'Arch Linux',
-    subtitle: 'XFCE · ARM64',
-    asset: 'assets/arch-console-tile.webp',
-    accent: Color(0xFF55B9F4),
+    subtitle: 'Rolling release · XFCE',
+    tagline: 'Sempre atualizado, com área de trabalho XFCE e Firefox prontos.',
+    art: 'assets/art/card-arch.jpg',
+    mark: 'assets/art/mark-arch.png',
+    accent: Color(0xFF38BDF8),
     kind: 'LINUX',
   ),
   _SystemInfo(
     id: 'debian',
     name: 'Debian 13',
-    subtitle: 'XFCE · Firefox ESR',
-    asset: 'assets/debian-console-tile.webp',
-    accent: Color(0xFFE85D91),
+    subtitle: 'Estável · XFCE',
+    tagline: 'A base mais estável, com XFCE e Firefox ESR para o dia a dia.',
+    art: 'assets/art/card-debian.jpg',
+    mark: 'assets/art/mark-debian.png',
+    accent: Color(0xFFFB7185),
     kind: 'LINUX',
   ),
   _SystemInfo(
     id: 'mint',
-    name: 'Mint Edition',
-    subtitle: 'Debian XFCE · visual Mint',
-    asset: 'assets/mint-console-tile.png',
-    accent: Color(0xFF68D59D),
+    name: 'Linux Mint',
+    subtitle: 'XFCE · base Debian 13',
+    tagline:
+        'Visual do Linux Mint sobre o Debian 13, com tema Arc, ícones Papirus '
+        'e menu clássico.',
+    art: 'assets/art/card-mint.jpg',
+    mark: 'assets/art/mark-mint.png',
+    accent: Color(0xFF86EFAC),
     kind: 'LINUX',
   ),
 ];
@@ -112,6 +125,7 @@ class NevozHome extends StatefulWidget {
 class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
   _Page _page = _Page.home;
   String _selected = 'arch';
+  String _logTarget = 'arch';
   Map<String, dynamic> _status = <String, dynamic>{};
   String _logs = '';
   bool _loadingStatus = true;
@@ -151,14 +165,17 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> _startSelected() async {
+  Future<void> _start(String id) async {
     if (_starting) return;
-    setState(() => _starting = true);
+    setState(() {
+      _selected = id;
+      _starting = true;
+    });
     try {
-      if (_selected == 'windows') {
+      if (id == 'windows') {
         await NevozBridge.startWindows();
       } else {
-        await NevozBridge.startLinux(_selected);
+        await NevozBridge.startLinux(id);
       }
     } on PlatformException catch (error) {
       _toast(error.message ?? 'Não foi possível iniciar o ambiente.');
@@ -171,9 +188,7 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
 
   Future<void> _loadLogs() async {
     setState(() => _loadingLogs = true);
-    final logs = await NevozBridge.getInstallerLogs(
-      _selected == 'windows' ? 'debian' : _selected,
-    );
+    final logs = await NevozBridge.getInstallerLogs(_logTarget);
     if (!mounted) return;
     setState(() {
       _logs = logs;
@@ -187,7 +202,7 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
       SnackBar(
         content: Text(value),
         behavior: SnackBarBehavior.floating,
-        backgroundColor: _panel2,
+        backgroundColor: const Color(0xFF1E1250),
       ),
     );
   }
@@ -208,99 +223,54 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
     return id == 'windows' ? 'CONFIGURAR' : 'DISPONÍVEL';
   }
 
+  String _actionLabel(String id) {
+    if (_isInstalled(id)) return 'ABRIR';
+    if (_hasRootfs(id)) return 'CONTINUAR';
+    return id == 'windows' ? 'CONFIGURAR' : 'INSTALAR';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[
-              Color(0xFF10253B),
-              _bg,
-              Color(0xFF050B14),
-            ],
-          ),
-        ),
-        child: SafeArea(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final compact = constraints.maxWidth < 700;
-              return Padding(
-                padding: EdgeInsets.fromLTRB(
-                  compact ? 12 : 28,
-                  compact ? 7 : 14,
-                  compact ? 12 : 28,
-                  compact ? 7 : 12,
-                ),
-                child: Column(
-                  children: <Widget>[
-                    _buildHeader(compact),
-                    const SizedBox(height: 9),
-                    Expanded(
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 240),
-                        child: _page == _Page.home
-                            ? _buildHomeContent(compact)
-                            : _buildDiagnosticsContent(compact),
-                      ),
-                    ),
-                    _buildFooter(compact),
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(bool compact) {
-    return SizedBox(
-      height: compact ? 34 : 48,
-      child: Row(
+      body: Stack(
+        fit: StackFit.expand,
         children: <Widget>[
           Image.asset(
-            'assets/nevoz-brand-logo.png',
-            key: const ValueKey<String>('nevoz-brand-logo'),
-            semanticLabel: 'NEVOZ',
-            width: compact ? 82 : 132,
-            height: compact ? 30 : 42,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => Image.asset(
-              'assets/nevoz-icon.png',
-              width: compact ? 27 : 38,
-              height: compact ? 27 : 38,
-              fit: BoxFit.contain,
-            ),
+            'assets/art/app-bg.jpg',
+            fit: BoxFit.cover,
+            cacheWidth: 1280,
+            errorBuilder: (_, __, ___) => const ColoredBox(color: _ink),
           ),
-          const SizedBox(width: 12),
-          _navButton('DESKTOPS', _Page.home, compact),
-          const SizedBox(width: 6),
-          _navButton('DIAGNÓSTICO', _Page.diagnostics, compact),
-          const Spacer(),
-          if (!compact)
-            const Text(
-              'AMBIENTE LOCAL',
-              style: TextStyle(
-                color: _muted,
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.5,
-              ),
-            ),
-          const SizedBox(width: 8),
-          Container(
-            width: 7,
-            height: 7,
-            decoration: const BoxDecoration(
-              color: _green,
-              shape: BoxShape.circle,
-              boxShadow: <BoxShadow>[
-                BoxShadow(color: Color(0x886DE0B2), blurRadius: 9),
-              ],
+          const _GlowOrb(alignment: Alignment(-0.9, -0.8), color: _violet),
+          const _GlowOrb(alignment: Alignment(0.95, 0.9), color: _pink),
+          SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final compact = constraints.maxHeight < 420;
+                return Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    compact ? 14 : 28,
+                    compact ? 8 : 14,
+                    compact ? 14 : 28,
+                    compact ? 6 : 12,
+                  ),
+                  child: Column(
+                    children: <Widget>[
+                      _buildHeader(compact),
+                      SizedBox(height: compact ? 8 : 14),
+                      Expanded(
+                        child: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 260),
+                          child: _page == _Page.home
+                              ? _buildHome(compact)
+                              : _buildDiagnostics(compact),
+                        ),
+                      ),
+                      _buildFooter(compact),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
         ],
@@ -308,70 +278,119 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
     );
   }
 
-  Widget _navButton(String label, _Page page, bool compact) {
-    final active = _page == page;
-    return Material(
-      color: active ? const Color(0x443B9EDB) : const Color(0x2214263A),
-      borderRadius: BorderRadius.circular(30),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(30),
-        onTap: () {
-          setState(() => _page = page);
-          if (page == _Page.diagnostics) unawaited(_loadLogs());
-        },
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 10 : 16,
-            vertical: compact ? 7 : 10,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(30),
-            border: Border.all(
-              color: active ? const Color(0xAA5AC8F5) : Colors.white10,
+  Widget _buildHeader(bool compact) {
+    final available = _status['availableBytes'];
+    String storage = 'Armazenamento local';
+    if (available is num && available > 0) {
+      storage = '${(available / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB livres';
+    }
+    return SizedBox(
+      height: compact ? 38 : 46,
+      child: Row(
+        children: <Widget>[
+          Image.asset(
+            'assets/nevoz-brand-logo.png',
+            key: const ValueKey<String>('nevoz-brand-logo'),
+            semanticLabel: 'NEVOZ',
+            height: compact ? 30 : 38,
+            cacheHeight: 160,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => Image.asset(
+              'assets/nevoz-icon.png',
+              height: compact ? 28 : 36,
+              fit: BoxFit.contain,
             ),
           ),
-          child: Text(
-            label,
-            style: TextStyle(
-              color: active ? Colors.white : _muted,
-              fontSize: compact ? 8 : 10,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.0,
+          SizedBox(width: compact ? 14 : 22),
+          _NavPill(
+            label: 'Início',
+            icon: Icons.grid_view_rounded,
+            active: _page == _Page.home,
+            compact: compact,
+            onTap: () => setState(() => _page = _Page.home),
+          ),
+          const SizedBox(width: 8),
+          _NavPill(
+            label: 'Diagnóstico',
+            icon: Icons.monitor_heart_outlined,
+            active: _page == _Page.diagnostics,
+            compact: compact,
+            onTap: () {
+              setState(() => _page = _Page.diagnostics);
+              unawaited(_loadLogs());
+            },
+          ),
+          const Spacer(),
+          _Glass(
+            radius: 30,
+            padding: EdgeInsets.symmetric(
+              horizontal: compact ? 10 : 14,
+              vertical: compact ? 6 : 8,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (_loadingStatus)
+                  const SizedBox(
+                    width: 10,
+                    height: 10,
+                    child: CircularProgressIndicator(strokeWidth: 1.6),
+                  )
+                else
+                  const Icon(Icons.circle, size: 8, color: _mint),
+                const SizedBox(width: 7),
+                Text(
+                  storage,
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: compact ? 10 : 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
+          IconButton(
+            tooltip: 'Atualizar estado',
+            onPressed: _refreshStatus,
+            icon: const Icon(Icons.sync_rounded, size: 20, color: _muted),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildHomeContent(bool compact) {
+  Widget _buildHome(bool compact) {
     return Row(
       key: const ValueKey<String>('nevoz-home'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Expanded(
-          flex: compact ? 5 : 6,
-          child: _buildHero(compact),
-        ),
-        SizedBox(width: compact ? 9 : 15),
-        Expanded(
-          flex: compact ? 7 : 8,
-          child: _buildLibrary(compact),
-        ),
+        Expanded(flex: 11, child: _buildHero(compact)),
+        SizedBox(width: compact ? 12 : 18),
+        Expanded(flex: 10, child: _buildGrid(compact)),
       ],
     );
   }
 
   Widget _buildHero(bool compact) {
     final system = _selectedSystem;
+    final state = _systemState(system.id);
+    final radius = BorderRadius.circular(compact ? 24 : 30);
     return ClipRRect(
-      borderRadius: BorderRadius.circular(compact ? 17 : 25),
+      borderRadius: radius,
       child: Stack(
         fit: StackFit.expand,
         children: <Widget>[
-          Image.asset(
-            'assets/nevoz-console-hero.webp',
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => const ColoredBox(color: _panel2),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 420),
+            child: Image.asset(
+              system.art,
+              key: ValueKey<String>('hero-${system.id}'),
+              fit: BoxFit.cover,
+              width: double.infinity,
+              height: double.infinity,
+              cacheWidth: 1000,
+            ),
           ),
           const DecoratedBox(
             decoration: BoxDecoration(
@@ -379,168 +398,157 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
                 begin: Alignment.centerLeft,
                 end: Alignment.centerRight,
                 colors: <Color>[
-                  Color(0xEE071321),
-                  Color(0xBB0A1D31),
-                  Color(0x260A1D31),
+                  Color(0xE607041A),
+                  Color(0x6607041A),
+                  Color(0x0007041A),
                 ],
               ),
             ),
           ),
-          Padding(
-            padding: EdgeInsets.all(compact ? 11 : 25),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Text(
-                  'SEU AMBIENTE DIGITAL',
-                  style: TextStyle(
-                    color: _cyan,
-                    fontSize: compact ? 7 : 10,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 1.7,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.22),
                   ),
                 ),
-                const Spacer(),
-                Text(
-                  'Seu PC.\nSeu espaço.',
-                  style: TextStyle(
-                    fontSize: compact ? 18 : 32,
-                    fontWeight: FontWeight.w900,
-                    height: 1.02,
-                    letterSpacing: -0.9,
-                  ),
-                ),
-                SizedBox(height: compact ? 4 : 9),
-                Text(
-                  'NEVOZ · ${system.name}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: const Color(0xFFE1EFFB),
-                    fontSize: compact ? 8 : 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                SizedBox(height: compact ? 7 : 13),
-                SizedBox(
-                  height: compact ? 27 : 39,
-                  child: FilledButton.icon(
-                    onPressed: _starting ? null : _startSelected,
-                    icon: Icon(
-                      _starting ? Icons.hourglass_top : Icons.play_arrow_rounded,
-                      size: compact ? 15 : 20,
-                    ),
-                    label: Text(
-                      _starting ? 'ABRINDO…' : 'INICIAR PC',
-                      style: TextStyle(
-                        fontSize: compact ? 8 : 11,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: .7,
-                      ),
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _blue,
-                      foregroundColor: Colors.white,
-                      padding: EdgeInsets.symmetric(horizontal: compact ? 9 : 15),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           Positioned(
-            right: compact ? 8 : 15,
-            top: compact ? 8 : 15,
-            child: _glassPill(system.kind, system.accent, compact),
+            right: compact ? 16 : 28,
+            bottom: compact ? 16 : 28,
+            child: _MarkBadge(
+              system: system,
+              size: compact ? 74 : 104,
+            ),
+          ),
+          LayoutBuilder(
+            builder: (context, box) {
+              final showTagline = box.maxHeight > 215;
+              return Padding(
+                padding: EdgeInsets.all(compact ? 16 : 26),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        _Chip(label: system.kind, color: system.accent),
+                        const SizedBox(width: 8),
+                        _Chip(label: state, color: Colors.white, filled: true),
+                      ],
+                    ),
+                    const Spacer(),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        system.name,
+                        style: TextStyle(
+                          fontSize: compact ? 30 : 40,
+                          fontWeight: FontWeight.w800,
+                          height: 1.02,
+                          letterSpacing: -0.6,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      system.subtitle,
+                      style: TextStyle(
+                        fontSize: compact ? 12.5 : 15,
+                        fontWeight: FontWeight.w600,
+                        color: _text.withValues(alpha: 0.88),
+                      ),
+                    ),
+                    if (showTagline) ...<Widget>[
+                      const SizedBox(height: 8),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 340),
+                        child: Text(
+                          system.tagline,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: compact ? 11.5 : 13,
+                            color: _muted,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                    ],
+                    SizedBox(height: compact ? 12 : 18),
+                    _PrimaryButton(
+                      label: _actionLabel(system.id),
+                      busy: _starting,
+                      compact: compact,
+                      onTap: () => _start(system.id),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),
     );
   }
 
-  Widget _buildLibrary(bool compact) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Row(
-          children: <Widget>[
-            Text(
-              'SEUS AMBIENTES',
-              style: TextStyle(
-                fontSize: compact ? 9 : 13,
-                fontWeight: FontWeight.w900,
-                letterSpacing: 1.1,
-              ),
-            ),
-            const Spacer(),
-            Text(
-              '4 SISTEMAS',
-              style: TextStyle(
-                color: _muted,
-                fontSize: compact ? 7 : 9,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 7),
-        Expanded(
-          child: GridView.builder(
-            padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _systems.length,
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              crossAxisSpacing: compact ? 7 : 11,
-              mainAxisSpacing: compact ? 7 : 11,
-              childAspectRatio: compact ? 1.55 : 1.75,
-            ),
-            itemBuilder: (context, index) {
-              final system = _systems[index];
-              return _SystemCard(
-                system: system,
-                selected: system.id == _selected,
-                state: _systemState(system.id),
-                compact: compact,
-                onTap: () => setState(() => _selected = system.id),
-                onStart: () {
-                  setState(() => _selected = system.id);
-                  unawaited(_startSelected());
-                },
-              );
-            },
+  Widget _buildGrid(bool compact) {
+    final gap = compact ? 10.0 : 14.0;
+    Widget card(int index) {
+      final system = _systems[index];
+      return _SystemCard(
+        system: system,
+        selected: system.id == _selected,
+        state: _systemState(system.id),
+        compact: compact,
+        delay: index * 70,
+        onTap: () => setState(() => _selected = system.id),
+        onStart: () => _start(system.id),
+      );
+    }
+
+    Widget row(int a, int b) => Expanded(
+          child: Row(
+            children: <Widget>[
+              Expanded(child: card(a)),
+              SizedBox(width: gap),
+              Expanded(child: card(b)),
+            ],
           ),
-        ),
+        );
+
+    return Column(
+      key: const ValueKey<String>('nevoz-library'),
+      children: <Widget>[
+        row(0, 1),
+        SizedBox(height: gap),
+        row(2, 3),
       ],
     );
   }
 
-  Widget _buildDiagnosticsContent(bool compact) {
-    return Container(
+  Widget _buildDiagnostics(bool compact) {
+    return _Glass(
       key: const ValueKey<String>('nevoz-diagnostics'),
-      decoration: BoxDecoration(
-        color: const Color(0xCC0D1D30),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0x554C789E)),
-      ),
-      padding: EdgeInsets.all(compact ? 12 : 22),
+      radius: 28,
+      strength: 0.7,
+      padding: EdgeInsets.all(compact ? 14 : 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
             children: <Widget>[
               const Icon(Icons.monitor_heart_outlined, color: _cyan),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Text(
-                'DIAGNÓSTICO DE INSTALAÇÃO',
+                'Diagnóstico de instalação',
                 style: TextStyle(
-                  fontSize: compact ? 10 : 15,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: 1.1,
+                  fontSize: compact ? 14 : 18,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               const Spacer(),
@@ -551,16 +559,25 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
               ),
               IconButton(
                 tooltip: 'Compartilhar diagnóstico',
-                onPressed: () => NevozBridge.shareInstallerLogs(
-                  _selected == 'windows' ? 'debian' : _selected,
-                ),
+                onPressed: () => NevozBridge.shareInstallerLogs(_logTarget),
                 icon: const Icon(Icons.share_outlined),
               ),
             ],
           ),
-          Text(
-            'Ambiente: ${_selectedSystem.name}',
-            style: const TextStyle(color: _muted, fontSize: 11),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            children: <Widget>[
+              for (final system in _systems.where((s) => s.id != 'windows'))
+                ChoiceChip(
+                  label: Text(system.name),
+                  selected: _logTarget == system.id,
+                  onSelected: (_) {
+                    setState(() => _logTarget = system.id);
+                    unawaited(_loadLogs());
+                  },
+                ),
+            ],
           ),
           const SizedBox(height: 10),
           Expanded(
@@ -568,21 +585,23 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0xFF050C14),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.white10),
+                color: const Color(0xCC050213),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white12),
               ),
               child: _loadingLogs
                   ? const Center(child: CircularProgressIndicator())
                   : SingleChildScrollView(
                       child: SelectableText(
                         _logs.isEmpty
-                            ? 'Nenhum registro de instalação foi encontrado ainda.\n\nQuando uma instalação Linux começar, o NEVOZ salvará o processo e os erros originais nesta área.'
+                            ? 'Nenhum registro de instalação foi encontrado ainda.\n\n'
+                                'Quando uma instalação Linux começar, o NEVOZ salvará o '
+                                'processo e os erros originais nesta área.'
                             : _logs,
                         style: const TextStyle(
-                          color: Color(0xFFB9D0E6),
+                          color: Color(0xFFD8D0FF),
                           fontFamily: 'monospace',
-                          fontSize: 10,
+                          fontSize: 11,
                           height: 1.45,
                         ),
                       ),
@@ -594,94 +613,307 @@ class _NevozHomeState extends State<NevozHome> with WidgetsBindingObserver {
     );
   }
 
-  Widget _glassPill(String label, Color accent, bool compact) {
-    final radius = BorderRadius.circular(30);
-    return ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: compact ? 7 : 10,
-            vertical: compact ? 4 : 6,
-          ),
-          decoration: BoxDecoration(
-            color: const Color(0xAA08182A),
-            borderRadius: radius,
-            border: Border.all(color: accent.withValues(alpha: .62)),
-            boxShadow: <BoxShadow>[
-              BoxShadow(
-                color: accent.withValues(alpha: .12),
-                blurRadius: 18,
-                spreadRadius: 1,
-              ),
-              const BoxShadow(
-                color: Color(0x22FFFFFF),
-                blurRadius: 1,
-                offset: Offset(0, -1),
-              ),
-            ],
-          ),
-          child: Text(
-            label,
+  Widget _buildFooter(bool compact) {
+    final installed = _systems.where((s) => _isInstalled(s.id)).length;
+    return Padding(
+      padding: EdgeInsets.only(top: compact ? 4 : 10),
+      child: Row(
+        children: <Widget>[
+          Text(
+            'NEVOZ  ·  $installed de ${_systems.length} ambientes instalados',
             style: TextStyle(
-              color: accent,
-              fontSize: compact ? 6 : 8,
-              fontWeight: FontWeight.w900,
-              letterSpacing: 1,
+              color: _muted.withValues(alpha: 0.8),
+              fontSize: compact ? 9.5 : 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.4,
+            ),
+          ),
+          const Spacer(),
+          Text(
+            'Mantenha o NEVOZ aberto durante instalações',
+            style: TextStyle(
+              color: _muted.withValues(alpha: 0.6),
+              fontSize: compact ? 9.5 : 11,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _GlowOrb extends StatelessWidget {
+  const _GlowOrb({required this.alignment, required this.color});
+
+  final Alignment alignment;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Align(
+        alignment: alignment,
+        child: Container(
+          width: 360,
+          height: 360,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: <Color>[
+                color.withValues(alpha: 0.28),
+                color.withValues(alpha: 0.0),
+              ],
             ),
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildFooter(bool compact) {
-    final available = _status['availableBytes'];
-    String storage = 'ARMAZENAMENTO LOCAL';
-    if (available is num && available > 0) {
-      storage = 'LIVRE ${(available / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
-    }
-    return Padding(
-      padding: EdgeInsets.only(top: compact ? 5 : 9),
-      child: Row(
-        children: <Widget>[
-          Text(
-            'NEVOZ  ·  LOCAL DESKTOP',
-            style: TextStyle(
-              color: _muted,
-              fontSize: compact ? 7 : 9,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1,
+/// Frosted-glass surface: translucent gradient fill, bright rim, optional blur.
+class _Glass extends StatelessWidget {
+  const _Glass({
+    super.key,
+    required this.child,
+    this.radius = 22,
+    this.padding = EdgeInsets.zero,
+    this.blur = false,
+    this.strength = 1,
+  });
+
+  final Widget child;
+  final double radius;
+  final EdgeInsets padding;
+  final bool blur;
+  final double strength;
+
+  @override
+  Widget build(BuildContext context) {
+    final borderRadius = BorderRadius.circular(radius);
+    final surface = Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        borderRadius: borderRadius,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            Colors.white.withValues(alpha: 0.16 * strength),
+            Colors.white.withValues(alpha: 0.05 * strength),
+          ],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+      ),
+      child: child,
+    );
+    if (!blur) return surface;
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        child: surface,
+      ),
+    );
+  }
+}
+
+class _NavPill extends StatelessWidget {
+  const _NavPill({
+    required this.label,
+    required this.icon,
+    required this.active,
+    required this.compact,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool active;
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(30),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 12 : 16,
+            vertical: compact ? 7 : 9,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            gradient: active
+                ? LinearGradient(
+                    colors: <Color>[
+                      _violet.withValues(alpha: 0.55),
+                      _pink.withValues(alpha: 0.35),
+                    ],
+                  )
+                : null,
+            color: active ? null : Colors.white.withValues(alpha: 0.06),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: active ? 0.38 : 0.12),
             ),
           ),
-          const Spacer(),
-          if (_loadingStatus)
-            const SizedBox(
-              width: 10,
-              height: 10,
-              child: CircularProgressIndicator(strokeWidth: 1.5),
-            )
-          else
-            const Icon(Icons.circle, color: _green, size: 7),
-          const SizedBox(width: 5),
-          Text(
-            storage,
-            style: TextStyle(
-              color: _muted,
-              fontSize: compact ? 7 : 9,
-              fontWeight: FontWeight.w800,
-              letterSpacing: .8,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(icon, size: compact ? 15 : 17, color: _text),
+              const SizedBox(width: 7),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: compact ? 11.5 : 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: 9),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'Atualizar estado',
-            onPressed: _refreshStatus,
-            icon: const Icon(Icons.sync_rounded, size: 16),
+        ),
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip({required this.label, required this.color, this.filled = false});
+
+  final String label;
+  final Color color;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        color: filled
+            ? Colors.white.withValues(alpha: 0.16)
+            : color.withValues(alpha: 0.18),
+        border: Border.all(color: color.withValues(alpha: filled ? 0.35 : 0.7)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: filled ? _text : color,
+          fontSize: 10,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 0.9,
+        ),
+      ),
+    );
+  }
+}
+
+class _MarkBadge extends StatelessWidget {
+  const _MarkBadge({required this.system, required this.size});
+
+  final _SystemInfo system;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      padding: EdgeInsets.all(size * 0.24),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: <Color>[
+            Colors.white.withValues(alpha: 0.26),
+            Colors.white.withValues(alpha: 0.06),
+          ],
+        ),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: system.accent.withValues(alpha: 0.55),
+            blurRadius: 34,
           ),
         ],
+      ),
+      child: Image.asset(
+        system.mark,
+        fit: BoxFit.contain,
+        cacheWidth: 256,
+        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+      ),
+    );
+  }
+}
+
+class _PrimaryButton extends StatelessWidget {
+  const _PrimaryButton({
+    required this.label,
+    required this.busy,
+    required this.compact,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool busy;
+  final bool compact;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(40),
+        onTap: busy ? null : onTap,
+        child: Ink(
+          padding: EdgeInsets.symmetric(
+            horizontal: compact ? 20 : 26,
+            vertical: compact ? 10 : 13,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(40),
+            gradient: const LinearGradient(colors: <Color>[_violet, _pink]),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: _violet.withValues(alpha: 0.55),
+                blurRadius: 24,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              if (busy)
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              else
+                const Icon(Icons.play_arrow_rounded, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: compact ? 12.5 : 14,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -693,6 +925,7 @@ class _SystemCard extends StatelessWidget {
     required this.selected,
     required this.state,
     required this.compact,
+    required this.delay,
     required this.onTap,
     required this.onStart,
   });
@@ -701,138 +934,123 @@ class _SystemCard extends StatelessWidget {
   final bool selected;
   final String state;
   final bool compact;
+  final int delay;
   final VoidCallback onTap;
   final VoidCallback onStart;
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      decoration: BoxDecoration(
-        color: selected ? const Color(0xDD123753) : _panel,
-        borderRadius: BorderRadius.circular(compact ? 12 : 17),
-        border: Border.all(
-          color: selected ? system.accent : const Color(0x334B7295),
-          width: selected ? 1.5 : 1,
+    final radius = BorderRadius.circular(compact ? 20 : 26);
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: 0, end: 1),
+      duration: Duration(milliseconds: 450 + delay),
+      curve: Curves.easeOutCubic,
+      builder: (context, value, child) => Opacity(
+        opacity: value,
+        child: Transform.translate(
+          offset: Offset(0, (1 - value) * 18),
+          child: child,
         ),
-        boxShadow: selected
-            ? <BoxShadow>[
-                BoxShadow(
-                  color: system.accent.withValues(alpha: .13),
-                  blurRadius: 16,
-                  spreadRadius: 1,
-                ),
-              ]
-            : const <BoxShadow>[],
       ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(compact ? 12 : 17),
-          onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        decoration: BoxDecoration(
+          borderRadius: radius,
+          border: Border.all(
+            color: selected
+                ? system.accent
+                : Colors.white.withValues(alpha: 0.16),
+            width: selected ? 2 : 1,
+          ),
+          boxShadow: selected
+              ? <BoxShadow>[
+                  BoxShadow(
+                    color: system.accent.withValues(alpha: 0.45),
+                    blurRadius: 26,
+                  ),
+                ]
+              : const <BoxShadow>[],
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
           child: Stack(
             fit: StackFit.expand,
             children: <Widget>[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(compact ? 11 : 16),
-                child: Image.asset(
-                  system.asset,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => ColoredBox(
-                    color: system.accent.withValues(alpha: .14),
-                  ),
-                ),
+              Image.asset(
+                system.art,
+                fit: BoxFit.cover,
+                cacheWidth: 600,
               ),
-              DecoratedBox(
+              const DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: <Color>[
-                      Colors.black.withValues(alpha: .12),
-                      const Color(0x22071320),
-                      const Color(0xEE071321),
-                    ],
+                    colors: <Color>[Color(0x0007041A), Color(0xCC07041A)],
                   ),
                 ),
               ),
+              Positioned.fill(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(onTap: onTap),
+                ),
+              ),
               Padding(
-                padding: EdgeInsets.all(compact ? 6 : 10),
+                padding: EdgeInsets.all(compact ? 11 : 15),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
-                    Text(
-                      system.kind,
-                      style: TextStyle(
-                        color: system.accent,
-                        fontSize: compact ? 6 : 8,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.2,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      system.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: compact ? 10 : 14,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
                     Row(
                       children: <Widget>[
-                        Expanded(
-                          child: Text(
-                            state,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: _green,
-                              fontSize: compact ? 6 : 8,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: .5,
-                            ),
-                          ),
+                        _MarkBadge(
+                          system: system,
+                          size: compact ? 34 : 44,
                         ),
-                        InkWell(
-                          onTap: onStart,
-                          borderRadius: BorderRadius.circular(20),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: compact ? 7 : 10,
-                              vertical: compact ? 3 : 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: system.accent,
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              system.id == 'windows' ? 'ABRIR' : 'INICIAR',
-                              style: TextStyle(
-                                color: const Color(0xFF071321),
-                                fontSize: compact ? 6 : 8,
-                                fontWeight: FontWeight.w900,
+                        const Spacer(),
+                        Material(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          shape: const CircleBorder(),
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: onStart,
+                            child: Padding(
+                              padding: EdgeInsets.all(compact ? 6 : 8),
+                              child: Icon(
+                                Icons.play_arrow_rounded,
+                                size: compact ? 18 : 22,
                               ),
                             ),
                           ),
                         ),
                       ],
                     ),
+                    const Spacer(),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        system.name,
+                        style: TextStyle(
+                          fontSize: compact ? 16 : 20,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.2,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      state,
+                      style: TextStyle(
+                        fontSize: compact ? 9.5 : 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1,
+                        color: system.accent,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              if (selected)
-                Positioned(
-                  right: compact ? 6 : 9,
-                  top: compact ? 6 : 9,
-                  child: Icon(
-                    Icons.check_circle_rounded,
-                    size: compact ? 12 : 16,
-                    color: system.accent,
-                  ),
-                ),
             ],
           ),
         ),
