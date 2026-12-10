@@ -96,6 +96,10 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
     private lateinit var input: EditText
     private lateinit var displayPanel: FrameLayout
     private lateinit var controlPanel: LinearLayout
+    private lateinit var headerRow: LinearLayout
+    private lateinit var sidePanel: LinearLayout
+    private lateinit var menuHandle: TextView
+    private var immersive = false
     private lateinit var placeholder: FrameLayout
     private lateinit var installWindowsAction: Button
     private lateinit var openWindowsAction: Button
@@ -164,6 +168,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         backParams.leftMargin = dp(10)
         header.addView(back, backParams)
         back.setOnClickListener { finish() }
+        headerRow = header
         page.addView(header, LinearLayout.LayoutParams(-1, dp(42)))
 
         val workingArea = LinearLayout(this).apply {
@@ -174,6 +179,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             setPadding(dp(12), dp(8), dp(12), dp(8))
             background = round(0xdd102944.toInt(), 20, 0x557ba8ca)
         }
+        sidePanel = side
         workingArea.addView(side, LinearLayout.LayoutParams(dp(276), -1))
 
         side.addView(text("WINDOWS 10", 17f, WHITE, true),
@@ -336,6 +342,24 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         controlsParams.bottomMargin = dp(12)
         displayPanel.addView(controlPanel, controlsParams)
 
+        // Once Windows is on screen the app gets out of the way: only this small handle stays.
+        menuHandle = TextView(this).apply {
+            text = "⋯"
+            textSize = 20f
+            setTextColor(WHITE)
+            gravity = Gravity.CENTER
+            contentDescription = "Menu do Windows"
+            background = round(0xaa071326.toInt(), 22, 0x667ba8ca)
+            visibility = View.GONE
+            setOnClickListener {
+                controlPanel.visibility = if (controlPanel.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            }
+        }
+        val handleParams = FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP or Gravity.END)
+        handleParams.topMargin = dp(10)
+        handleParams.rightMargin = dp(10)
+        displayPanel.addView(menuHandle, handleParams)
+
         keyboardToggle = smallButton(if (autoKeyboardEnabled) "⌨  AUTO: ON" else "⌨  AUTO: OFF")
         rightMouse = smallButton("◉  CLIQUE DIREITO")
         ctrlAltDel = smallButton("CTRL + ALT + DEL")
@@ -344,7 +368,9 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         googleDriveButton = smallButton("☁ DRIVE")
         firefoxButton.visibility = View.GONE
         googleDriveButton.visibility = View.GONE
-        listOf(keyboardToggle, rightMouse, ctrlAltDel, firefoxButton, googleDriveButton, stopWindows).forEachIndexed { index, item ->
+        val exitButton = smallButton("‹  SAIR")
+        exitButton.setOnClickListener { finish() }
+        listOf(exitButton, keyboardToggle, rightMouse, ctrlAltDel, firefoxButton, googleDriveButton, stopWindows).forEachIndexed { index, item ->
             val p = LinearLayout.LayoutParams(-2, -1)
             if (index > 0) p.leftMargin = dp(6)
             controlPanel.addView(item, p)
@@ -1278,6 +1304,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         hideSetupOverlay()
         placeholder.visibility = View.VISIBLE
         controlPanel.visibility = View.GONE
+        exitImmersive()
         firefoxButton.visibility = View.GONE
         googleDriveButton.visibility = View.GONE
         status.text = "Windows desligado"
@@ -1286,6 +1313,33 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         headerState.setTextColor(MUTED)
         details.text = "O disco C: e a ISO continuam salvos no armazenamento privado do NEVOZ."
         refreshState()
+    }
+
+    private fun enterImmersive() {
+        if (immersive) return
+        immersive = true
+        headerRow.visibility = View.GONE
+        sidePanel.visibility = View.GONE
+        page.setPadding(0, 0, 0, 0)
+        (displayPanel.layoutParams as LinearLayout.LayoutParams).leftMargin = 0
+        displayPanel.background = null
+        displayPanel.clipToOutline = false
+        displayPanel.requestLayout()
+        controlPanel.visibility = View.GONE
+        menuHandle.visibility = View.VISIBLE
+    }
+
+    private fun exitImmersive() {
+        menuHandle.visibility = View.GONE
+        if (!immersive) return
+        immersive = false
+        headerRow.visibility = View.VISIBLE
+        sidePanel.visibility = View.VISIBLE
+        page.setPadding(dp(18), dp(10), dp(18), dp(10))
+        (displayPanel.layoutParams as LinearLayout.LayoutParams).leftMargin = dp(12)
+        displayPanel.background = round(0xff071326.toInt(), 22, 0x667ba8ca)
+        displayPanel.clipToOutline = true
+        displayPanel.requestLayout()
     }
 
     private fun handleDisplayTouch(view: View, event: MotionEvent): Boolean {
@@ -1429,7 +1483,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         firefoxButton.visibility = if (vncConnected && windowsBootedFromDisk) View.VISIBLE else View.GONE
         googleDriveButton.isEnabled = controller.isRunning && vncConnected && windowsBootedFromDisk && !isConnecting.get()
         googleDriveButton.visibility = if (vncConnected && windowsBootedFromDisk) View.VISIBLE else View.GONE
-        controlPanel.visibility = if (vncConnected) View.VISIBLE else View.GONE
+        controlPanel.visibility = if (vncConnected && !immersive) View.VISIBLE else View.GONE
         if (controller.installer.isInstalled && status.text.toString().startsWith("Tudo pronto")) {
             status.text = "Motor QEMU instalado"
         }
@@ -1475,7 +1529,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
         firefoxButton.visibility = if (!busy && vncConnected && windowsBootedFromDisk) View.VISIBLE else View.GONE
         googleDriveButton.isEnabled = !busy && controller.isRunning && vncConnected && windowsBootedFromDisk && !isConnecting.get()
         googleDriveButton.visibility = if (!busy && vncConnected && windowsBootedFromDisk) View.VISIBLE else View.GONE
-        controlPanel.visibility = if (!busy && vncConnected) View.VISIBLE else View.GONE
+        controlPanel.visibility = if (!busy && vncConnected && !immersive) View.VISIBLE else View.GONE
     }
 
     override fun onConnected(width: Int, height: Int) {
@@ -1503,6 +1557,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
                 display.setImageBitmap(bitmap)
                 placeholder.visibility = View.GONE
                 hideSetupOverlay()
+                if (!immersive) enterImmersive()
                 displayPanel.invalidate()
             }
         }
@@ -1517,6 +1572,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             googleDriveButton.isEnabled = false
             googleDriveButton.visibility = View.GONE
             controlPanel.visibility = View.GONE
+            exitImmersive()
             placeholder.visibility = View.VISIBLE
             status.text = "Tela do Windows indisponível"
             headerState.text = "●  SEM IMAGEM VNC"
@@ -1539,6 +1595,7 @@ class NevozWindowsVmActivity : Activity(), NevozVncClient.Listener {
             firefoxButton.isEnabled = false
             firefoxButton.visibility = View.GONE
             controlPanel.visibility = View.GONE
+            exitImmersive()
             if (!controller.isRunning) {
                 placeholder.visibility = View.VISIBLE
                 windowsBootedFromDisk = false
