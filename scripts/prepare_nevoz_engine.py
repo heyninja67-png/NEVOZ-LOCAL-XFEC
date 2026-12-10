@@ -383,6 +383,7 @@ fn download_arch_fs_parallel(
 
     let probe = client.get(url)
         .header(reqwest::header::RANGE, "bytes=0-0")
+        .timeout(Duration::from_secs(30))
         .send();
     let total = match probe {
         Ok(response) if response.status().as_u16() == 206
@@ -438,7 +439,9 @@ fn download_arch_fs_parallel(
             let sender = sender.clone();
 
             handles.push(scope.spawn(move || -> Result<(), String> {
-                const MAX_ATTEMPTS: u32 = 5;
+                const MAX_ATTEMPTS: u32 = 12;
+                const BLOCK_SIZE: u64 = 8 * 1024 * 1024;
+                const BLOCK_TIMEOUT: Duration = Duration::from_secs(45);
                 const BUFFER_SIZE: usize = 1024 * 1024;
                 const REPORT_INTERVAL: u64 = 8 * 1024 * 1024;
 
@@ -450,10 +453,15 @@ fn download_arch_fs_parallel(
                 }
                 if have == target { return Ok(()); }
 
-                for attempt in 1..=MAX_ATTEMPTS {
+                let mut attempt: u32 = 0;
+                loop {
+                    attempt += 1;
                     let range_start = start + have;
+                    let have_before = have;
+                    let block_end = (range_start + BLOCK_SIZE - 1).min(end);
                     let mut response = match client.get(&url)
-                        .header(reqwest::header::RANGE, format!("bytes={range_start}-{end}"))
+                        .header(reqwest::header::RANGE, format!("bytes={range_start}-{block_end}"))
+                        .timeout(BLOCK_TIMEOUT)
                         .send()
                     {
                         Ok(response) => response,
@@ -526,15 +534,20 @@ fn download_arch_fs_parallel(
                     drop(writer);
 
                     if have == target { return Ok(()); }
-                    if attempt == MAX_ATTEMPTS {
+                    // Any progress (a finished block, or bytes before a stall) resets the retry budget,
+                    // so a slow but moving connection is never abandoned, while a dead one is.
+                    if have > have_before {
+                        attempt = 0;
+                        continue;
+                    }
+                    if attempt >= MAX_ATTEMPTS {
                         return Err(format!("Incomplete download chunk: {have}/{target} bytes ({:?})", read_error));
                     }
                     let _ = sender.send(SetupMessage::Progress(format!(
-                        "Resuming interrupted download segment ({attempt}/{MAX_ATTEMPTS})..."
+                        "Connection stalled; resuming download segment ({attempt}/{MAX_ATTEMPTS})..."
                     )));
-                    thread::sleep(Duration::from_secs(u64::from(attempt) * 2));
+                    thread::sleep(Duration::from_secs(u64::from(attempt.min(5)) * 2));
                 }
-                Err("Download chunk retry limit reached.".to_string())
             }));
         }
 
@@ -919,8 +932,8 @@ pub fn default_distro_check(distro_id: &str) -> String {
 
 pub fn default_distro_install(distro_id: &str) -> String {
     match distro_id {
-        "debian" => r###"set -e; mkdir -p /etc/apt/apt.conf.d; printf '%s\n' 'Acquire::Queue-Mode "access";' 'Acquire::Retries "3";' 'Acquire::Languages "none";' > /etc/apt/apt.conf.d/99nevoz-download; printf '%s\n' '#!/bin/sh' 'exit 101' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard squeekboard fonts-dejavu-core firefox-esr; apt-get clean; rm -rf /var/lib/apt/lists/*"###.to_string(),
-        "mint" => r###"set -e; mkdir -p /etc/apt/apt.conf.d; printf '%s\n' 'Acquire::Queue-Mode "access";' 'Acquire::Retries "3";' 'Acquire::Languages "none";' > /etc/apt/apt.conf.d/99nevoz-download; printf '%s\n' '#!/bin/sh' 'exit 101' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard squeekboard fonts-dejavu-core firefox-esr xfce4-whiskermenu-plugin plank arc-theme papirus-icon-theme; apt-get clean; rm -rf /var/lib/apt/lists/*; mkdir -p /etc/xdg/xfce4/xfconf/xfce-perchannel-xml; printf '%s\n' '<channel name="xsettings" version="1.0"><property name="Net" type="empty"><property name="ThemeName" type="string" value="Arc-Dark"/><property name="IconThemeName" type="string" value="Papirus-Dark"/></property></channel>' > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml; printf '%s\n' '<channel name="xfwm4" version="1.0"><property name="general" type="empty"><property name="theme" type="string" value="Arc-Dark"/></property></channel>' > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"###.to_string(),
+        "debian" => r###"set -e; if ! grep -q '^nameserver' /etc/resolv.conf 2>/dev/null; then rm -f /etc/resolv.conf; printf '%s\n' 'nameserver 1.1.1.1' 'nameserver 8.8.8.8' > /etc/resolv.conf; fi; mkdir -p /etc/apt/apt.conf.d; printf '%s\n' 'Acquire::Queue-Mode "access";' 'Acquire::Retries "5";' 'Acquire::Languages "none";' 'Acquire::http::Timeout "30";' 'APT::Sandbox::User "root";' 'Dpkg::Options:: "--force-confold";' 'Dpkg::Options:: "--force-unsafe-io";' > /etc/apt/apt.conf.d/99nevoz-download; dpkg --configure -a || true; printf '%s\n' '#!/bin/sh' 'exit 101' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard squeekboard fonts-dejavu-core firefox-esr; apt-get clean; rm -rf /var/lib/apt/lists/*"###.to_string(),
+        "mint" => r###"set -e; if ! grep -q '^nameserver' /etc/resolv.conf 2>/dev/null; then rm -f /etc/resolv.conf; printf '%s\n' 'nameserver 1.1.1.1' 'nameserver 8.8.8.8' > /etc/resolv.conf; fi; mkdir -p /etc/apt/apt.conf.d; printf '%s\n' 'Acquire::Queue-Mode "access";' 'Acquire::Retries "5";' 'Acquire::Languages "none";' 'Acquire::http::Timeout "30";' 'APT::Sandbox::User "root";' 'Dpkg::Options:: "--force-confold";' 'Dpkg::Options:: "--force-unsafe-io";' > /etc/apt/apt.conf.d/99nevoz-download; dpkg --configure -a || true; printf '%s\n' '#!/bin/sh' 'exit 101' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; DEBIAN_FRONTEND=noninteractive apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard squeekboard fonts-dejavu-core firefox-esr xfce4-whiskermenu-plugin plank arc-theme papirus-icon-theme; apt-get clean; rm -rf /var/lib/apt/lists/*; mkdir -p /etc/xdg/xfce4/xfconf/xfce-perchannel-xml; printf '%s\n' '<channel name="xsettings" version="1.0"><property name="Net" type="empty"><property name="ThemeName" type="string" value="Arc-Dark"/><property name="IconThemeName" type="string" value="Papirus-Dark"/></property></channel>' > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml; printf '%s\n' '<channel name="xfwm4" version="1.0"><property name="general" type="empty"><property name="theme" type="string" value="Arc-Dark"/></property></channel>' > /etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"###.to_string(),
         _ => "stdbuf -oL pacman -Syu --needed --noconfirm --noprogressbar ttf-dejavu xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop xfconf labwc wlr-randr xorg-xwayland pipewire pipewire-audio pipewire-alsa wl-clipboard squeekboard firefox".to_string(),
     }
 }
@@ -1543,6 +1556,11 @@ def patch_install_diagnostics(engine: Path) -> None:
                     if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(&callback_log_path) {
                         let _ = writeln!(file, "{}", it);
                     }
+                    // proot cannot set some permissions; libarchive warns about it for hundreds of files.
+                    // It is harmless, so keep it in the log but out of the status line.
+                    if it.contains("warning given when extracting") {
+                        return;
+                    }
                     let _ = sender.send(SetupMessage::Progress(it));
                 })),
             }
@@ -1559,14 +1577,30 @@ def patch_install_diagnostics(engine: Path) -> None:
         block = block.replace(old_install, new_install, 1)
     old_error = '''                    "Failed to install desktop dependencies after {} attempts. Please check your net connection and try restarting the app.",
                     MAX_INSTALL_ATTEMPTS'''
-    new_error = '''                    "Failed to install desktop dependencies after {} attempts. Diagnostic log: {}",
+    new_error = '''                    "Failed to install desktop dependencies after {} attempts. Diagnostic log: {} | Last lines: {}",
                     MAX_INSTALL_ATTEMPTS,
-                    log_path.display()'''
+                    log_path.display(),
+                    nevoz_log_tail(&log_path)'''
     if old_error in block:
         block = block.replace(old_error, new_error, 1)
     elif "Diagnostic log:" not in block:
         raise RuntimeError("Could not include the diagnostic path in the installer error")
-    setup = setup[:start] + block + setup[end:]
+    tail_helper = '''/// Last lines of the installer log, so the setup screen can show why an install failed.
+fn nevoz_log_tail(path: &Path) -> String {
+    let text = fs::read_to_string(path).unwrap_or_default();
+    let lines: Vec<&str> = text
+        .lines()
+        .filter(|line| !line.trim().is_empty() && !line.contains("warning given when extracting"))
+        .collect();
+    let start = lines.len().saturating_sub(10);
+    lines[start..].join(" | ")
+}
+
+'''
+    if "fn nevoz_log_tail" not in setup:
+        setup = setup[:start] + tail_helper + block + setup[end:]
+    else:
+        setup = setup[:start] + block + setup[end:]
     setup_path.write_text(setup, encoding="utf-8")
 
 
