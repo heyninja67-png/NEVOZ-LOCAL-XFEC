@@ -1175,6 +1175,25 @@ def disable_telemetry(engine: Path) -> None:
         "    #[cfg(not(debug_assertions))]\n"
         "    let log_level = log::LevelFilter::Info;\n"
         "    android_logger::init_once(android_logger::Config::default().with_max_level(log_level));\n\n"
+        "    // NEVOZ crash report: any Rust panic is written to files/nevoz-crash.log before the process dies,\n"
+        "    // so the launcher can show the real cause on the next start.\n"
+        "    {\n"
+        "        let crash_dir = android_app.internal_data_path();\n"
+        "        std::panic::set_hook(Box::new(move |info| {\n"
+        "            let thread = std::thread::current();\n"
+        "            let secs = std::time::SystemTime::now()\n"
+        "                .duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);\n"
+        "            let report = format!(\n"
+        "                \"NEVOZ falha nativa (Rust)\\nunix_time: {}\\nthread: {}\\n{}\\n\\n{}\\n\",\n"
+        "                secs, thread.name().unwrap_or(\"sem nome\"), info,\n"
+        "                std::backtrace::Backtrace::force_capture()\n"
+        "            );\n"
+        "            log::error!(\"{}\", report);\n"
+        "            if let Some(dir) = &crash_dir {\n"
+        "                let _ = std::fs::write(dir.join(\"nevoz-crash.log\"), report);\n"
+        "            }\n"
+        "        }));\n"
+        "    }\n\n"
     )
     updated = text[:start] + replacement + text[end:]
     main_path.write_text(updated, encoding="utf-8")
@@ -1319,9 +1338,11 @@ pub fn optimize_mobile_output(width: i32, height: i32) -> (i32, i32, f64) {
 
 
 def add_java_bridge(root: Path, engine: Path) -> None:
-    destination = engine / "src/android/java/com/nevoz/app/MainActivity.java"
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(root / "engine-integration/java/com/nevoz/app/MainActivity.java", destination)
+    # Every Java source (MainActivity plus the shared NevozUi design system) goes into the engine.
+    java_source = root / "engine-integration/java"
+    java_destination = engine / "src/android/java"
+    java_destination.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(java_source, java_destination, dirs_exist_ok=True)
 
     # QEMU, its Windows VM manager, and the embedded VNC display are Kotlin sources.
     kotlin_source = root / "engine-integration/kotlin"

@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.NativeActivity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.ComponentName;
 import android.content.SharedPreferences;
@@ -27,6 +30,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Locale;
@@ -45,7 +51,7 @@ public final class MainActivity extends Activity {
     private boolean compact;
     private TextView archState;
     private TextView debianState;
-    private Button launchButton;
+    private TextView launchButton;
     private LinearLayout archCard;
     private LinearLayout debianCard;
     private LinearLayout ubuntuCard;
@@ -58,9 +64,62 @@ public final class MainActivity extends Activity {
         selectedDistro = readDistro();
         compact = getResources().getDisplayMetrics().heightPixels
                 / getResources().getDisplayMetrics().density < 380f;
+        installCrashRecorder();
         enableFullscreen();
         buildHome();
-        refreshHome();
+        reportPreviousCrash();
+    }
+
+    /** Grava exceções Java não tratadas em files/nevoz-java-crash.log. */
+    private void installCrashRecorder() {
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        final File target = new File(getFilesDir(), "nevoz-java-crash.log");
+        Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            try {
+                StringWriter trace = new StringWriter();
+                error.printStackTrace(new PrintWriter(trace));
+                String report = "NEVOZ falha Java\nthread: " + thread.getName()
+                        + "\nandroid: " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
+                        + "\naparelho: " + Build.MANUFACTURER + " " + Build.MODEL + "\n\n" + trace;
+                try (FileOutputStream out = new FileOutputStream(target)) {
+                    out.write(report.getBytes("UTF-8"));
+                }
+            } catch (Throwable ignored) { }
+            if (previous != null) previous.uncaughtException(thread, error);
+        });
+    }
+
+    private String readSmallFile(File file) {
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            byte[] data = new byte[(int) Math.min(file.length(), 16000)];
+            int read = in.read(data);
+            return new String(data, 0, Math.max(read, 0), "UTF-8");
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    /** Se o app caiu na última execução, mostra a causa gravada e permite copiá-la. */
+    private void reportPreviousCrash() {
+        final File rust = new File(getFilesDir(), "nevoz-crash.log");
+        final File java = new File(getFilesDir(), "nevoz-java-crash.log");
+        final File found = rust.isFile() ? rust : java.isFile() ? java : null;
+        if (found == null) return;
+        final String report = readSmallFile(found);
+        if (report.trim().isEmpty()) { found.delete(); return; }
+        String firstLines = report.length() > 900 ? report.substring(0, 900) + "…" : report;
+        new AlertDialog.Builder(this)
+                .setTitle("O NEVOZ encerrou por um erro")
+                .setMessage("Na última vez o sistema parou de forma inesperada. Esta é a causa registrada:\n\n"
+                        + firstLines)
+                .setPositiveButton("COPIAR RELATÓRIO", (d, w) -> {
+                    ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (clipboard != null) clipboard.setPrimaryClip(ClipData.newPlainText("NEVOZ", report));
+                    rust.delete(); java.delete();
+                    Toast.makeText(this, "Relatório copiado", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("DESCARTAR", (d, w) -> { rust.delete(); java.delete(); })
+                .show();
     }
 
     private void enableFullscreen() {
@@ -117,278 +176,287 @@ public final class MainActivity extends Activity {
                 && new File(root, "usr/bin/labwc").isFile();
     }
 
+    private int u(int value) {
+        return Math.round(dp(value) * (compact ? 0.74f : 1f));
+    }
+
+    private static final class CardRefs {
+        TextView state;
+        View dot;
+    }
+
+    private TextView heroStatus;
+
     private void buildHome() {
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(3, 9, 18));
+        root.setBackgroundColor(NevozUi.BG);
+        NevozUi.addAmbientBackground(root);
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(compact ? 14 : 24), dp(compact ? 12 : 16),
-                dp(compact ? 34 : 42), dp(compact ? 6 : 10));
+        page.setPadding(u(26), u(14), u(compact ? 40 : 46), u(12));
         root.addView(page, new FrameLayout.LayoutParams(-1, -1));
 
+        buildHeader(page);
+        buildHero(page);
+        buildShelf(page);
+        setContentView(root);
+        refreshHome();
+    }
+
+    private void buildHeader(LinearLayout page) {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        page.addView(header, new LinearLayout.LayoutParams(-1, dp(compact ? 27 : 40)));
+        page.addView(header, new LinearLayout.LayoutParams(-1, u(40)));
 
+        ImageView mark = assetImage("nevoz-icon.png");
+        header.addView(mark, new LinearLayout.LayoutParams(u(30), u(30)));
         ImageView wordmark = assetImage("nevoz-wordmark.png");
         wordmark.setScaleType(ImageView.ScaleType.FIT_START);
-        header.addView(wordmark, new LinearLayout.LayoutParams(dp(compact ? 72 : 112),
-                dp(compact ? 21 : 30)));
+        LinearLayout.LayoutParams wordmarkParams = new LinearLayout.LayoutParams(u(92), u(22));
+        wordmarkParams.leftMargin = u(8);
+        header.addView(wordmark, wordmarkParams);
 
-        addConsoleTab(header, "⌂", "Início", true, null);
-        addConsoleTab(header, "▣", "Windows", false, this::openWindowsVm);
-        addConsoleTab(header, ">_", "Linux", false, this::launchDesktop);
-        addConsoleTab(header, "▦", "Aplicativos", false, this::showCompatibilityInfo);
-        addConsoleTab(header, "⚙", "Configurações", false, this::showInfo);
+        header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
 
-        LinearLayout online = new LinearLayout(this);
-        online.setGravity(Gravity.CENTER_VERTICAL);
-        ImageView avatar = assetImage("nevoz-icon.png");
-        avatar.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        online.addView(avatar, new LinearLayout.LayoutParams(dp(compact ? 21 : 32),
-                dp(compact ? 21 : 32)));
-        TextView onlineText = text("Pronto", compact ? 6.5f : 9, WHITE, true);
-        LinearLayout.LayoutParams onlineTextParams = new LinearLayout.LayoutParams(-2, -1);
-        onlineTextParams.leftMargin = dp(4);
-        online.addView(onlineText, onlineTextParams);
-        View onlineDot = new View(this);
-        GradientDrawable dot = new GradientDrawable();
-        dot.setShape(GradientDrawable.OVAL);
-        dot.setColor(Color.rgb(0, 225, 207));
-        onlineDot.setBackground(dot);
-        LinearLayout.LayoutParams dotParams = new LinearLayout.LayoutParams(dp(5), dp(5));
-        dotParams.leftMargin = dp(4);
-        online.addView(onlineDot, dotParams);
-        header.addView(online, new LinearLayout.LayoutParams(-2, -1));
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER_VERTICAL);
+        nav.setPadding(u(4), u(3), u(4), u(3));
+        nav.setBackground(NevozUi.pill(this, 0x8004101F, NevozUi.alpha(NevozUi.WHITE, 0.12f), 40));
+        addNavTab(nav, "Início", true, null);
+        addNavTab(nav, "Windows", false, this::openWindowsVm);
+        addNavTab(nav, "Linux", false, this::launchDesktop);
+        addNavTab(nav, "Apps", false, this::showCompatibilityInfo);
+        addNavTab(nav, "Ajustes", false, this::showInfo);
+        header.addView(nav, new LinearLayout.LayoutParams(-2, u(34)));
 
+        header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+
+        header.addView(NevozUi.statusChip(this, null, null, memoryLabel(), NevozUi.CYAN, compact ? 7f : 8.5f),
+                new LinearLayout.LayoutParams(-2, u(26)));
+        if (!compact) {
+            LinearLayout.LayoutParams storageParams = new LinearLayout.LayoutParams(-2, u(26));
+            storageParams.leftMargin = u(8);
+            header.addView(NevozUi.statusChip(this, null, null, storageLabel(), NevozUi.AZURE, 8.5f), storageParams);
+        }
+    }
+
+    private void addNavTab(LinearLayout nav, String label, boolean active, Runnable action) {
+        TextView tab = NevozUi.text(this, label, compact ? 7.6f : 9f,
+                active ? NevozUi.WHITE : NevozUi.MUTED, true);
+        tab.setGravity(Gravity.CENTER);
+        tab.setPadding(u(13), 0, u(13), 0);
+        if (active) {
+            tab.setBackground(NevozUi.pill(this, NevozUi.alpha(NevozUi.CYAN, 0.18f),
+                    NevozUi.alpha(NevozUi.CYAN, 0.65f), 40));
+        }
+        nav.addView(tab, new LinearLayout.LayoutParams(-2, -1));
+        if (action != null) {
+            tab.setClickable(true);
+            NevozUi.pressable(tab);
+            tab.setOnClickListener(v -> action.run());
+        }
+    }
+
+    private String memoryLabel() {
+        try {
+            ActivityManager.MemoryInfo info = new ActivityManager.MemoryInfo();
+            ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            manager.getMemoryInfo(info);
+            return String.format(Locale.forLanguageTag("pt-BR"), "RAM livre %.1f GB", info.availMem / 1073741824.0);
+        } catch (Exception ignored) {
+            return "ARM64";
+        }
+    }
+
+    private String storageLabel() {
+        try {
+            long free = new StatFs(getFilesDir().getPath()).getAvailableBytes();
+            return String.format(Locale.forLanguageTag("pt-BR"), "%.0f GB livres", free / 1073741824.0);
+        } catch (Exception ignored) {
+            return "Armazenamento";
+        }
+    }
+
+    private void buildHero(LinearLayout page) {
         FrameLayout hero = new FrameLayout(this);
-        hero.setClipToOutline(true);
-        hero.setBackground(glass(0xE7061425, 16, 0x773F9FD8));
-        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1,
-                dp(compact ? 84 : 154));
-        heroParams.topMargin = dp(compact ? 3 : 8);
+        hero.setBackground(NevozUi.glass(this, 26, NevozUi.CYAN, false));
+        hero.setPadding(u(2), u(2), u(2), u(2));
+        LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, u(160));
+        heroParams.topMargin = u(6);
         page.addView(hero, heroParams);
 
-        ImageView heroArt = assetImage("nevoz-console-hero.webp");
-        heroArt.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        hero.addView(heroArt, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout inner = new FrameLayout(this);
+        inner.setClipToOutline(true);
+        inner.setBackground(NevozUi.pill(this, 0xFF030B16, 0, 24));
+        hero.addView(inner, new FrameLayout.LayoutParams(-1, -1));
 
-        View heroShade = new View(this);
-        heroShade.setBackground(new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{0xF8030A13, 0xD5071424, 0x35081728, 0x08081728}));
-        hero.addView(heroShade, new FrameLayout.LayoutParams(-1, -1));
+        ImageView art = assetImage("nevoz-console-hero.webp");
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        inner.addView(art, new FrameLayout.LayoutParams(-1, -1));
 
-        LinearLayout heroCopy = new LinearLayout(this);
-        heroCopy.setOrientation(LinearLayout.VERTICAL);
-        heroCopy.setGravity(Gravity.CENTER_VERTICAL);
-        heroCopy.setPadding(dp(compact ? 11 : 27), dp(compact ? 2 : 6),
-                dp(5), dp(compact ? 2 : 6));
-        hero.addView(heroCopy, new FrameLayout.LayoutParams(-1, -1));
+        View shade = new View(this);
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{0xF6020812, 0xDC041022, 0x55041022, 0x00041022}));
+        inner.addView(shade, new FrameLayout.LayoutParams(-1, -1));
 
-        TextView heroKicker = text("SEU AMBIENTE DIGITAL", compact ? 5.8f : 8.5f, CYAN, true);
-        heroKicker.setLetterSpacing(0.13f);
-        heroCopy.addView(heroKicker);
+        LinearLayout copy = new LinearLayout(this);
+        copy.setOrientation(LinearLayout.VERTICAL);
+        copy.setGravity(Gravity.CENTER_VERTICAL);
+        copy.setPadding(u(26), u(6), u(8), u(6));
+        inner.addView(copy, new FrameLayout.LayoutParams(-1, -1));
 
-        TextView heroTitle = text("Seu PC.\nSeu espaço. NEVOZ.",
-                compact ? 14.5f : 28, WHITE, true);
-        heroTitle.setLineSpacing(0, 1f);
-        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                dp(compact ? 250 : 430), dp(compact ? 34 : 68));
-        titleParams.topMargin = dp(compact ? 1 : 5);
-        heroCopy.addView(heroTitle, titleParams);
+        TextView kicker = NevozUi.chip(this, "SEU AMBIENTE DIGITAL", compact ? 6.2f : 7.4f,
+                NevozUi.CYAN, NevozUi.alpha(NevozUi.CYAN, 0.12f), NevozUi.alpha(NevozUi.CYAN, 0.45f));
+        copy.addView(kicker, new LinearLayout.LayoutParams(-2, -2));
 
-        TextView heroDesc = text("Seu ambiente virtual, pronto para iniciar.",
-                compact ? 6.5f : 10, 0xFFE0EBF6, false);
-        LinearLayout.LayoutParams descParams = new LinearLayout.LayoutParams(-1,
-                dp(compact ? 10 : 16));
-        descParams.topMargin = dp(compact ? 1 : 2);
-        heroCopy.addView(heroDesc, descParams);
+        TextView title = NevozUi.text(this, "Seu PC.\nSeu espaço. NEVOZ.", compact ? 15f : 24f, NevozUi.WHITE, true);
+        title.setLineSpacing(0, 1.04f);
+        title.setGravity(Gravity.TOP);
+        NevozUi.gradientText(title, NevozUi.WHITE, 0xFFD2F7FF, NevozUi.CYAN);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-2, -2);
+        titleParams.topMargin = u(8);
+        copy.addView(title, titleParams);
 
-        launchButton = primaryButton("›  Iniciar PC", this::launchDesktop);
-        LinearLayout.LayoutParams heroActionParams = new LinearLayout.LayoutParams(
-                dp(compact ? 104 : 150), dp(compact ? 21 : 33));
-        heroActionParams.topMargin = dp(compact ? 2 : 7);
-        heroCopy.addView(launchButton, heroActionParams);
+        heroStatus = NevozUi.text(this, "", compact ? 7.6f : 10f, 0xFFC9DDF0, false);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-2, -2);
+        statusParams.topMargin = u(6);
+        copy.addView(heroStatus, statusParams);
 
+        launchButton = NevozUi.primaryButton(this, "Iniciar PC  ›", compact ? 9f : 11f, this::launchDesktop);
+        LinearLayout.LayoutParams buttonParams = new LinearLayout.LayoutParams(u(168), u(34));
+        buttonParams.topMargin = u(9);
+        copy.addView(launchButton, buttonParams);
+        NevozUi.reveal(hero, 0);
+    }
+
+    private void buildShelf(LinearLayout page) {
         LinearLayout section = new LinearLayout(this);
         section.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1,
-                dp(compact ? 14 : 23));
-        sectionParams.topMargin = dp(compact ? 3 : 7);
+        LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1, u(24));
+        sectionParams.topMargin = u(8);
         page.addView(section, sectionParams);
 
-        TextView sectionTitle = text("SEUS AMBIENTES", compact ? 7.2f : 10, WHITE, true);
-        sectionTitle.setLetterSpacing(0.1f);
-        section.addView(sectionTitle);
-        View sectionSpacer = new View(this);
-        section.addView(sectionSpacer, new LinearLayout.LayoutParams(0, 1, 1));
-        section.addView(text("ESCOLHA SEU SISTEMA", compact ? 5.8f : 7.5f, MUTED, true));
+        View bar = new View(this);
+        bar.setBackground(NevozUi.pill(this, NevozUi.CYAN, 0, 4));
+        section.addView(bar, new LinearLayout.LayoutParams(u(3), u(13)));
+        TextView sectionTitle = NevozUi.text(this, "SEUS AMBIENTES", compact ? 8f : 10f, NevozUi.WHITE, true);
+        sectionTitle.setLetterSpacing(0.14f);
+        LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(-2, -2);
+        titleParams.leftMargin = u(8);
+        section.addView(sectionTitle, titleParams);
+        section.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        section.addView(NevozUi.text(this, "Deslize para ver todos  ›", compact ? 6.8f : 8f, NevozUi.MUTED, false));
 
         LinearLayout cards = new LinearLayout(this);
         cards.setOrientation(LinearLayout.HORIZONTAL);
-        cards.setGravity(Gravity.FILL);
+        cards.setClipChildren(false);
+        cards.setClipToPadding(false);
+        cards.setPadding(0, u(4), u(16), u(8));
         LinearLayout.LayoutParams cardsParams = new LinearLayout.LayoutParams(-1, 0, 1);
-        cardsParams.topMargin = dp(compact ? 2 : 4);
-        cardsParams.bottomMargin = dp(compact ? 2 : 5);
-        HorizontalScrollView cardScroll = new HorizontalScrollView(this);
-        cardScroll.setHorizontalScrollBarEnabled(false);
-        cardScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        cardScroll.setFillViewport(true);
-        cardScroll.addView(cards, new FrameLayout.LayoutParams(-2, -1));
-        page.addView(cardScroll, cardsParams);
-        // Mais de três sistemas: cada card tem largura fixa e a fileira rola na horizontal.
-        int cardWidth = (int) ((getResources().getDisplayMetrics().widthPixels
-                - dp(compact ? 48 : 66)) / 3.35f);
+        cardsParams.topMargin = u(2);
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setFillViewport(true);
+        scroll.setClipChildren(false);
+        scroll.setClipToPadding(false);
+        scroll.addView(cards, new FrameLayout.LayoutParams(-2, -1));
+        page.addView(scroll, cardsParams);
 
-        LinearLayout windowsCard = buildWindowsCard();
-        cards.addView(windowsCard, new LinearLayout.LayoutParams(cardWidth, -1));
-
-        archCard = buildSystemCard("arch", "Arch Linux", "XFCE  ·  FIREFOX",
-                "arch-console-tile.webp", BLUE);
-        LinearLayout.LayoutParams archParams = new LinearLayout.LayoutParams(cardWidth, -1);
-        archParams.leftMargin = dp(compact ? 6 : 10);
-        cards.addView(archCard, archParams);
-
-        debianCard = buildSystemCard("debian", "Debian 13", "XFCE  ·  FIREFOX ESR",
-                "debian-console-tile.webp", Color.rgb(229, 54, 112));
-        LinearLayout.LayoutParams debianParams = new LinearLayout.LayoutParams(cardWidth, -1);
-        debianParams.leftMargin = dp(compact ? 6 : 10);
-        cards.addView(debianCard, debianParams);
-
-        ubuntuCard = buildSystemCard("ubuntu", "Ubuntu 24.04 LTS", "XFCE  ·  FIREFOX ESR",
-                "ubuntu-console-tile.webp", Color.rgb(44, 196, 238));
-        LinearLayout.LayoutParams ubuntuParams = new LinearLayout.LayoutParams(cardWidth, -1);
-        ubuntuParams.leftMargin = dp(compact ? 6 : 10);
-        cards.addView(ubuntuCard, ubuntuParams);
-
-        setContentView(root);
+        int cardWidth = (int) ((getResources().getDisplayMetrics().widthPixels - u(72)) / 3.4f);
+        LinearLayout[] built = new LinearLayout[]{
+                buildWindowsCard(),
+                archCard = buildSystemCard("arch", "Arch Linux", "XFCE  ·  FIREFOX", "arch-console-tile.webp", 0xFF44BEF7),
+                debianCard = buildSystemCard("debian", "Debian 13", "XFCE  ·  FIREFOX ESR", "debian-console-tile.webp", 0xFF6AA4FF),
+                ubuntuCard = buildSystemCard("ubuntu", "Ubuntu 24.04 LTS", "XFCE  ·  FIREFOX ESR", "ubuntu-console-tile.webp", NevozUi.CYAN)
+        };
+        for (int i = 0; i < built.length; i++) {
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(cardWidth, -1);
+            if (i > 0) params.leftMargin = u(12);
+            cards.addView(built[i], params);
+            NevozUi.reveal(built[i], i + 1);
+        }
     }
 
-    private LinearLayout buildSystemCard(String id, String title, String detail,
+    private LinearLayout buildSystemCard(final String id, String title, String detail,
                                          String coverAsset, int accent) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(compact ? 5 : 9), dp(compact ? 4 : 7),
-                dp(compact ? 5 : 9), dp(compact ? 4 : 7));
-        card.setBackground(glass(0xD9081A30, 13, accent));
-        card.setOnClickListener(v -> selectSystem(id));
-
-        FrameLayout artwork = new FrameLayout(this);
-        artwork.setClipToOutline(true);
-        artwork.setBackground(glass(0xff0a1c32, 10, 0x557ca7c8));
-        card.addView(artwork, new LinearLayout.LayoutParams(-1, 0, 1));
-
-        ImageView cover = assetImage(coverAsset);
-        cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        artwork.addView(cover, new FrameLayout.LayoutParams(-1, -1));
-
-        View shade = new View(this);
-        shade.setBackground(new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x60051223, 0x08051223, 0xA8051223}));
-        artwork.addView(shade, new FrameLayout.LayoutParams(-1, -1));
-
-        TextView category = text("LINUX  ·  ARM64", compact ? 5.5f : 6.8f, 0xffd9f2ff, true);
-        FrameLayout.LayoutParams categoryParams = new FrameLayout.LayoutParams(
-                -2, dp(compact ? 12 : 16), Gravity.LEFT | Gravity.TOP);
-        categoryParams.leftMargin = dp(compact ? 5 : 8);
-        categoryParams.topMargin = dp(compact ? 4 : 7);
-        artwork.addView(category, categoryParams);
-
-        TextView name = text(title, compact ? 8 : 12, WHITE, true);
-        FrameLayout.LayoutParams nameParams = new FrameLayout.LayoutParams(
-                -1, dp(compact ? 17 : 23), Gravity.LEFT | Gravity.BOTTOM);
-        nameParams.leftMargin = dp(compact ? 5 : 9);
-        nameParams.bottomMargin = dp(compact ? 3 : 7);
-        artwork.addView(name, nameParams);
-
-        LinearLayout footer = new LinearLayout(this);
-        footer.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, dp(compact ? 18 : 29));
-        footerParams.topMargin = dp(compact ? 2 : 4);
-        card.addView(footer, footerParams);
-
-        TextView state = text(isInstalled(id) ? "PRONTO" : "DISPONÍVEL",
-                compact ? 5.5f : 7.2f, GREEN, true);
-        state.setLetterSpacing(0.04f);
-        footer.addView(state, new LinearLayout.LayoutParams(0, -1, 1));
-
-        Button start = outlinedButton("▷  Iniciar", () -> {
-            selectSystem(id);
-            launchDesktop();
-        });
-        footer.addView(start, new LinearLayout.LayoutParams(dp(compact ? 66 : 86), dp(compact ? 18 : 25)));
-        card.setTag(state);
-        return card;
+        return buildCard(title, "LINUX  ·  ARM64", detail, coverAsset, accent,
+                () -> { selectSystem(id); launchDesktop(); },
+                () -> selectSystem(id));
     }
 
     private LinearLayout buildWindowsCard() {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(compact ? 5 : 9), dp(compact ? 4 : 7),
-                dp(compact ? 5 : 9), dp(compact ? 4 : 7));
-        card.setBackground(glass(0xD90A1025, 13, 0xA34D78E8));
-        card.setOnClickListener(v -> openWindowsVm());
-
-        FrameLayout artwork = new FrameLayout(this);
-        artwork.setClipToOutline(true);
-        card.addView(artwork, new LinearLayout.LayoutParams(-1, 0, 1));
-        ImageView scene = assetImage("windows-console-tile.webp");
-        scene.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        artwork.addView(scene, new FrameLayout.LayoutParams(-1, -1));
-
-        View tint = new View(this);
-        tint.setBackground(new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x40051A35, 0x08051A35, 0xB0051023}));
-        artwork.addView(tint, new FrameLayout.LayoutParams(-1, -1));
-
-        TextView category = text("PC VIRTUAL  ·  QEMU", compact ? 5.4f : 6.8f, 0xffdceeff, true);
-        FrameLayout.LayoutParams categoryParams = new FrameLayout.LayoutParams(
-                -2, dp(compact ? 12 : 16), Gravity.LEFT | Gravity.TOP);
-        categoryParams.leftMargin = dp(compact ? 5 : 8);
-        categoryParams.topMargin = dp(compact ? 4 : 7);
-        artwork.addView(category, categoryParams);
-
-        TextView name = text("Windows 10", compact ? 8 : 12, WHITE, true);
-        FrameLayout.LayoutParams nameParams = new FrameLayout.LayoutParams(
-                -1, dp(compact ? 17 : 23), Gravity.LEFT | Gravity.BOTTOM);
-        nameParams.leftMargin = dp(compact ? 5 : 9);
-        nameParams.bottomMargin = dp(compact ? 3 : 7);
-        artwork.addView(name, nameParams);
-
-        LinearLayout footer = new LinearLayout(this);
-        footer.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, dp(compact ? 20 : 29));
-        footerParams.topMargin = dp(compact ? 2 : 4);
-        card.addView(footer, footerParams);
-        TextView state = text("QEMU  ·  x64", compact ? 5.4f : 7.2f, 0xffd7e5ff, true);
-        footer.addView(state, new LinearLayout.LayoutParams(0, -1, 1));
-        footer.addView(outlinedButton("▷  Iniciar", this::openWindowsVm),
-                new LinearLayout.LayoutParams(dp(compact ? 54 : 78), dp(compact ? 18 : 25)));
+        LinearLayout card = buildCard("Windows 10", "PC VIRTUAL  ·  QEMU", "ISO OFICIAL  ·  x64",
+                "windows-console-tile.webp", NevozUi.AZURE, this::openWindowsVm, this::openWindowsVm);
+        CardRefs refs = (CardRefs) card.getTag();
+        refs.state.setText("x64  ·  QEMU");
+        NevozUi.setDotColor(this, refs.dot, NevozUi.AZURE);
         return card;
     }
 
-    private void addConsoleTab(LinearLayout header, String symbol, String label,
-                               boolean active, Runnable action) {
-        LinearLayout tab = new LinearLayout(this);
-        tab.setOrientation(LinearLayout.VERTICAL);
-        tab.setGravity(Gravity.CENTER);
-        tab.setPadding(dp(compact ? 2 : 5), 0, dp(compact ? 2 : 5), 0);
-        TextView title = text(symbol + "  " + label, compact ? 6.3f : 8.8f,
-                active ? WHITE : 0xffC4D2E4, true);
-        title.setGravity(Gravity.CENTER);
-        tab.addView(title, new LinearLayout.LayoutParams(-1, 0, 1));
+    private LinearLayout buildCard(String title, String category, String detail, String coverAsset,
+                                   int accent, Runnable play, Runnable tap) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(u(7), u(7), u(7), u(7));
+        card.setBackground(NevozUi.glass(this, 22, accent, false));
+        card.setClickable(true);
+        NevozUi.pressable(card);
+        card.setOnClickListener(v -> tap.run());
 
-        View indicator = new View(this);
-        indicator.setBackgroundColor(active ? BLUE : Color.TRANSPARENT);
-        tab.addView(indicator, new LinearLayout.LayoutParams(dp(active ? 24 : 9), dp(2)));
+        FrameLayout art = new FrameLayout(this);
+        art.setClipToOutline(true);
+        art.setBackground(NevozUi.pill(this, 0xFF061326, 0, 16));
+        card.addView(art, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -1, 1);
-        header.addView(tab, params);
-        if (action != null) tab.setOnClickListener(v -> action.run());
+        ImageView cover = assetImage(coverAsset);
+        cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        art.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+
+        View shade = new View(this);
+        shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x5A020812, 0x00020812, 0xEE020812}));
+        art.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+
+        TextView chip = NevozUi.chip(this, category, compact ? 5.6f : 6.6f, NevozUi.WHITE,
+                0x7A020B18, NevozUi.alpha(NevozUi.WHITE, 0.18f));
+        FrameLayout.LayoutParams chipParams = new FrameLayout.LayoutParams(-2, -2, Gravity.LEFT | Gravity.TOP);
+        chipParams.leftMargin = u(8);
+        chipParams.topMargin = u(8);
+        art.addView(chip, chipParams);
+
+        TextView name = NevozUi.text(this, title, compact ? 11f : 15f, NevozUi.WHITE, true);
+        FrameLayout.LayoutParams nameParams = new FrameLayout.LayoutParams(-2, -2, Gravity.LEFT | Gravity.BOTTOM);
+        nameParams.leftMargin = u(10);
+        nameParams.bottomMargin = u(21);
+        art.addView(name, nameParams);
+
+        TextView sub = NevozUi.text(this, detail, compact ? 6.2f : 7.6f, 0xFFB9D6EE, false);
+        sub.setLetterSpacing(0.05f);
+        FrameLayout.LayoutParams subParams = new FrameLayout.LayoutParams(-2, -2, Gravity.LEFT | Gravity.BOTTOM);
+        subParams.leftMargin = u(10);
+        subParams.bottomMargin = u(8);
+        art.addView(sub, subParams);
+
+        LinearLayout footer = new LinearLayout(this);
+        footer.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams footerParams = new LinearLayout.LayoutParams(-1, u(36));
+        footerParams.topMargin = u(5);
+        card.addView(footer, footerParams);
+
+        View[] dot = new View[1];
+        TextView[] state = new TextView[1];
+        LinearLayout status = NevozUi.statusChip(this, dot, state, "Disponível", NevozUi.MUTED, compact ? 6.8f : 8f);
+        footer.addView(status, new LinearLayout.LayoutParams(-2, u(24)));
+        footer.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        footer.addView(NevozUi.playButton(this, 32, play), new LinearLayout.LayoutParams(u(32), u(32)));
+
+        CardRefs refs = new CardRefs();
+        refs.state = state[0];
+        refs.dot = dot[0];
+        card.setTag(refs);
+        return card;
     }
 
     private LinearLayout quickAccessTile(String symbol, String label) {
@@ -449,12 +517,30 @@ public final class MainActivity extends Activity {
         refreshHome();
     }
 
+    private String displayName(String distro) {
+        if ("debian".equals(distro)) return "Debian 13";
+        if ("ubuntu".equals(distro)) return "Ubuntu 24.04 LTS";
+        return "Arch Linux";
+    }
+
+    private int accentFor(String distro) {
+        if ("debian".equals(distro)) return 0xFF6AA4FF;
+        if ("ubuntu".equals(distro)) return NevozUi.CYAN;
+        return 0xFF44BEF7;
+    }
+
     private void refreshHome() {
         selectedDistro = readDistro();
         boolean installed = isInstalled(selectedDistro);
         boolean partial = hasRootfs(selectedDistro);
-        launchButton.setText(installed ? "›  Iniciar PC"
-                : partial ? "›  Continuar instalação" : "›  Instalar PC");
+        if (launchButton != null) {
+            launchButton.setText(installed ? "Iniciar PC  ›"
+                    : partial ? "Continuar instalação  ›" : "Instalar PC  ›");
+        }
+        if (heroStatus != null) {
+            heroStatus.setText(displayName(selectedDistro) + "  ·  " + (installed ? "pronto para iniciar"
+                    : partial ? "instalação incompleta" : "ainda não instalado"));
+        }
         updateCard(archCard, "arch");
         updateCard(debianCard, "debian");
         updateCard(ubuntuCard, "ubuntu");
@@ -464,14 +550,14 @@ public final class MainActivity extends Activity {
         if (card == null) return;
         boolean selected = selectedDistro.equals(distro);
         boolean installed = isInstalled(distro);
-        card.setBackground(glass(
-                selected ? 0xDD0B3456 : 0xB809213D,
-                17,
-                selected ? 0xFFE2F7FF : 0x995B88B2));
-        TextView state = (TextView) card.getTag();
-        if (state != null) {
-            state.setText(installed ? "INSTALADO" : selected ? "SELECIONADO" : "SELECIONAR");
-            state.setTextColor(installed ? GREEN : selected ? CYAN : 0xFFBED4E8);
+        card.setBackground(NevozUi.glass(this, 22, accentFor(distro), selected));
+        NevozUi.select(card, selected);
+        Object tag = card.getTag();
+        if (tag instanceof CardRefs) {
+            CardRefs refs = (CardRefs) tag;
+            refs.state.setText(installed ? "Instalado" : selected ? "Selecionado" : "Disponível");
+            NevozUi.setDotColor(this, refs.dot,
+                    installed ? NevozUi.SUCCESS : selected ? NevozUi.CYAN : NevozUi.MUTED);
         }
     }
 

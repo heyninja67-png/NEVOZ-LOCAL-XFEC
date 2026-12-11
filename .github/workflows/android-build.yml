@@ -185,6 +185,9 @@ jobs:
           grep -q 'windows-console-tile.webp' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'ubuntu-console-tile.webp' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'HorizontalScrollView' engine-integration/java/com/nevoz/app/MainActivity.java
+          test -f engine-integration/java/com/nevoz/app/NevozUi.java
+          grep -q 'NevozUi.glass' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'installCrashRecorder' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'DownloadManager' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'NEVOZ-Windows10-x64.iso' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           test -f engine-integration/kotlin/com/nevoz/app/windows/NevozDownloadEngine.kt
@@ -242,7 +245,9 @@ jobs:
           grep -q 'linux_distro' engine/src/android/utils/settings.rs
           grep -q 'create_dir_all(fs_root.parent().unwrap())' engine/src/android/proot/setup.rs
           grep -q 'Debian 13' engine/src/android/java/com/nevoz/app/MainActivity.java
-          ! grep -q 'ScrollView' engine/src/android/java/com/nevoz/app/MainActivity.java
+          ! grep -qE '(^|[^l])ScrollView' engine/src/android/java/com/nevoz/app/MainActivity.java
+          grep -q 'HorizontalScrollView' engine/src/android/java/com/nevoz/app/MainActivity.java
+          test -f engine/src/android/java/com/nevoz/app/NevozUi.java
           ! grep -q 'Canvas' engine/src/android/java/com/nevoz/app/MainActivity.java
           grep -q 'nevoz-console-hero.webp' engine/src/android/java/com/nevoz/app/MainActivity.java
           grep -q 'windows-console-tile.webp' engine/src/android/java/com/nevoz/app/MainActivity.java
