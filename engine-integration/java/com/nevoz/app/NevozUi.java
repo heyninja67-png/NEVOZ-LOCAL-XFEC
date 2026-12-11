@@ -5,7 +5,13 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.DashPathEffect;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.LinearGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -17,6 +23,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
+import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -160,7 +167,12 @@ public final class NevozUi {
 
     /** Botão principal: degradê ciano → azul, brilho colorido e leve reflexo. */
     public static TextView primaryButton(Context context, String label, float sizeSp, final Runnable action) {
-        TextView button = text(context, label, sizeSp, WHITE, true);
+        ShimmerTextView button = new ShimmerTextView(context);
+        button.setText(label);
+        button.setTextSize(sizeSp);
+        button.setTextColor(WHITE);
+        button.setIncludeFontPadding(false);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         button.setGravity(Gravity.CENTER);
         button.setLetterSpacing(0.04f);
         GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
@@ -290,5 +302,254 @@ public final class NevozUi {
                 }
             }
         }).start();
+    }
+
+    // ------------------------------------------------------------------ elementos animados
+
+    /** Poeira de luz que sobe devagar e pisca, sem custo relevante de GPU. */
+    public static final class ParticleField extends View {
+        private final float[] x, y, r, speed, phase;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final long start = System.nanoTime();
+        private ValueAnimator animator;
+
+        public ParticleField(Context context, int count) {
+            super(context);
+            float density = density(context);
+            java.util.Random random = new java.util.Random(11);
+            x = new float[count]; y = new float[count]; r = new float[count];
+            speed = new float[count]; phase = new float[count];
+            for (int i = 0; i < count; i++) {
+                x[i] = random.nextFloat();
+                y[i] = random.nextFloat();
+                r[i] = (0.6f + random.nextFloat() * 1.5f) * density;
+                speed[i] = 0.004f + random.nextFloat() * 0.011f;
+                phase[i] = random.nextFloat() * 6.283f;
+            }
+            paint.setColor(CYAN);
+            setClickable(false);
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            animator = ValueAnimator.ofFloat(0f, 1f);
+            animator.setDuration(1000);
+            animator.setRepeatCount(ValueAnimator.INFINITE);
+            animator.setInterpolator(new LinearInterpolator());
+            animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override public void onAnimationUpdate(ValueAnimator a) { invalidate(); }
+            });
+            animator.start();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            if (animator != null) animator.cancel();
+            super.onDetachedFromWindow();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float t = (System.nanoTime() - start) / 1e9f;
+            int w = getWidth();
+            int h = getHeight();
+            for (int i = 0; i < x.length; i++) {
+                float yy = ((y[i] - t * speed[i]) % 1f + 1f) % 1f;
+                float xx = x[i] + (float) Math.sin(t * 0.4f + phase[i]) * 0.012f;
+                float twinkle = 0.35f + 0.65f * (0.5f + 0.5f * (float) Math.sin(t * 1.3f + phase[i]));
+                paint.setAlpha((int) (120 * twinkle));
+                canvas.drawCircle(xx * w, yy * h, r[i], paint);
+            }
+        }
+    }
+
+    /** Anéis orbitais girando com núcleo pulsante: elemento de destaque do herói. */
+    public static final class OrbitView extends View {
+        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint arc = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint core = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF box = new RectF();
+        private final float density;
+        private ValueAnimator animator;
+        private float phase;
+        private RadialGradient coreGradient;
+
+        public OrbitView(Context context) {
+            super(context);
+            density = density(context);
+            ring.setStyle(Paint.Style.STROKE);
+            arc.setStyle(Paint.Style.STROKE);
+            arc.setStrokeCap(Paint.Cap.ROUND);
+            dot.setStyle(Paint.Style.FILL);
+            core.setStyle(Paint.Style.FILL);
+        }
+
+        @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            float radius = Math.min(w, h) / 2f;
+            coreGradient = new RadialGradient(w / 2f, h / 2f, Math.max(1f, radius * 0.62f),
+                    new int[]{alpha(CYAN, 0.55f), alpha(AZURE, 0.20f), 0x00000000}, null, Shader.TileMode.CLAMP);
+            core.setShader(coreGradient);
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            animator = ValueAnimator.ofFloat(0f, 1f);
+            animator.setDuration(24000);
+            animator.setRepeatCount(ValueAnimator.INFINITE);
+            animator.setInterpolator(new LinearInterpolator());
+            animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override public void onAnimationUpdate(ValueAnimator a) {
+                    phase = (Float) a.getAnimatedValue();
+                    invalidate();
+                }
+            });
+            animator.start();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            if (animator != null) animator.cancel();
+            super.onDetachedFromWindow();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            float cx = getWidth() / 2f;
+            float cy = getHeight() / 2f;
+            float radius = Math.min(getWidth(), getHeight()) / 2f * 0.94f;
+            float pulse = 0.5f + 0.5f * (float) Math.sin(phase * 6.283f * 24f);
+
+            core.setAlpha((int) (150 + 105 * pulse));
+            canvas.drawCircle(cx, cy, radius * 0.62f, core);
+
+            ring.setStrokeWidth(1.2f * density);
+            ring.setColor(alpha(CYAN, 0.30f));
+            ring.setPathEffect(null);
+            canvas.drawCircle(cx, cy, radius, ring);
+
+            ring.setColor(alpha(WHITE, 0.18f));
+            ring.setPathEffect(new DashPathEffect(new float[]{3f * density, 7f * density}, phase * 200f * density));
+            canvas.drawCircle(cx, cy, radius * 0.84f, ring);
+            ring.setPathEffect(null);
+
+            arc.setStrokeWidth(2.6f * density);
+            arc.setColor(alpha(CYAN, 0.95f));
+            canvas.save();
+            canvas.rotate(phase * 360f * 4f, cx, cy);
+            box.set(cx - radius * 0.72f, cy - radius * 0.72f, cx + radius * 0.72f, cy + radius * 0.72f);
+            canvas.drawArc(box, 0f, 84f, false, arc);
+            canvas.drawArc(box, 150f, 28f, false, arc);
+            canvas.restore();
+
+            arc.setStrokeWidth(1.8f * density);
+            arc.setColor(alpha(AZURE, 0.95f));
+            canvas.save();
+            canvas.rotate(-phase * 360f * 6f, cx, cy);
+            box.set(cx - radius * 0.52f, cy - radius * 0.52f, cx + radius * 0.52f, cy + radius * 0.52f);
+            canvas.drawArc(box, 40f, 110f, false, arc);
+            canvas.drawArc(box, 220f, 50f, false, arc);
+            canvas.restore();
+
+            double angle = phase * 6.283 * 12.0;
+            float sx = cx + (float) Math.cos(angle) * radius;
+            float sy = cy + (float) Math.sin(angle) * radius;
+            dot.setColor(alpha(CYAN, 0.35f));
+            canvas.drawCircle(sx, sy, 6f * density, dot);
+            dot.setColor(WHITE);
+            canvas.drawCircle(sx, sy, 2.4f * density, dot);
+
+            dot.setColor(alpha(WHITE, 0.55f + 0.45f * pulse));
+            canvas.drawCircle(cx, cy, (3.2f + 1.2f * pulse) * density, dot);
+        }
+    }
+
+    /** Texto/botão com brilho que varre a superfície a cada poucos segundos. */
+    public static final class ShimmerTextView extends TextView {
+        private final Paint band = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path clip = new Path();
+        private final RectF rect = new RectF();
+        private final android.graphics.Matrix matrix = new android.graphics.Matrix();
+        private LinearGradient shader;
+        private ValueAnimator animator;
+        private float phase = -1f;
+
+        public ShimmerTextView(Context context) { super(context); }
+
+        @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            shader = new LinearGradient(-w * 0.3f, 0, w * 0.3f, 0,
+                    new int[]{0x00FFFFFF, 0x66FFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP);
+            band.setShader(shader);
+            rect.set(0, 0, w, h);
+            clip.reset();
+            clip.addRoundRect(rect, h / 2f, h / 2f, Path.Direction.CW);
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            animator = ValueAnimator.ofFloat(-0.4f, 2.6f);
+            animator.setDuration(3600);
+            animator.setRepeatCount(ValueAnimator.INFINITE);
+            animator.setInterpolator(new LinearInterpolator());
+            animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override public void onAnimationUpdate(ValueAnimator a) {
+                    phase = (Float) a.getAnimatedValue();
+                    if (phase < 1.4f) invalidate();
+                }
+            });
+            animator.start();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            if (animator != null) animator.cancel();
+            super.onDetachedFromWindow();
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            if (shader != null && phase > -0.4f && phase < 1.4f) {
+                canvas.save();
+                canvas.clipPath(clip);
+                matrix.setTranslate(phase * getWidth(), 0);
+                shader.setLocalMatrix(matrix);
+                canvas.drawRect(rect, band);
+                canvas.restore();
+            }
+            super.onDraw(canvas);
+        }
+    }
+
+    /** Anel que expande e some, indicando o card/ação ativa. */
+    public static ObjectAnimator startPulse(final View ring) {
+        ring.setVisibility(View.VISIBLE);
+        android.animation.PropertyValuesHolder sx = android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.85f);
+        android.animation.PropertyValuesHolder sy = android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.85f);
+        android.animation.PropertyValuesHolder a = android.animation.PropertyValuesHolder.ofFloat(View.ALPHA, 0.75f, 0f);
+        ObjectAnimator animator = ObjectAnimator.ofPropertyValuesHolder(ring, sx, sy, a);
+        animator.setDuration(1700);
+        animator.setRepeatCount(ValueAnimator.INFINITE);
+        animator.setInterpolator(new DecelerateInterpolator());
+        animator.start();
+        return animator;
+    }
+
+    public static View ringView(Context context, int sizeDp, int color) {
+        View ring = new View(context);
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setShape(GradientDrawable.OVAL);
+        drawable.setColor(Color.TRANSPARENT);
+        drawable.setStroke(Math.max(1, px(context, 2f)), color);
+        ring.setBackground(drawable);
+        ring.setLayoutParams(new FrameLayout.LayoutParams(px(context, sizeDp), px(context, sizeDp), Gravity.CENTER));
+        ring.setAlpha(0f);
+        return ring;
+    }
+
+    /** Flutuação suave vertical (logos e selos). */
+    public static void floatY(View view, float amplitudeDp, long duration, long delay) {
+        float amp = amplitudeDp * view.getResources().getDisplayMetrics().density;
+        ObjectAnimator animator = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, -amp, amp);
+        animator.setDuration(duration);
+        animator.setStartDelay(delay);
+        animator.setRepeatCount(ValueAnimator.INFINITE);
+        animator.setRepeatMode(ValueAnimator.REVERSE);
+        animator.setInterpolator(new AccelerateDecelerateInterpolator());
+        animator.start();
     }
 }

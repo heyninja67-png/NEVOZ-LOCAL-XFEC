@@ -20,7 +20,7 @@ except ImportError as exc:  # pragma: no cover - CI installs PyYAML
     raise SystemExit("PyYAML is required. Install it with: python -m pip install pyyaml") from exc
 
 UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
-VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg", "windows-ambient.svg", "arch-landscape.svg", "debian-ambient.svg", "ubuntu.svg", "ubuntu-ambient.svg")
+VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg", "windows-ambient.svg", "arch-landscape.svg", "debian-ambient.svg", "ubuntu.svg", "ubuntu-ambient.svg", "debian-card.svg", "ubuntu-card.svg")
 RASTER_ASSETS = ("nevoz-console-hero.webp", "windows-console-tile.webp", "arch-console-tile.webp", "debian-console-tile.webp", "ubuntu-console-tile.webp")
 
 UBUNTU_FS_ARCHIVE = "https://github.com/termux/proot-distro/releases/download/v4.18.0/ubuntu-noble-aarch64-pd-v4.18.0.tar.xz"
@@ -257,6 +257,8 @@ def copy_ui(root: Path, engine: Path) -> None:
             "debian-ambient": "1200",
             "ubuntu": "192",
             "ubuntu-ambient": "1200",
+            "debian-card": "1000",
+            "ubuntu-card": "1000",
         }
         subprocess.run(
             ["rsvg-convert", "--width", widths[source.stem], "--output", str(output), str(source)],
@@ -296,6 +298,7 @@ def configure_manifest(engine: Path) -> None:
             "debian.png", "windows-ambient.png", "arch-landscape.png",
             "debian-ambient.png", "nevoz-console-hero.webp", "windows-console-tile.webp",
             "arch-console-tile.webp", "debian-console-tile.webp", "ubuntu.png", "ubuntu-ambient.png",
+            "debian-card.png", "ubuntu-card.png",
             "ubuntu-console-tile.webp", "setup-progress.html", "unsupported.html",
         }
     ]
@@ -307,6 +310,7 @@ def configure_manifest(engine: Path) -> None:
         "assets/nevoz-console-hero.webp", "assets/windows-console-tile.webp",
         "assets/arch-console-tile.webp", "assets/debian-console-tile.webp",
         "assets/ubuntu.png", "assets/ubuntu-ambient.png", "assets/ubuntu-console-tile.webp",
+        "assets/debian-card.png", "assets/ubuntu-card.png",
         "assets/setup-progress.html", "assets/unsupported.html",
     ]))
 
