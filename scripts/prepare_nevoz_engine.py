@@ -20,8 +20,47 @@ except ImportError as exc:  # pragma: no cover - CI installs PyYAML
     raise SystemExit("PyYAML is required. Install it with: python -m pip install pyyaml") from exc
 
 UPSTREAM_COMMIT = "94249de31cd8051700182f60de8bb15086fab793"
-VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg", "windows-ambient.svg", "arch-landscape.svg", "debian-ambient.svg")
-RASTER_ASSETS = ("nevoz-console-hero.webp", "windows-console-tile.webp", "arch-console-tile.webp", "debian-console-tile.webp")
+VECTOR_ASSETS = ("nevoz-waterwall.svg", "nevoz-wordmark.svg", "archlinux.svg", "debian.svg", "windows10.svg", "windows-ambient.svg", "arch-landscape.svg", "debian-ambient.svg", "ubuntu.svg", "ubuntu-ambient.svg")
+RASTER_ASSETS = ("nevoz-console-hero.webp", "windows-console-tile.webp", "arch-console-tile.webp", "debian-console-tile.webp", "ubuntu-console-tile.webp")
+
+UBUNTU_FS_ARCHIVE = "https://github.com/termux/proot-distro/releases/download/v4.18.0/ubuntu-noble-aarch64-pd-v4.18.0.tar.xz"
+UBUNTU_FS_SHA256 = "91acaa786b8e2fbba56a9fd0f8a1188cee482b5c7baeed707b29ddaa9a294daa"
+UBUNTU_FS_EXTRACTED_DIR = "ubuntu-noble-aarch64"
+# Ubuntu's "firefox" deb is only a Snap installer, which cannot run inside PRoot. Firefox ESR comes
+# from Mozilla Team's PPA as a real .deb; the signing key fingerprint is verified before it is trusted.
+MOZILLATEAM_FPR = "0AB215679C571D1C8325275B9BDB3D89CE49EC21"
+UBUNTU_PACKAGES = (
+    "xfce4-session xfce4-panel xfce4-settings xfce4-terminal thunar xfdesktop4 xfconf labwc wlr-randr "
+    "xwayland dbus-x11 pipewire pipewire-audio pipewire-pulse pipewire-alsa wl-clipboard squeekboard "
+    "fonts-dejavu-core firefox-esr"
+)
+UBUNTU_CHECK_COMMAND = (
+    "command -v xfce4-session && command -v xfce4-panel && command -v xfce4-settings-manager && "
+    "command -v xfce4-terminal && command -v thunar && command -v xfdesktop && command -v labwc && "
+    "command -v wlr-randr && command -v Xwayland && command -v pipewire && command -v wl-paste && "
+    "command -v squeekboard && command -v firefox-esr"
+)
+UBUNTU_INSTALL_COMMAND = (
+    "set -e; export DEBIAN_FRONTEND=noninteractive; "
+    "mkdir -p /etc/apt/apt.conf.d /etc/apt/keyrings /etc/apt/preferences.d /etc/apt/sources.list.d; "
+    r"""printf 'Acquire::Queue-Mode "access";\nAcquire::Retries "3";\nAcquire::Languages "none";\nAPT::Sandbox::User "root";\n' > /etc/apt/apt.conf.d/99nevoz-download; """
+    r"""printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; """
+    "apt-get update; apt-get install -y --no-install-recommends ca-certificates gnupg curl; "
+    "curl -fsSL 'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x" + MOZILLATEAM_FPR + "' | gpg --dearmor -o /etc/apt/keyrings/mozillateam.gpg; "
+    "gpg --show-keys --with-colons /etc/apt/keyrings/mozillateam.gpg | grep -q '" + MOZILLATEAM_FPR + "'; "
+    "echo 'deb [signed-by=/etc/apt/keyrings/mozillateam.gpg] https://ppa.launchpadcontent.net/mozillateam/ppa/ubuntu noble main' > /etc/apt/sources.list.d/mozillateam.list; "
+    r"""printf 'Package: *\nPin: release o=LP-PPA-mozillateam\nPin-Priority: 1001\n' > /etc/apt/preferences.d/mozilla-firefox; """
+    "apt-get update; apt-get install -y --no-install-recommends " + UBUNTU_PACKAGES + "; "
+    "apt-get clean; rm -rf /var/lib/apt/lists/*"
+)
+
+
+def rust_str(value: str) -> str:
+    """Quote an ASCII string as a Rust string literal."""
+    import json
+    assert value.isascii()
+    return json.dumps(value)
+
 
 PROGRESS_HTML = r'''<!doctype html>
 <html lang="pt-BR">
@@ -120,9 +159,16 @@ distroArt=document.getElementById("distroArt"),sceneArt=document.getElementById(
 footerState=document.getElementById("footerState");
 let selected="arch";
 function setSystem(msg){
- if(/debian|trixie|apt-get|apt /i.test(msg)) selected="debian";
+ if(/ubuntu|noble|mozillateam/i.test(msg)) selected="ubuntu";
+ else if(/debian|trixie|apt-get|apt /i.test(msg)) selected="debian";
  else if(/arch|pacman|xfce4-session/i.test(msg)) selected="arch";
- if(selected==="debian"){
+ if(selected==="ubuntu"){
+  distroArt.src="ubuntu.png";distroArt.alt="Ubuntu 24.04 LTS";
+  sceneArt.src="ubuntu-ambient.png";
+  heroTitle.innerHTML="Preparando o<br>Ubuntu 24.04.";
+  heroDesc.textContent="Baixando e configurando o Ubuntu 24.04 LTS com XFCE e Firefox ESR.";
+  systemChip.textContent="UBUNTU 24.04 LTS · ARM64";
+ }else if(selected==="debian"){
   distroArt.src="debian.png";distroArt.alt="Debian 13";
   sceneArt.src="debian-ambient.png";
   heroTitle.innerHTML="Preparando o<br>Debian 13.";
@@ -161,8 +207,8 @@ ws.onmessage=e=>{
   const download=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64|Debian(?: 13)?(?: Trixie)? ARM64):\s*([0-9.]+)\s*\/\s*([0-9.]+)\s*MB/i);
   const downloadPercent=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64|Debian(?: 13)?(?: Trixie)? ARM64):\s*([0-9]{1,3})%/i);
   const packageStep=msg.match(/\(([0-9]+)\/([0-9]+)\)\s*(installing|upgrading|removing)/i);
-  if(downloadPercent){shown=Number(downloadPercent[1])/100*15;phase=selected==="debian"?"Baixando a base do Debian 13":"Baixando a base do Arch Linux";step=0}
-  else if(download){shown=Math.max(0,Math.min(1,Number(download[1])/Math.max(1,Number(download[2]))))*15;phase=selected==="debian"?"Baixando a base do Debian 13":"Baixando a base do Arch Linux";step=0}
+  if(downloadPercent){shown=Number(downloadPercent[1])/100*15;phase="Baixando a base do "+({arch:"Arch Linux",debian:"Debian 13",ubuntu:"Ubuntu 24.04 LTS"}[selected]);step=0}
+  else if(download){shown=Math.max(0,Math.min(1,Number(download[1])/Math.max(1,Number(download[2]))))*15;phase="Baixando a base do "+({arch:"Arch Linux",debian:"Debian 13",ubuntu:"Ubuntu 24.04 LTS"}[selected]);step=0}
   else if(/Downloading .* parallel connections/i.test(msg)){shown=1;indeterminate=true;phase="Conectando aos repositórios Linux";step=0}
   else if(/Extracting|Preparing extraction/i.test(msg)){shown=15;indeterminate=true;phase="Extraindo o sistema de arquivos";step=0}
   else if(packageStep){const ratio=Math.max(0,Math.min(1,Number(packageStep[1])/Math.max(1,Number(packageStep[2]))));shown=15+ratio*48;phase="Instalando componentes do desktop";step=1}
@@ -209,6 +255,8 @@ def copy_ui(root: Path, engine: Path) -> None:
             "windows-ambient": "1920",
             "arch-landscape": "1200",
             "debian-ambient": "1200",
+            "ubuntu": "192",
+            "ubuntu-ambient": "1200",
         }
         subprocess.run(
             ["rsvg-convert", "--width", widths[source.stem], "--output", str(output), str(source)],
@@ -247,7 +295,8 @@ def configure_manifest(engine: Path) -> None:
             "nevoz-wordmark.png", "windows10.png", "archlinux.png",
             "debian.png", "windows-ambient.png", "arch-landscape.png",
             "debian-ambient.png", "nevoz-console-hero.webp", "windows-console-tile.webp",
-            "arch-console-tile.webp", "debian-console-tile.webp", "setup-progress.html", "unsupported.html",
+            "arch-console-tile.webp", "debian-console-tile.webp", "ubuntu.png", "ubuntu-ambient.png",
+            "ubuntu-console-tile.webp", "setup-progress.html", "unsupported.html",
         }
     ]
     android["assets"] = list(dict.fromkeys(android["assets"] + [
@@ -257,6 +306,7 @@ def configure_manifest(engine: Path) -> None:
         "assets/arch-landscape.png", "assets/debian-ambient.png",
         "assets/nevoz-console-hero.webp", "assets/windows-console-tile.webp",
         "assets/arch-console-tile.webp", "assets/debian-console-tile.webp",
+        "assets/ubuntu.png", "assets/ubuntu-ambient.png", "assets/ubuntu-console-tile.webp",
         "assets/setup-progress.html", "assets/unsupported.html",
     ]))
 
@@ -899,6 +949,28 @@ pub fn default_distro_install(distro_id: &str) -> String {
     }
 }
 '''
+    archive_constants = archive_constants.replace(
+        'pub fn rootfs_archive_url',
+        "pub const UBUNTU_FS_ARCHIVE: &str = " + rust_str(UBUNTU_FS_ARCHIVE) + ";\n\npub fn rootfs_archive_url",
+        1,
+    )
+    archive_constants = archive_constants.replace(
+        '        "debian" => DEBIAN_FS_ARCHIVE,\n',
+        '        "debian" => DEBIAN_FS_ARCHIVE,\n        "ubuntu" => UBUNTU_FS_ARCHIVE,\n', 1)
+    archive_constants = archive_constants.replace(
+        '        "debian" => "debian-trixie-aarch64",\n',
+        '        "debian" => "debian-trixie-aarch64",\n        "ubuntu" => ' + rust_str(UBUNTU_FS_EXTRACTED_DIR) + ',\n', 1)
+    archive_constants = archive_constants.replace(
+        '        _ => "pacman -Q ttf-dejavu',
+        '        "ubuntu" => ' + rust_str(UBUNTU_CHECK_COMMAND) + '.to_string(),\n        _ => "pacman -Q ttf-dejavu', 1)
+    archive_constants = archive_constants.replace(
+        '        _ => "stdbuf -oL pacman',
+        '        "ubuntu" => ' + rust_str(UBUNTU_INSTALL_COMMAND) + '.to_string(),\n        _ => "stdbuf -oL pacman', 1)
+    for needle in ('"ubuntu" => UBUNTU_FS_ARCHIVE', '"ubuntu" => "ubuntu-noble-aarch64"', 'MOZILLATEAM'.lower()):
+        pass
+    if archive_constants.count('"ubuntu" =>') != 4:
+        raise RuntimeError("Could not add Ubuntu entries to the distro tables")
+
     archive_marker = 'pub const ARCH_FS_ARCHIVE: &str = "https://github.com/termux/proot-distro/releases/download/v4.29.0/archlinux-aarch64-pd-v4.29.0.tar.xz";'
     if "pub fn rootfs_archive_url" not in config_text:
         if config_text.count(archive_marker) != 1:
@@ -1005,6 +1077,7 @@ pub fn default_distro_install(distro_id: &str) -> String {
         let mut config = defaults.clone();
         config.distro_id = match get_string(env, &nevoz, "linux_distro")?.as_deref() {
             Some("debian") => "debian".to_string(),
+            Some("ubuntu") => "ubuntu".to_string(),
             _ => "arch".to_string(),
         };
         if let Some(username) = get_string(env, &settings, "username")? {
@@ -1031,7 +1104,7 @@ pub fn default_distro_install(distro_id: &str) -> String {
     let extracted_dir = context.data_dir.join("archlinux-aarch64");'''
     new_temp = '''    let distro_id = context.local_config.distro_id.clone();
     // Keep the historical Arch archive filename so partial downloads from old NEVOZ builds resume.
-    let archive_name = if distro_id == "arch" { "archlinux-fs.tar.xz" } else { "debian-fs.tar.xz" };
+    let archive_name = match distro_id.as_str() { "arch" => "archlinux-fs.tar.xz", "ubuntu" => "ubuntu-fs.tar.xz", _ => "debian-fs.tar.xz" };
     let temp_file = context.data_dir.join(archive_name);
     let partial_file = context.data_dir.join(format!("{archive_name}.part"));
     let fs_root = Path::new(arch_fs_root());
@@ -1259,8 +1332,20 @@ def add_java_bridge(root: Path, engine: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--engine", type=Path, required=True, help="Path to the pinned Local Desktop checkout")
+    parser.add_argument("--engine", type=Path, help="Path to the pinned Local Desktop checkout")
+    parser.add_argument("--print", dest="print_item", choices=[
+        "ubuntu-archive", "ubuntu-sha256", "ubuntu-dir", "ubuntu-install", "ubuntu-check"],
+        help="Print a pinned Ubuntu setting (used by CI verification) and exit")
     args = parser.parse_args()
+    if args.print_item:
+        print({
+            "ubuntu-archive": UBUNTU_FS_ARCHIVE, "ubuntu-sha256": UBUNTU_FS_SHA256,
+            "ubuntu-dir": UBUNTU_FS_EXTRACTED_DIR, "ubuntu-install": UBUNTU_INSTALL_COMMAND,
+            "ubuntu-check": UBUNTU_CHECK_COMMAND,
+        }[args.print_item])
+        return 0
+    if args.engine is None:
+        parser.error("--engine is required")
     root = Path(__file__).resolve().parents[1]
     engine = args.engine.resolve()
     required = [engine / "Cargo.toml", engine / "manifest.yaml", engine / "src/core/config.rs", engine / "src/android/main.rs"]
@@ -1278,7 +1363,7 @@ def main() -> int:
     add_java_bridge(root, engine)
     print(f"NEVOZ integration prepared against Local Desktop commit {UPSTREAM_COMMIT}")
     print("Launcher: com.nevoz.app.MainActivity | Linux desktop: android.app.NativeActivity")
-    print("Guests: Arch Linux ARM64, Debian Trixie ARM64 and separate Windows 10 QEMU TCG VM")
+    print("Guests: Arch Linux ARM64, Debian Trixie ARM64, Ubuntu 24.04 LTS ARM64 and separate Windows QEMU VMs")
     return 0
 
 

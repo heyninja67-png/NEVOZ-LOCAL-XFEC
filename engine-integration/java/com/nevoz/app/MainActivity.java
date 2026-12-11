@@ -20,6 +20,7 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -47,6 +48,7 @@ public final class MainActivity extends Activity {
     private Button launchButton;
     private LinearLayout archCard;
     private LinearLayout debianCard;
+    private LinearLayout ubuntuCard;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,7 +92,7 @@ public final class MainActivity extends Activity {
 
     private String readDistro() {
         String value = preferences.getString("linux_distro", null);
-        if ("arch".equals(value) || "debian".equals(value)) return value;
+        if ("arch".equals(value) || "debian".equals(value) || "ubuntu".equals(value)) return value;
         // Retain an existing Arch rootfs when upgrading; Debian is the default for new installs.
         String initial = hasRootfs("arch") ? "arch" : "debian";
         preferences.edit().putString("linux_distro", initial).apply();
@@ -98,8 +100,8 @@ public final class MainActivity extends Activity {
     }
 
     private File distroRoot(String distro) {
-        return "debian".equals(distro)
-                ? new File(new File(getFilesDir(), "linux"), "debian")
+        return "debian".equals(distro) || "ubuntu".equals(distro)
+                ? new File(new File(getFilesDir(), "linux"), distro)
                 : new File(getFilesDir(), "arch");
     }
 
@@ -230,22 +232,36 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams cardsParams = new LinearLayout.LayoutParams(-1, 0, 1);
         cardsParams.topMargin = dp(compact ? 2 : 4);
         cardsParams.bottomMargin = dp(compact ? 2 : 5);
-        page.addView(cards, cardsParams);
+        HorizontalScrollView cardScroll = new HorizontalScrollView(this);
+        cardScroll.setHorizontalScrollBarEnabled(false);
+        cardScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        cardScroll.setFillViewport(true);
+        cardScroll.addView(cards, new FrameLayout.LayoutParams(-2, -1));
+        page.addView(cardScroll, cardsParams);
+        // Mais de três sistemas: cada card tem largura fixa e a fileira rola na horizontal.
+        int cardWidth = (int) ((getResources().getDisplayMetrics().widthPixels
+                - dp(compact ? 48 : 66)) / 3.35f);
 
         LinearLayout windowsCard = buildWindowsCard();
-        cards.addView(windowsCard, new LinearLayout.LayoutParams(0, -1, 1));
+        cards.addView(windowsCard, new LinearLayout.LayoutParams(cardWidth, -1));
 
         archCard = buildSystemCard("arch", "Arch Linux", "XFCE  ·  FIREFOX",
                 "arch-console-tile.webp", BLUE);
-        LinearLayout.LayoutParams archParams = new LinearLayout.LayoutParams(0, -1, 1);
+        LinearLayout.LayoutParams archParams = new LinearLayout.LayoutParams(cardWidth, -1);
         archParams.leftMargin = dp(compact ? 6 : 10);
         cards.addView(archCard, archParams);
 
         debianCard = buildSystemCard("debian", "Debian 13", "XFCE  ·  FIREFOX ESR",
                 "debian-console-tile.webp", Color.rgb(229, 54, 112));
-        LinearLayout.LayoutParams debianParams = new LinearLayout.LayoutParams(0, -1, 1);
+        LinearLayout.LayoutParams debianParams = new LinearLayout.LayoutParams(cardWidth, -1);
         debianParams.leftMargin = dp(compact ? 6 : 10);
         cards.addView(debianCard, debianParams);
+
+        ubuntuCard = buildSystemCard("ubuntu", "Ubuntu 24.04 LTS", "XFCE  ·  FIREFOX ESR",
+                "ubuntu-console-tile.webp", Color.rgb(44, 196, 238));
+        LinearLayout.LayoutParams ubuntuParams = new LinearLayout.LayoutParams(cardWidth, -1);
+        ubuntuParams.leftMargin = dp(compact ? 6 : 10);
+        cards.addView(ubuntuCard, ubuntuParams);
 
         setContentView(root);
     }
@@ -428,7 +444,7 @@ public final class MainActivity extends Activity {
     }
 
     private void selectSystem(String distro) {
-        selectedDistro = "debian".equals(distro) ? "debian" : "arch";
+        selectedDistro = "debian".equals(distro) ? "debian" : "ubuntu".equals(distro) ? "ubuntu" : "arch";
         preferences.edit().putString("linux_distro", selectedDistro).apply();
         refreshHome();
     }
@@ -441,6 +457,7 @@ public final class MainActivity extends Activity {
                 : partial ? "›  Continuar instalação" : "›  Instalar PC");
         updateCard(archCard, "arch");
         updateCard(debianCard, "debian");
+        updateCard(ubuntuCard, "ubuntu");
     }
 
     private void updateCard(LinearLayout card, String distro) {
@@ -490,7 +507,7 @@ public final class MainActivity extends Activity {
     private void showInfo() {
         new AlertDialog.Builder(this)
                 .setTitle("NEVOZ")
-                .setMessage("NEVOZ é um desktop local com Arch Linux ARM64, Debian 13 e uma opção de PC virtual Windows 10 por QEMU. Os ambientes Linux rodam diretamente no Android; o Windows x64 depende de emulação e pode ficar lento sem KVM.")
+                .setMessage("NEVOZ é um desktop local com Arch Linux ARM64, Debian 13, Ubuntu 24.04 LTS e uma opção de PC virtual Windows 10 por QEMU. Os ambientes Linux rodam diretamente no Android; o Windows x64 depende de emulação e pode ficar lento sem KVM.")
                 .setPositiveButton("OK", null).show();
     }
 

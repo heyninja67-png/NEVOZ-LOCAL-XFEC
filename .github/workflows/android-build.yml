@@ -183,6 +183,8 @@ jobs:
           grep -q 'nevoz-mobox-install' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'com.termux.permission.RUN_COMMAND' engine/manifest.yaml
           grep -q 'windows-console-tile.webp' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'ubuntu-console-tile.webp' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'HorizontalScrollView' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'DownloadManager' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
           grep -q 'NEVOZ-Windows10-x64.iso' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmController.kt
           test -f engine-integration/kotlin/com/nevoz/app/windows/NevozDownloadEngine.kt
@@ -223,6 +225,13 @@ jobs:
           test -f engine/assets/windows-console-tile.webp
           test -f engine/assets/arch-console-tile.webp
           test -f engine/assets/debian-console-tile.webp
+          test -f engine/assets/ubuntu-console-tile.webp
+          test -f engine/assets/ubuntu.png
+          test -f engine/assets/ubuntu-ambient.png
+          grep -q 'UBUNTU_FS_ARCHIVE' engine/src/core/config.rs
+          grep -q 'Some("ubuntu")' engine/src/android/utils/settings.rs
+          grep -q 'ubuntu-fs.tar.xz' engine/src/android/proot/setup.rs
+          grep -q 'Ubuntu 24.04' engine/assets/setup-progress.html
           test -f engine/assets/setup-progress.html
           grep -q 'DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
           grep -q 'firefox-esr' engine/src/core/config.rs

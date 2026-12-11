@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#020a16"/><stop offset=".5" stop-color="#06356b"/><stop offset="1" stop-color="#020812"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#38d9f5" stop-opacity=".55"/><stop offset="1" stop-color="#0a4f9e" stop-opacity="0"/></radialGradient>
+ <linearGradient id="ring" x2="1" y2="1"><stop stop-color="#bff6ff"/><stop offset=".5" stop-color="#2cc4ee"/><stop offset="1" stop-color="#0a5fb8"/></linearGradient>
+</defs>
+<rect width="1600" height="900" fill="url(#bg)"/>
+<ellipse cx="1120" cy="440" rx="520" ry="470" fill="url(#glow)"/>
+<g fill="none" stroke="#4fdcf7">
+ <path d="M120 720C-10 500 95 190 380 100 650 15 880 185 855 420c-22 202-216 283-355 197" stroke-width="10" opacity=".28"/>
+ <path d="M140 770C-25 520 90 185 390 78 700-30 960 165 908 445" stroke-width="4" opacity=".45"/>
+</g>
+<circle cx="1120" cy="440" r="262" fill="none" stroke="url(#ring)" stroke-width="3" opacity=".6"/>
+<circle cx="1120" cy="440" r="215" fill="#041a33" fill-opacity=".72" stroke="#7beaff" stroke-opacity=".5" stroke-width="2"/>
+<g transform="translate(1000 320) scale(10)" opacity=".95"><path fill="#e6fbff" d="M17.61.455a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zM12.92.8C8.923.777 5.137 2.941 3.148 6.451a4.5 4.5 0 0 1 .26-.007 4.92 4.92 0 0 1 2.585.737A8.316 8.316 0 0 1 12.688 3.6 4.944 4.944 0 0 1 13.723.834 11.008 11.008 0 0 0 12.92.8zm9.226 4.994a4.915 4.915 0 0 1-1.918 2.246 8.36 8.36 0 0 1-.273 8.303 4.89 4.89 0 0 1 1.632 2.54 11.156 11.156 0 0 0 .559-13.089zM3.41 7.932A3.41 3.41 0 0 0 0 11.342a3.41 3.41 0 0 0 3.41 3.409 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zm2.027 7.866a4.908 4.908 0 0 1-2.915.358 11.1 11.1 0 0 0 7.991 6.698 11.234 11.234 0 0 0 2.422.249 4.879 4.879 0 0 1-.999-2.85 8.484 8.484 0 0 1-.836-.136 8.304 8.304 0 0 1-5.663-4.32zm11.405.928a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41z"/></g>
+<g fill="#aef3ff" opacity=".4"><circle cx="260" cy="240" r="4"/><circle cx="410" cy="610" r="3"/><circle cx="1370" cy="200" r="4"/><circle cx="1450" cy="700" r="3"/></g>
+<path d="M0 810Q350 700 700 820T1600 790V900H0Z" fill="#020b18" opacity=".85"/>
+</svg>
