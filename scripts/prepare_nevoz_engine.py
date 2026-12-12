@@ -157,9 +157,13 @@ steps=[0,1,2,3].map(i=>document.getElementById("step"+i)),
 heroTitle=document.getElementById("heroTitle"),heroDesc=document.getElementById("heroDesc"),
 distroArt=document.getElementById("distroArt"),sceneArt=document.getElementById("sceneArt"),systemChip=document.getElementById("systemChip"),
 footerState=document.getElementById("footerState");
-let selected="arch";
+let selected="arch",lockedDistro=null;
 function setSystem(msg){
- if(/ubuntu|noble|mozillateam/i.test(msg)) selected="ubuntu";
+ // O Rust diz explicitamente qual sistema está baixando/extraindo; depois disso a escolha fica travada.
+ const label=msg.match(/\b(Ubuntu|Debian|Arch Linux)\b[^:\n]*?(?:ARM64|root filesystem)/i);
+ if(label){lockedDistro=/ubuntu/i.test(label[1])?"ubuntu":/debian/i.test(label[1])?"debian":"arch"}
+ if(lockedDistro){selected=lockedDistro}
+ else if(/ubuntu|noble|mozillateam/i.test(msg)) selected="ubuntu";
  else if(/debian|trixie|apt-get|apt /i.test(msg)) selected="debian";
  else if(/arch|pacman|xfce4-session/i.test(msg)) selected="arch";
  if(selected==="ubuntu"){
@@ -204,8 +208,8 @@ ws.onmessage=e=>{
   setSystem(msg);
   const stage=Math.max(0,Math.min(100,Number(d.progress)||0));
   let shown=stage,indeterminate=false,phase="Preparando ambiente Linux",step=0;
-  const download=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64|Debian(?: 13)?(?: Trixie)? ARM64):\s*([0-9.]+)\s*\/\s*([0-9.]+)\s*MB/i);
-  const downloadPercent=msg.match(/Downloading (?:Arch Linux ARM64|Linux ARM64|Debian(?: 13)?(?: Trixie)? ARM64):\s*([0-9]{1,3})%/i);
+  const download=msg.match(/Downloading [^:\n]*?ARM64:\s*([0-9.]+)\s*\/\s*([0-9.]+)\s*MB/i);
+  const downloadPercent=msg.match(/Downloading [^:\n]*?ARM64:\s*([0-9]{1,3})%/i);
   const packageStep=msg.match(/\(([0-9]+)\/([0-9]+)\)\s*(installing|upgrading|removing)/i);
   if(downloadPercent){shown=Number(downloadPercent[1])/100*15;phase="Baixando a base do "+({arch:"Arch Linux",debian:"Debian 13",ubuntu:"Ubuntu 24.04 LTS"}[selected]);step=0}
   else if(download){shown=Math.max(0,Math.min(1,Number(download[1])/Math.max(1,Number(download[2]))))*15;phase="Baixando a base do "+({arch:"Arch Linux",debian:"Debian 13",ubuntu:"Ubuntu 24.04 LTS"}[selected]);step=0}
@@ -455,7 +459,8 @@ fn download_arch_fs_parallel(
     let progress = Arc::new(Mutex::new(already_downloaded));
     let last_report = Arc::new(Mutex::new(already_downloaded / (8 * 1024 * 1024)));
     let _ = sender.send(SetupMessage::Progress(format!(
-        "Downloading Linux ARM64 using 6 parallel connections ({:.0} MB)...",
+        "Downloading {} ARM64 using 6 parallel connections ({:.0} MB)...",
+        distro_label(),
         total as f64 / 1024.0 / 1024.0
     )));
 
@@ -540,7 +545,8 @@ fn download_arch_fs_parallel(
                                 };
                                 if should_report {
                                     let _ = sender.send(SetupMessage::Progress(format!(
-                                        "Downloading Arch Linux ARM64: {:.0} / {:.0} MB (6 connections)",
+                                        "Downloading {} ARM64: {:.0} / {:.0} MB (6 connections)",
+                                        distro_label(),
                                         total_now as f64 / 1024.0 / 1024.0,
                                         total as f64 / 1024.0 / 1024.0
                                     )));
@@ -622,7 +628,7 @@ fn download_arch_fs_parallel(
         let _ = fs::remove_file(path);
     }
     let _ = sender.send(SetupMessage::Progress(
-        "Linux ARM64 downloaded. Preparing extraction...".to_string()
+        format!("{} ARM64 downloaded. Preparing extraction...", distro_label())
     ));
     Ok(())
 }
@@ -747,14 +753,16 @@ fn download_arch_fs(
                             let downloaded_mb = downloaded as f64 / 1024.0 / 1024.0;
                             let total_mb = total_size as f64 / 1024.0 / 1024.0;
                             let _ = sender.send(SetupMessage::Progress(format!(
-                                "Downloading Arch Linux ARM64: {percent}% ({downloaded_mb:.1} / {total_mb:.1} MB)"
+                                "Downloading {} ARM64: {percent}% ({downloaded_mb:.1} / {total_mb:.1} MB)",
+                            distro_label()
                             )));
                             last_percent = percent;
                         }
                     } else if downloaded >= next_report {
                         let downloaded_mb = downloaded as f64 / 1024.0 / 1024.0;
                         let _ = sender.send(SetupMessage::Progress(format!(
-                            "Downloading Arch Linux ARM64: {downloaded_mb:.0} MB received"
+                            "Downloading {} ARM64: {downloaded_mb:.0} MB received",
+                        distro_label()
                         )));
                         next_report = downloaded + REPORT_INTERVAL;
                     }
@@ -794,7 +802,7 @@ fn download_arch_fs(
         }
 
         let _ = sender.send(SetupMessage::Progress(
-            "Arch Linux ARM64 download finished. Extracting files...".to_string()
+            format!("{} ARM64 download finished. Extracting files...", distro_label())
         ));
         return Ok(());
     }
@@ -1203,6 +1211,44 @@ def disable_telemetry(engine: Path) -> None:
     main_path.write_text(updated, encoding="utf-8")
 
 
+
+def patch_distro_labels(engine: Path) -> None:
+    """Make every download/extract message name the distro really being installed."""
+    setup = engine / "src/android/proot/setup.rs"
+    text = setup.read_text()
+    helper = (
+        "fn distro_label() -> &'static str {\n"
+        "    match get_application_context().local_config.distro_id.as_str() {\n"
+        "        \"ubuntu\" => \"Ubuntu 24.04 LTS\",\n"
+        "        \"debian\" => \"Debian 13\",\n"
+        "        _ => \"Arch Linux\",\n"
+        "    }\n"
+        "}\n\n"
+    )
+    if "fn distro_label()" not in text:
+        marker = "fn setup_arch_fs(options: &SetupOptions) -> StageOutput {"
+        if marker not in text:
+            raise RuntimeError("setup_arch_fs not found; cannot add distro_label")
+        text = text.replace(marker, helper + marker, 1)
+    replacements = (
+        ('"Downloading Arch Linux FS...".to_string()', 'format!("Downloading {} root filesystem...", distro_label())'),
+        ('"Extracting Arch Linux FS...".to_string()', 'format!("Extracting {} root filesystem...", distro_label())'),
+        ('Failed to download Arch Linux FS after resumable retries', 'Failed to download the root filesystem after resumable retries'),
+        ('Failed to finalize downloaded Arch Linux FS archive', 'Failed to finalize the downloaded root filesystem archive'),
+        ('Failed to open downloaded Arch Linux FS file', 'Failed to open the downloaded root filesystem file'),
+        ('Failed to extract Arch Linux FS: {}. Restarting download...', 'Failed to extract the root filesystem: {}. Restarting download...'),
+    )
+    for old, new in replacements:
+        if old not in text:
+            if new in text:
+                continue
+            raise RuntimeError(f"Expected text not found in setup.rs: {old}")
+        text = text.replace(old, new)
+    if "Downloading Arch Linux ARM64" in text:
+        raise RuntimeError("A hard-coded Arch download label is still present")
+    setup.write_text(text)
+
+
 def patch_mobile_keyboard(engine: Path) -> None:
     """Keep the Android IME enabled and run Firefox as a native Wayland client."""
     settings_path = engine / "src/android/utils/settings.rs"
@@ -1382,6 +1428,7 @@ def main() -> int:
     patch_lean_install(engine)
     patch_multi_distro_support(engine)
     patch_fast_arch_download(engine)
+    patch_distro_labels(engine)
     disable_telemetry(engine)
     patch_mobile_keyboard(engine)
     patch_low_memory_rendering(engine)

@@ -234,6 +234,9 @@ jobs:
           grep -q 'UBUNTU_FS_ARCHIVE' engine/src/core/config.rs
           grep -q 'Some("ubuntu")' engine/src/android/utils/settings.rs
           grep -q 'ubuntu-fs.tar.xz' engine/src/android/proot/setup.rs
+          grep -q 'fn distro_label' engine/src/android/proot/setup.rs
+          ! grep -q 'Downloading Arch Linux ARM64' engine/src/android/proot/setup.rs
+          grep -q 'lockedDistro' engine/assets/setup-progress.html
           grep -q 'Ubuntu 24.04' engine/assets/setup-progress.html
           test -f engine/assets/setup-progress.html
           grep -q 'DEBIAN_FS_ARCHIVE' engine/src/core/config.rs
