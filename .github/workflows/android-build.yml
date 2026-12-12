@@ -177,13 +177,13 @@ jobs:
           grep -q 'SEUS AMBIENTES' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'APPS WINDOWS' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'showCompatibilityInfo' engine-integration/java/com/nevoz/app/MainActivity.java
-          grep -q 'arch-console-tile.webp' engine-integration/java/com/nevoz/app/MainActivity.java
-          grep -q 'debian-console-tile.webp' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'arch-landscape.png' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'debian-card.png' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'com.termux.RUN_COMMAND' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'nevoz-mobox-install' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'com.termux.permission.RUN_COMMAND' engine/manifest.yaml
-          grep -q 'windows-console-tile.webp' engine-integration/java/com/nevoz/app/MainActivity.java
-          grep -q 'ubuntu-console-tile.webp' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'windows-ambient.png' engine-integration/java/com/nevoz/app/MainActivity.java
+          grep -q 'ubuntu-card.png' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'HorizontalScrollView' engine-integration/java/com/nevoz/app/MainActivity.java
           test -f engine-integration/java/com/nevoz/app/NevozUi.java
           grep -q 'NevozUi.glass' engine-integration/java/com/nevoz/app/MainActivity.java
@@ -229,6 +229,10 @@ jobs:
           test -f engine/assets/arch-console-tile.webp
           test -f engine/assets/debian-console-tile.webp
           test -f engine/assets/ubuntu-console-tile.webp
+          test -f engine/assets/debian-card.png
+          test -f engine/assets/ubuntu-card.png
+          test -f engine/assets/windows-ambient.png
+          test -f engine/assets/arch-landscape.png
           test -f engine/assets/ubuntu.png
           test -f engine/assets/ubuntu-ambient.png
           grep -q 'UBUNTU_FS_ARCHIVE' engine/src/core/config.rs
@@ -253,7 +257,7 @@ jobs:
           test -f engine/src/android/java/com/nevoz/app/NevozUi.java
           ! grep -q 'Canvas' engine/src/android/java/com/nevoz/app/MainActivity.java
           grep -q 'nevoz-console-hero.webp' engine/src/android/java/com/nevoz/app/MainActivity.java
-          grep -q 'windows-console-tile.webp' engine/src/android/java/com/nevoz/app/MainActivity.java
+          grep -q 'windows-ambient.png' engine/src/android/java/com/nevoz/app/MainActivity.java
           python - <<'PY'
           from pathlib import Path
           import yaml
