@@ -186,6 +186,11 @@ jobs:
           grep -q 'ubuntu-card.png' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'HorizontalScrollView' engine-integration/java/com/nevoz/app/MainActivity.java
           test -f engine-integration/java/com/nevoz/app/NevozUi.java
+          test -f engine-integration/java/com/nevoz/app/LiquidGlassView.java
+          test -f engine-integration/java/com/nevoz/app/GlassBackdrop.java
+          test -f engine-integration/java/com/nevoz/app/GlassFx.java
+          grep -q 'RuntimeShader' engine-integration/java/com/nevoz/app/GlassFx.java
+          grep -q 'LiquidGlassView' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'NevozUi.glass' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'installCrashRecorder' engine-integration/java/com/nevoz/app/MainActivity.java
           grep -q 'DownloadManager' engine-integration/kotlin/com/nevoz/app/windows/NevozWindowsVmActivity.kt
@@ -365,6 +370,13 @@ jobs:
         run: |
           cargo install --path engine/patches/xbuild/xbuild --force
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Validate the Liquid Glass AGSL shader
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq glslang-tools
+          python3 scripts/validate_agsl.py
 
       - name: Build Android ARM64 debug APK
         working-directory: engine

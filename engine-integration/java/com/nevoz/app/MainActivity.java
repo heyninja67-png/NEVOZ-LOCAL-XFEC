@@ -203,10 +203,12 @@ public final class MainActivity extends Activity {
     }
 
     private TextView heroStatus;
+    private GlassBackdrop glassBackdrop;
 
     private void buildHome() {
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(NevozUi.BG);
+        glassBackdrop = new GlassBackdrop(root);
         NevozUi.addAmbientBackground(root);
         root.addView(new NevozUi.ParticleField(this, 42), new FrameLayout.LayoutParams(-1, -1));
 
@@ -240,21 +242,22 @@ public final class MainActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(u(4), u(3), u(4), u(3));
-        nav.setBackground(NevozUi.glassFlat(this, 17, NevozUi.CYAN, false));
         addNavTab(nav, "Início", true, null);
         addNavTab(nav, "Windows", false, this::openWindowsVm);
         addNavTab(nav, "Linux", false, this::launchDesktop);
         addNavTab(nav, "Apps", false, this::showCompatibilityInfo);
         addNavTab(nav, "Ajustes", false, this::showInfo);
-        header.addView(nav, new LinearLayout.LayoutParams(-2, u(32)));
+        LiquidGlassView navGlass = NevozUi.glassView(this, glassBackdrop, 17, NevozUi.CYAN);
+        navGlass.addView(nav, new FrameLayout.LayoutParams(-2, -1));
+        header.addView(navGlass, new LinearLayout.LayoutParams(-2, u(32)));
 
         header.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
 
-        header.addView(NevozUi.statusChip(this, null, null, memoryLabel(), NevozUi.CYAN, sp(8.5f)),
+        header.addView(NevozUi.glassChip(this, glassBackdrop, null, null, memoryLabel(), NevozUi.CYAN, sp(8.5f)),
                 new LinearLayout.LayoutParams(-2, u(24)));
         LinearLayout.LayoutParams storageParams = new LinearLayout.LayoutParams(-2, u(24));
         storageParams.leftMargin = u(8);
-        header.addView(NevozUi.statusChip(this, null, null, storageLabel(), NevozUi.AZURE, sp(8.5f)), storageParams);
+        header.addView(NevozUi.glassChip(this, glassBackdrop, null, null, storageLabel(), NevozUi.AZURE, sp(8.5f)), storageParams);
         NevozUi.reveal(header, 0);
     }
 
@@ -465,7 +468,7 @@ public final class MainActivity extends Activity {
 
         View shade = new View(this);
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x70020812, 0x00020812, 0x34020812, 0xF2020812}));
+                new int[]{0x70020812, 0x00020812, 0x22020812, 0x99020812}));
         art.addView(shade, new FrameLayout.LayoutParams(-1, -1));
 
         // Reflexo de vidro e flare (o flare só pulsa no card selecionado).
@@ -496,20 +499,28 @@ public final class MainActivity extends Activity {
 
         View[] dot = new View[1];
         TextView[] state = new TextView[1];
-        LinearLayout status = NevozUi.statusChip(this, dot, state, "Disponível", NevozUi.MUTED, sp(7.6f));
+        LiquidGlassView status = NevozUi.glassChip(this, glassBackdrop, dot, state, "Disponível", NevozUi.MUTED, sp(7.6f));
         FrameLayout.LayoutParams statusParams = new FrameLayout.LayoutParams(-2, u(22), Gravity.RIGHT | Gravity.TOP);
         statusParams.rightMargin = u(9);
         statusParams.topMargin = u(10);
         art.addView(status, statusParams);
 
-        // Textos empilhados no canto inferior: nunca se sobrepõem.
+        // Barra de vidro inferior: refrata a capa por trás; textos empilhados, nunca se sobrepõem.
+        LiquidGlassView bar = NevozUi.glassView(this, glassBackdrop, 18, accent);
+        bar.blurDp = 7f;
+        bar.lensDp = 13f;
+        FrameLayout.LayoutParams barParams = new FrameLayout.LayoutParams(-1, u(62), Gravity.BOTTOM);
+        barParams.leftMargin = u(7);
+        barParams.rightMargin = u(7);
+        barParams.bottomMargin = u(7);
+        art.addView(bar, barParams);
+
         LinearLayout stack = new LinearLayout(this);
         stack.setOrientation(LinearLayout.VERTICAL);
-        FrameLayout.LayoutParams stackParams = new FrameLayout.LayoutParams(-2, -2, Gravity.LEFT | Gravity.BOTTOM);
+        FrameLayout.LayoutParams stackParams = new FrameLayout.LayoutParams(-2, -2, Gravity.LEFT | Gravity.CENTER_VERTICAL);
         stackParams.leftMargin = u(12);
-        stackParams.bottomMargin = u(11);
         stackParams.rightMargin = u(54);
-        art.addView(stack, stackParams);
+        bar.addView(stack, stackParams);
 
         TextView categoryView = NevozUi.text(this, category, sp(6.6f), accent, true);
         categoryView.setLetterSpacing(0.16f);
@@ -528,10 +539,9 @@ public final class MainActivity extends Activity {
 
         // Play com anel pulsante (o anel só anima no card selecionado).
         FrameLayout playBox = new FrameLayout(this);
-        FrameLayout.LayoutParams playBoxParams = new FrameLayout.LayoutParams(u(46), u(46), Gravity.RIGHT | Gravity.BOTTOM);
-        playBoxParams.rightMargin = u(8);
-        playBoxParams.bottomMargin = u(8);
-        art.addView(playBox, playBoxParams);
+        FrameLayout.LayoutParams playBoxParams = new FrameLayout.LayoutParams(u(46), u(46), Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        playBoxParams.rightMargin = u(6);
+        bar.addView(playBox, playBoxParams);
         View ring = NevozUi.ringView(this, 34, NevozUi.CYAN);
         FrameLayout.LayoutParams ringParams = new FrameLayout.LayoutParams(u(34), u(34), Gravity.CENTER);
         playBox.addView(ring, ringParams);

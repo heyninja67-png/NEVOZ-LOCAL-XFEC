@@ -114,6 +114,69 @@ public final class NevozUi {
         return layers;
     }
 
+    /**
+     * Película que fica por cima do fundo refratado: borda iluminada na diagonal, véu translúcido,
+     * reflexo no topo, sombra interna embaixo e grão. Deixa o fundo aparecer (é vidro, não tinta).
+     */
+    public static LayerDrawable glassFilm(Context context, float radiusDp, int accent) {
+        float radius = radiusDp * density(context);
+        float inner = Math.max(0, radius - density(context));
+        GradientDrawable veil = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{
+                0x2A1B4F8F, 0x26040C1C});
+        veil.setCornerRadius(inner);
+        GradientDrawable glare = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{
+                0x30FFFFFF, 0x00FFFFFF, 0x00000000, 0x3A000000});
+        glare.setCornerRadius(inner);
+        java.util.ArrayList<android.graphics.drawable.Drawable> list = new java.util.ArrayList<>();
+        list.add(veil);
+        list.add(glare);
+        Bitmap tile = bitmap(context, "lg-grain.png");
+        if (tile != null) {
+            android.graphics.drawable.BitmapDrawable texture =
+                    new android.graphics.drawable.BitmapDrawable(context.getResources(), tile);
+            texture.setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+            texture.setAlpha(110);
+            list.add(texture);
+        }
+        // Borda fina de vidro por cima de tudo; a luz direcional da borda vem do shader (API 33+).
+        GradientDrawable edge = new GradientDrawable();
+        edge.setShape(GradientDrawable.RECTANGLE);
+        edge.setCornerRadius(radius);
+        edge.setColor(Color.TRANSPARENT);
+        edge.setStroke(Math.max(1, px(context, 1f)), alpha(accent == 0 ? WHITE : WHITE, 0.30f));
+        list.add(edge);
+        return new LayerDrawable(list.toArray(new android.graphics.drawable.Drawable[0]));
+    }
+
+    /** Peça de Liquid Glass pronta (desfoque + lente + película). */
+    public static LiquidGlassView glassView(Context context, GlassBackdrop backdrop, float radiusDp, int accent) {
+        return new LiquidGlassView(context, backdrop, radiusDp, accent);
+    }
+
+    /** Chip de status em vidro de verdade: ponto colorido + texto. */
+    public static LiquidGlassView glassChip(Context context, GlassBackdrop backdrop, View[] dotOut,
+                                            TextView[] textOut, String label, int dotColor, float sizeSp) {
+        LiquidGlassView chip = new LiquidGlassView(context, backdrop, 12, dotColor);
+        chip.lensDp = 6f;
+        chip.rimDp = 9f;
+        chip.blurDp = 4f;
+        LinearLayout row = new LinearLayout(context);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(px(context, 9), px(context, 3), px(context, 10), px(context, 3));
+        View dot = new View(context);
+        dot.setBackground(pill(context, dotColor, 0, 20));
+        row.addView(dot, new LinearLayout.LayoutParams(px(context, 6), px(context, 6)));
+        TextView text = text(context, label, sizeSp, WHITE, true);
+        text.setLetterSpacing(0.04f);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(-2, -2);
+        textParams.leftMargin = px(context, 6);
+        row.addView(text, textParams);
+        chip.addView(row, new FrameLayout.LayoutParams(-2, -1, Gravity.CENTER));
+        if (dotOut != null) dotOut[0] = dot;
+        if (textOut != null) textOut[0] = text;
+        return chip;
+    }
+
     // ------------------------------------------------------------------ PNGs de vidro
 
     private static final java.util.HashMap<String, Bitmap> BITMAPS = new java.util.HashMap<>();
