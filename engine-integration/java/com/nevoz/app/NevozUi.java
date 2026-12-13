@@ -5,6 +5,8 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.DashPathEffect;
@@ -25,6 +27,7 @@ import android.view.animation.AccelerateDecelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -59,29 +62,122 @@ public final class NevozUi {
 
     // ------------------------------------------------------------------ superfícies
 
-    /** Vidro com borda em degradê, preenchimento profundo e reflexo superior. */
+    /** Liquid Glass completo: borda iluminada na diagonal, miolo translúcido, reflexo, sombra interna e grão. */
     public static LayerDrawable glass(Context context, float radiusDp, int accent, boolean selected) {
+        return buildGlass(context, radiusDp, accent, selected, true);
+    }
+
+    /** Mesma linguagem, sem a textura de grão (para chips e peças pequenas). */
+    public static LayerDrawable glassFlat(Context context, float radiusDp, int accent, boolean selected) {
+        return buildGlass(context, radiusDp, accent, selected, false);
+    }
+
+    private static LayerDrawable buildGlass(Context context, float radiusDp, int accent, boolean selected, boolean grain) {
         float radius = radiusDp * density(context);
+        float inner = Math.max(0, radius - density(context));
+
+        // Iluminação direcional: canto superior esquerdo e inferior direito pegam luz.
         GradientDrawable border = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{
-                alpha(accent, selected ? 1.0f : 0.55f),
-                alpha(WHITE, selected ? 0.20f : 0.10f),
-                alpha(accent, selected ? 0.60f : 0.20f)});
+                alpha(WHITE, selected ? 1.00f : 0.72f),
+                alpha(accent, selected ? 0.60f : 0.20f),
+                alpha(accent, selected ? 0.22f : 0.06f),
+                alpha(WHITE, selected ? 0.75f : 0.38f)});
         border.setCornerRadius(radius);
 
         GradientDrawable fill = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{
-                selected ? 0xF0103A70 : 0xE60B2142,
-                selected ? 0xF4061630 : 0xF2040B18});
-        fill.setCornerRadius(Math.max(0, radius - density(context)));
+                selected ? 0xB8164A86 : 0xA60F2A52,
+                selected ? 0xC4081A38 : 0xB8050E1E});
+        fill.setCornerRadius(inner);
 
-        GradientDrawable sheen = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{
-                0x24FFFFFF, 0x00FFFFFF, 0x00FFFFFF});
-        sheen.setCornerRadius(Math.max(0, radius - density(context)));
+        // Reflexo no topo e sombra interna embaixo.
+        GradientDrawable glare = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{
+                0x34FFFFFF, 0x00FFFFFF, 0x00000000, 0x44000000});
+        glare.setCornerRadius(inner);
 
-        LayerDrawable layers = new LayerDrawable(new android.graphics.drawable.Drawable[]{border, fill, sheen});
+        java.util.ArrayList<android.graphics.drawable.Drawable> list = new java.util.ArrayList<>();
+        list.add(border);
+        list.add(fill);
+        list.add(glare);
+        if (grain) {
+            Bitmap tile = bitmap(context, "lg-grain.png");
+            if (tile != null) {
+                android.graphics.drawable.BitmapDrawable texture =
+                        new android.graphics.drawable.BitmapDrawable(context.getResources(), tile);
+                texture.setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+                texture.setAlpha(150);
+                list.add(texture);
+            }
+        }
+        LayerDrawable layers = new LayerDrawable(list.toArray(new android.graphics.drawable.Drawable[0]));
         int edge = px(context, selected ? 1.6f : 1f);
-        layers.setLayerInset(1, edge, edge, edge, edge);
-        layers.setLayerInset(2, edge, edge, edge, edge);
+        for (int i = 1; i < list.size(); i++) layers.setLayerInset(i, edge, edge, edge, edge);
         return layers;
+    }
+
+    // ------------------------------------------------------------------ PNGs de vidro
+
+    private static final java.util.HashMap<String, Bitmap> BITMAPS = new java.util.HashMap<>();
+
+    /** Carrega (e guarda em cache) um PNG da pasta assets. */
+    public static Bitmap bitmap(Context context, String name) {
+        synchronized (BITMAPS) {
+            Bitmap cached = BITMAPS.get(name);
+            if (cached != null) return cached;
+            try (java.io.InputStream in = context.getAssets().open(name)) {
+                Bitmap decoded = BitmapFactory.decodeStream(in);
+                if (decoded != null) BITMAPS.put(name, decoded);
+                return decoded;
+            } catch (Exception ignored) {
+                return null;
+            }
+        }
+    }
+
+    /** Camada decorativa de PNG que não recebe toque. */
+    public static ImageView overlay(Context context, String name, float alpha, ImageView.ScaleType scale) {
+        ImageView view = new ImageView(context);
+        Bitmap bitmap = bitmap(context, name);
+        if (bitmap != null) view.setImageBitmap(bitmap);
+        view.setAlpha(alpha);
+        view.setScaleType(scale);
+        view.setClickable(false);
+        view.setFocusable(false);
+        return view;
+    }
+
+    public static ObjectAnimator spin(View view, long durationMs, boolean clockwise) {
+        ObjectAnimator animator = ObjectAnimator.ofFloat(view, View.ROTATION, 0f, clockwise ? 360f : -360f);
+        animator.setDuration(durationMs);
+        animator.setRepeatCount(ValueAnimator.INFINITE);
+        animator.setInterpolator(new LinearInterpolator());
+        animator.start();
+        return animator;
+    }
+
+    /** Pulsa brilho e tamanho (flares, esferas). */
+    public static ObjectAnimator breathe(View view, float minAlpha, float maxAlpha,
+                                         float minScale, float maxScale, long durationMs) {
+        android.animation.PropertyValuesHolder a = android.animation.PropertyValuesHolder.ofFloat(View.ALPHA, minAlpha, maxAlpha);
+        android.animation.PropertyValuesHolder sx = android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, minScale, maxScale);
+        android.animation.PropertyValuesHolder sy = android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, minScale, maxScale);
+        ObjectAnimator animator = ObjectAnimator.ofPropertyValuesHolder(view, a, sx, sy);
+        animator.setDuration(durationMs);
+        animator.setRepeatCount(ValueAnimator.INFINITE);
+        animator.setRepeatMode(ValueAnimator.REVERSE);
+        animator.setInterpolator(new AccelerateDecelerateInterpolator());
+        animator.start();
+        return animator;
+    }
+
+    /** Balanço leve (raios de luz). */
+    public static ObjectAnimator sway(View view, float degrees, long durationMs) {
+        ObjectAnimator animator = ObjectAnimator.ofFloat(view, View.ROTATION, -degrees, degrees);
+        animator.setDuration(durationMs);
+        animator.setRepeatCount(ValueAnimator.INFINITE);
+        animator.setRepeatMode(ValueAnimator.REVERSE);
+        animator.setInterpolator(new AccelerateDecelerateInterpolator());
+        animator.start();
+        return animator;
     }
 
     public static GradientDrawable pill(Context context, int fill, int stroke, float radiusDp) {
@@ -106,7 +202,7 @@ public final class NevozUi {
         return view;
     }
 
-    /** Fundo com luzes em movimento lento. Leve: só translação, sem blur em tempo real. */
+    /** Fundo vivo: luzes, bokeh, raios, esferas e anel de vidro em movimento lento. */
     public static void addAmbientBackground(FrameLayout root) {
         Context context = root.getContext();
         View top = glow(context, CYAN, 0.30f, 520);
@@ -125,6 +221,50 @@ public final class NevozUi {
 
         drift(top, -px(context, 46), px(context, 46), -px(context, 22), px(context, 22), 17000);
         drift(bottom, px(context, 40), -px(context, 40), px(context, 18), -px(context, 18), 21000);
+
+        // Bokeh de vidro ocupando a tela, devagar.
+        ImageView bokeh = overlay(context, "lg-bokeh.png", 0.28f, ImageView.ScaleType.CENTER_CROP);
+        bokeh.setScaleX(1.15f);
+        bokeh.setScaleY(1.15f);
+        root.addView(bokeh, new FrameLayout.LayoutParams(-1, -1));
+        drift(bokeh, -px(context, 26), px(context, 26), px(context, 12), -px(context, 12), 26000);
+
+        // Raios de luz descendo do canto superior direito, com balanço suave.
+        int rayW = px(context, 600);
+        int rayH = px(context, 300);
+        ImageView rays = overlay(context, "lg-rays.png", 0.75f, ImageView.ScaleType.FIT_XY);
+        FrameLayout.LayoutParams rayParams = new FrameLayout.LayoutParams(rayW, rayH, Gravity.TOP | Gravity.RIGHT);
+        rayParams.topMargin = -px(context, 30);
+        root.addView(rays, rayParams);
+        rays.setPivotX(rayW);
+        rays.setPivotY(0f);
+        sway(rays, 2.6f, 9000);
+
+        // Esferas de vidro flutuando, uma ciano e outra azul.
+        ImageView orbCyan = overlay(context, "lg-orb-cyan.png", 0.9f, ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams orbCyanParams = new FrameLayout.LayoutParams(px(context, 150), px(context, 150),
+                Gravity.TOP | Gravity.RIGHT);
+        orbCyanParams.topMargin = -px(context, 46);
+        orbCyanParams.rightMargin = px(context, 150);
+        root.addView(orbCyan, orbCyanParams);
+        floatY(orbCyan, 7f, 5200, 0);
+
+        ImageView orbAzure = overlay(context, "lg-orb-azure.png", 0.85f, ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams orbAzureParams = new FrameLayout.LayoutParams(px(context, 118), px(context, 118),
+                Gravity.BOTTOM | Gravity.LEFT);
+        orbAzureParams.bottomMargin = px(context, 6);
+        orbAzureParams.leftMargin = -px(context, 40);
+        root.addView(orbAzure, orbAzureParams);
+        floatY(orbAzure, 6f, 6100, 700);
+
+        // Anel de vidro girando devagar no canto inferior direito.
+        ImageView ring = overlay(context, "lg-ring.png", 0.42f, ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams ringParams = new FrameLayout.LayoutParams(px(context, 250), px(context, 250),
+                Gravity.BOTTOM | Gravity.RIGHT);
+        ringParams.bottomMargin = -px(context, 90);
+        ringParams.rightMargin = -px(context, 70);
+        root.addView(ring, ringParams);
+        spin(ring, 70000, true);
     }
 
     private static void drift(View view, float x0, float x1, float y0, float y1, long duration) {
@@ -228,7 +368,7 @@ public final class NevozUi {
         LinearLayout row = new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(px(context, 8), px(context, 3), px(context, 9), px(context, 3));
-        row.setBackground(pill(context, 0x66030B18, alpha(WHITE, 0.14f), 20));
+        row.setBackground(glassFlat(context, 12, CYAN, false));
         View dot = new View(context);
         dot.setBackground(pill(context, dotColor, 0, 20));
         row.addView(dot, new LinearLayout.LayoutParams(px(context, 6), px(context, 6)));

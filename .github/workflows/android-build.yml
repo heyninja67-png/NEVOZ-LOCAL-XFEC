@@ -230,6 +230,16 @@ jobs:
           test -f engine/assets/debian-console-tile.webp
           test -f engine/assets/ubuntu-console-tile.webp
           test -f engine/assets/debian-card.png
+          test -f engine/assets/lg-specular.png
+          test -f engine/assets/lg-bokeh.png
+          test -f engine/assets/lg-orb-cyan.png
+          test -f engine/assets/lg-orb-azure.png
+          test -f engine/assets/lg-caustic.png
+          test -f engine/assets/lg-grain.png
+          test -f engine/assets/lg-flare.png
+          test -f engine/assets/lg-rays.png
+          test -f engine/assets/lg-ring.png
+          grep -q 'lg-specular.png' engine/src/android/java/com/nevoz/app/NevozUi.java || grep -q 'lg-specular.png' engine/src/android/java/com/nevoz/app/MainActivity.java
           test -f engine/assets/ubuntu-card.png
           test -f engine/assets/windows-ambient.png
           test -f engine/assets/arch-landscape.png

@@ -198,6 +198,8 @@ public final class MainActivity extends Activity {
         View dot;
         View ring;
         android.animation.ObjectAnimator ringAnimator;
+        View flare;
+        android.animation.ObjectAnimator flareAnimator;
     }
 
     private TextView heroStatus;
@@ -238,7 +240,7 @@ public final class MainActivity extends Activity {
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER_VERTICAL);
         nav.setPadding(u(4), u(3), u(4), u(3));
-        nav.setBackground(NevozUi.pill(this, 0x8004101F, NevozUi.alpha(NevozUi.WHITE, 0.12f), 40));
+        nav.setBackground(NevozUi.glassFlat(this, 17, NevozUi.CYAN, false));
         addNavTab(nav, "Início", true, null);
         addNavTab(nav, "Windows", false, this::openWindowsVm);
         addNavTab(nav, "Linux", false, this::launchDesktop);
@@ -297,6 +299,7 @@ public final class MainActivity extends Activity {
         FrameLayout hero = new FrameLayout(this);
         hero.setBackground(NevozUi.glass(this, 26, NevozUi.CYAN, false));
         hero.setPadding(u(2), u(2), u(2), u(2));
+        hero.setClipToOutline(true);
         LinearLayout.LayoutParams heroParams = new LinearLayout.LayoutParams(-1, heroHeight);
         heroParams.topMargin = u(4);
         page.addView(hero, heroParams);
@@ -315,12 +318,38 @@ public final class MainActivity extends Activity {
                 new int[]{0xF8020812, 0xE0041022, 0x66041022, 0x10041022}));
         inner.addView(shade, new FrameLayout.LayoutParams(-1, -1));
 
+        // Caústicas de luz respirando sobre a imagem, como luz passando por vidro.
+        ImageView caustic = NevozUi.overlay(this, "lg-caustic.png", 0.30f, ImageView.ScaleType.CENTER_CROP);
+        inner.addView(caustic, new FrameLayout.LayoutParams(-1, -1));
+        NevozUi.breathe(caustic, 0.16f, 0.42f, 1.15f, 1.32f, 5600);
+
         // Anéis orbitais animados no lado direito do herói.
         int orbitSize = Math.round(heroHeight * 0.86f);
+        int haloSize = Math.round(orbitSize * 1.45f);
+        int haloRight = u(34) + orbitSize / 2 - haloSize / 2;
+        ImageView glassRing = NevozUi.overlay(this, "lg-ring.png", 0.60f, ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams glassRingParams = new FrameLayout.LayoutParams(haloSize, haloSize,
+                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        glassRingParams.rightMargin = haloRight;
+        inner.addView(glassRing, glassRingParams);
+        NevozUi.spin(glassRing, 52000, false);
+        ImageView heroFlare = NevozUi.overlay(this, "lg-flare.png", 0.7f, ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams heroFlareParams = new FrameLayout.LayoutParams(haloSize, haloSize,
+                Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        heroFlareParams.rightMargin = haloRight;
+        inner.addView(heroFlare, heroFlareParams);
+        NevozUi.breathe(heroFlare, 0.35f, 0.95f, 0.82f, 1.08f, 3400);
         FrameLayout.LayoutParams orbitParams = new FrameLayout.LayoutParams(orbitSize, orbitSize,
                 Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         orbitParams.rightMargin = u(34);
         inner.addView(new NevozUi.OrbitView(this), orbitParams);
+
+        ImageView heroGlare = NevozUi.overlay(this, "lg-specular.png", 0.42f, ImageView.ScaleType.FIT_XY);
+        FrameLayout.LayoutParams heroGlareParams = new FrameLayout.LayoutParams(heroHeight * 2, heroHeight,
+                Gravity.LEFT | Gravity.TOP);
+        heroGlareParams.leftMargin = -u(16);
+        heroGlareParams.topMargin = -u(10);
+        inner.addView(heroGlare, heroGlareParams);
 
         LinearLayout copy = new LinearLayout(this);
         copy.setOrientation(LinearLayout.VERTICAL);
@@ -420,6 +449,7 @@ public final class MainActivity extends Activity {
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(u(5), u(5), u(5), u(5));
         card.setBackground(NevozUi.glass(this, 22, accent, false));
+        card.setClipToOutline(true);
         card.setClickable(true);
         NevozUi.pressable(card);
         card.setOnClickListener(v -> tap.run());
@@ -437,6 +467,15 @@ public final class MainActivity extends Activity {
         shade.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{0x70020812, 0x00020812, 0x34020812, 0xF2020812}));
         art.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+
+        // Reflexo de vidro e flare (o flare só pulsa no card selecionado).
+        ImageView glare = NevozUi.overlay(this, "lg-specular.png", 0.55f, ImageView.ScaleType.FIT_XY);
+        art.addView(glare, new FrameLayout.LayoutParams(-1, u(74), Gravity.TOP));
+        ImageView flare = NevozUi.overlay(this, "lg-flare.png", 0f, ImageView.ScaleType.FIT_CENTER);
+        FrameLayout.LayoutParams flareParams = new FrameLayout.LayoutParams(u(120), u(120), Gravity.TOP | Gravity.RIGHT);
+        flareParams.topMargin = -u(34);
+        flareParams.rightMargin = -u(30);
+        art.addView(flare, flareParams);
 
         // Selo do sistema (logo em círculo de vidro), flutuando suavemente.
         FrameLayout badge = new FrameLayout(this);
@@ -502,6 +541,7 @@ public final class MainActivity extends Activity {
         refs.state = state[0];
         refs.dot = dot[0];
         refs.ring = ring;
+        refs.flare = flare;
         card.setTag(refs);
         return card;
     }
@@ -602,6 +642,15 @@ public final class MainActivity extends Activity {
         Object tag = card.getTag();
         if (tag instanceof CardRefs) {
             CardRefs refs = (CardRefs) tag;
+            if (refs.flare != null) {
+                if (selected && refs.flareAnimator == null) {
+                    refs.flareAnimator = NevozUi.breathe(refs.flare, 0.25f, 0.95f, 0.85f, 1.1f, 2600);
+                } else if (!selected && refs.flareAnimator != null) {
+                    refs.flareAnimator.cancel();
+                    refs.flareAnimator = null;
+                    refs.flare.setAlpha(0f);
+                }
+            }
             if (selected && refs.ringAnimator == null && refs.ring != null) {
                 refs.ringAnimator = NevozUi.startPulse(refs.ring);
             } else if (!selected && refs.ringAnimator != null) {

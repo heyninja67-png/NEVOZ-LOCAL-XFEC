@@ -13,6 +13,15 @@ REQUIRED_ASSETS = (
     "nevoz-icon.png", "ubuntu.png", "debian.png", "archlinux.png", "windows10.png",
     "ubuntu-card.png", "debian-card.png", "arch-landscape.png", "windows-ambient.png",
     "setup-progress.html",
+    "lg-specular.png",
+    "lg-bokeh.png",
+    "lg-orb-cyan.png",
+    "lg-orb-azure.png",
+    "lg-caustic.png",
+    "lg-grain.png",
+    "lg-flare.png",
+    "lg-rays.png",
+    "lg-ring.png",
 )
 
 
