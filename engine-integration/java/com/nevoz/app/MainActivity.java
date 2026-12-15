@@ -1,6 +1,11 @@
 package com.nevoz.app;
 
-import android.app.Activity;
+import io.flutter.embedding.android.FlutterFragment;
+import io.flutter.embedding.android.FlutterFragmentActivity;
+import io.flutter.embedding.engine.FlutterEngine;
+import io.flutter.embedding.engine.FlutterEngineCache;
+import io.flutter.embedding.engine.dart.DartExecutor;
+import io.flutter.plugin.common.MethodChannel;
 import android.app.ActivityManager;
 import android.app.AlertDialog;
 import android.app.NativeActivity;
@@ -37,7 +42,7 @@ import java.io.InputStream;
 import java.util.Arrays;
 import java.util.Locale;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends FlutterFragmentActivity {
     private static final int DARK = Color.rgb(5, 18, 37);
     private static final int WHITE = Color.rgb(246, 251, 255);
     private static final int MUTED = Color.rgb(190, 211, 229);
@@ -46,6 +51,9 @@ public final class MainActivity extends Activity {
     private static final int GREEN = Color.rgb(105, 226, 180);
     private static final int EDGE = Color.rgb(115, 194, 232);
 
+    private static final String FLUTTER_ENGINE_ID = "nevoz-home-engine";
+    private static final String FLUTTER_CHANNEL = "com.nevoz.app/launcher";
+    private FlutterEngine flutterEngine;
     private SharedPreferences preferences;
     private String selectedDistro;
     private boolean compact;
@@ -66,8 +74,44 @@ public final class MainActivity extends Activity {
                 / getResources().getDisplayMetrics().density < 380f;
         installCrashRecorder();
         enableFullscreen();
-        buildHome();
+        startFlutterHome();
         reportPreviousCrash();
+    }
+
+    /** Inicia a interface Flutter mantendo o motor Linux e o controlador QEMU nativos. */
+    private void startFlutterHome() {
+        flutterEngine = new FlutterEngine(getApplicationContext());
+        flutterEngine.getDartExecutor().executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault());
+        FlutterEngineCache.getInstance().put(FLUTTER_ENGINE_ID, flutterEngine);
+
+        new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), FLUTTER_CHANNEL)
+                .setMethodCallHandler((call, result) -> {
+                    if ("launchLinux".equals(call.method)) {
+                        String distro = call.arguments instanceof String ? (String) call.arguments : "";
+                        if (!("arch".equals(distro) || "debian".equals(distro) || "ubuntu".equals(distro))) {
+                            result.error("INVALID_DISTRO", "Distribuição Linux inválida.", null);
+                            return;
+                        }
+                        selectedDistro = distro;
+                        preferences.edit().putString("linux_distro", selectedDistro).apply();
+                        launchDesktop();
+                        result.success(true);
+                    } else if ("launchWindows".equals(call.method)) {
+                        openWindowsVm();
+                        result.success(true);
+                    } else {
+                        result.notImplemented();
+                    }
+                });
+
+        FrameLayout container = new FrameLayout(this);
+        int containerId = View.generateViewId();
+        container.setId(containerId);
+        setContentView(container);
+        FlutterFragment fragment = FlutterFragment.withCachedEngine(FLUTTER_ENGINE_ID).build();
+        getSupportFragmentManager().beginTransaction()
+                .replace(containerId, fragment, "nevoz-flutter-home")
+                .commit();
     }
 
     /** Grava exceções Java não tratadas em files/nevoz-java-crash.log. */
@@ -145,8 +189,10 @@ public final class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        selectedDistro = readDistro();
-        refreshHome();
+        if (flutterEngine == null) {
+            selectedDistro = readDistro();
+            refreshHome();
+        }
     }
 
     private String readDistro() {
