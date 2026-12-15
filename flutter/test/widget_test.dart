@@ -3,6 +3,10 @@ import 'package:nevoz_flutter/main.dart';
 
 void main() {
   testWidgets('NEVOZ home foundation renders its Linux and Windows cards', (tester) async {
+    tester.view.physicalSize = const Size(1600, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const NevozApp());
     expect(find.text('NEVOZ'), findsOneWidget);
     expect(find.text('Arch Linux'), findsOneWidget);
