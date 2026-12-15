@@ -116,12 +116,12 @@ public final class MainActivity extends FlutterFragmentActivity {
 
     @Override
     protected void onDestroy() {
+        super.onDestroy();
         if (isFinishing() && flutterEngine != null) {
             FlutterEngineCache.getInstance().remove(FLUTTER_ENGINE_ID);
             flutterEngine.destroy();
             flutterEngine = null;
         }
-        super.onDestroy();
     }
 
     /** Grava exceções Java não tratadas em files/nevoz-java-crash.log. */
