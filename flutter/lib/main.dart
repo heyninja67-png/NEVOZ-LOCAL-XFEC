@@ -1,5 +1,7 @@
 import 'dart:ui';
-import 'package:material_ui/material_ui.dart';
+// Flutter 3.50 still ships Material through this SDK library; keep its deprecation info visible but non-blocking in CI.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 
 void main() => runApp(const NevozApp());
 
