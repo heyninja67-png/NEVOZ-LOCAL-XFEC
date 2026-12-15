@@ -7,6 +7,7 @@ void main() {
     expect(find.text('NEVOZ'), findsOneWidget);
     expect(find.text('Arch Linux'), findsOneWidget);
     expect(find.text('Debian 13'), findsOneWidget);
+    expect(find.text('Ubuntu 24.04'), findsOneWidget);
     expect(find.text('Windows 10'), findsOneWidget);
   });
 }
