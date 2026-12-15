@@ -55,6 +55,19 @@ jobs:
         with:
           gradle-version: '8.14.3'
 
+      - name: Setup Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: Build Flutter Android AAR
+        working-directory: flutter
+        run: |
+          flutter pub get
+          flutter build aar --no-debug --no-profile
+
       - name: Setup Rust stable + Android ARM64 target
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -106,6 +119,8 @@ jobs:
           set -euxo pipefail
           python scripts/prepare_nevoz_engine.py --engine engine
           python -m py_compile scripts/prepare_nevoz_engine.py
+          python -m py_compile scripts/configure_flutter_aar.py
+          python scripts/configure_flutter_aar.py --repo "$GITHUB_WORKSPACE/flutter/build/host/outputs/repo" --manifest engine/manifest.yaml
           python - <<'PY'
           from pathlib import Path
           import yaml
@@ -358,7 +373,20 @@ jobs:
               1,
           )
           source.write_text(text, encoding="utf-8")
-          print("AGP 8.13.2, Gradle 8.14-compatible clean task, Java/Kotlin 17 and explicit native library packaging configured")
+
+          settings = gradle_root / "settings.gradle"
+          settings_text = settings.read_text(encoding="utf-8")
+          repositories_anchor = "        mavenCentral()\\n    }\\n}"
+          repositories_with_flutter = (
+              "        mavenCentral()\\n"
+              "        def nevozFlutterRepo = System.getenv('NEVOZ_FLUTTER_REPO')\\n"
+              "        if (nevozFlutterRepo != null) { maven { url uri(nevozFlutterRepo) } }\\n"
+              "    }\\n}"
+          )
+          if settings_text.count(repositories_anchor) != 1:
+              raise SystemExit("Could not uniquely locate xbuild dependency repositories")
+          settings.write_text(settings_text.replace(repositories_anchor, repositories_with_flutter, 1), encoding="utf-8")
+          print("AGP 8.13.2, Java/Kotlin 17, native packaging and local Flutter AAR repository configured")
           PY
           grep -q "version '8.13.2'" engine/patches/xbuild/xbuild/src/gradle/build.gradle
           grep -q 'tasks.register("clean", Delete)' engine/patches/xbuild/xbuild/src/gradle/build.gradle
@@ -380,6 +408,8 @@ jobs:
 
       - name: Build Android ARM64 debug APK
         working-directory: engine
+        env:
+          NEVOZ_FLUTTER_REPO: ${{ github.workspace }}/flutter/build/host/outputs/repo
         run: x build --debug --platform=android --arch=arm64 --format=apk
 
       - name: Locate APK
