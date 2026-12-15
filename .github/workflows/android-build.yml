@@ -377,23 +377,23 @@ jobs:
           settings = gradle_root / "settings.gradle"
           settings_text = settings.read_text(encoding="utf-8")
           repositories_anchor = (
-              "dependencyResolutionManagement {\\n"
-              "    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\\n"
-              "    repositories {\\n"
-              "        google()\\n"
-              "        mavenCentral()\\n"
-              "    }\\n"
+              "dependencyResolutionManagement {\n"
+              "    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n"
+              "    repositories {\n"
+              "        google()\n"
+              "        mavenCentral()\n"
+              "    }\n"
               "}"
           )
           repositories_with_flutter = (
-              "dependencyResolutionManagement {\\n"
-              "    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\\n"
-              "    repositories {\\n"
-              "        google()\\n"
-              "        mavenCentral()\\n"
-              "        def nevozFlutterRepo = System.getenv('NEVOZ_FLUTTER_REPO')\\n"
-              "        if (nevozFlutterRepo != null) { maven { url uri(nevozFlutterRepo) } }\\n"
-              "    }\\n"
+              "dependencyResolutionManagement {\n"
+              "    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)\n"
+              "    repositories {\n"
+              "        google()\n"
+              "        mavenCentral()\n"
+              "        def nevozFlutterRepo = System.getenv('NEVOZ_FLUTTER_REPO')\n"
+              "        if (nevozFlutterRepo != null) { maven { url uri(nevozFlutterRepo) } }\n"
+              "    }\n"
               "}"
           )
           if settings_text.count(repositories_anchor) != 1:
