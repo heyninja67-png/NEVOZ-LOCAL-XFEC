@@ -928,6 +928,53 @@ fn configure_pacman_parallel_downloads() {
 
 
 
+def patch_installer_diagnostics(engine: Path) -> None:
+    """Preserve apt/pacman output when the desktop dependency check fails."""
+    setup_path = engine / "src/android/proot/setup.rs"
+    setup = setup_path.read_text(encoding="utf-8")
+    old = r'''            ArchProcess {
+                command: install.clone(),
+                user: None,
+                log: Some(Arc::new(move |it| {
+                    sender
+                        .send(SetupMessage::Progress(it))
+                        .expect("Failed to send log message");
+                })),
+            }
+            .run();
+
+            if installed() {'''
+    new = r'''            let install_output = ArchProcess {
+                command: install.clone(),
+                user: None,
+                log: Some(Arc::new(move |it| {
+                    sender
+                        .send(SetupMessage::Progress(it))
+                        .expect("Failed to send log message");
+                })),
+            }
+            .run();
+
+            if !install_output.status.success() {
+                let stdout = String::from_utf8_lossy(&install_output.stdout);
+                let stderr = String::from_utf8_lossy(&install_output.stderr);
+                let stdout_tail: String = stdout.chars().rev().take(6000).collect::<String>().chars().rev().collect();
+                let stderr_tail: String = stderr.chars().rev().take(6000).collect::<String>().chars().rev().collect();
+                let details = format!(
+                    "Desktop package command failed (exit {}).\\nstdout:\\n{}\\nstderr:\\n{}",
+                    install_output.status, stdout_tail, stderr_tail
+                );
+                let _ = mpsc_sender.send(SetupMessage::Progress(details));
+            }
+
+            if installed() {'''
+    if old in setup:
+        setup = setup.replace(old, new, 1)
+        setup_path.write_text(setup, encoding="utf-8")
+    elif "Desktop package command failed (exit {})" not in setup:
+        raise RuntimeError("Could not safely add installer failure diagnostics to setup.rs")
+
+
 def patch_multi_distro_support(engine: Path) -> None:
     """Add separate Arch and Debian Trixie ARM64 rootfs installations."""
     config_path = engine / "src/core/config.rs"
