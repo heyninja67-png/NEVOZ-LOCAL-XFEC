@@ -1,0 +1,34 @@
+name: NEVOZ Flutter foundation checks
+
+on:
+  push:
+    branches: [nevoz-redesign]
+    paths: ['flutter/**', '.github/workflows/flutter-foundation.yml']
+  pull_request:
+    branches: [nevoz-redesign]
+    paths: ['flutter/**', '.github/workflows/flutter-foundation.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nevoz-flutter-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  flutter-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flutter
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed lib test
+      - run: flutter analyze
+      - run: flutter test
