@@ -47,7 +47,7 @@ UBUNTU_INSTALL_COMMAND = (
     r"""printf 'Acquire::Queue-Mode "access";\nAcquire::Retries "3";\nAcquire::Languages "none";\nAPT::Sandbox::User "root";\n' > /etc/apt/apt.conf.d/99nevoz-download; """
     r"""printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d; chmod +x /usr/sbin/policy-rc.d; trap 'rm -f /usr/sbin/policy-rc.d' EXIT; """
     "apt-get update; apt-get install -y --no-install-recommends ca-certificates gnupg curl; "
-    "curl -fsSL 'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x" + MOZILLATEAM_FPR + "' | gpg --dearmor -o /etc/apt/keyrings/mozillateam.gpg; "
+    "curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 --max-time 180 'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x" + MOZILLATEAM_FPR + "' | gpg --batch --yes --dearmor -o /etc/apt/keyrings/mozillateam.gpg; "
     "gpg --show-keys --with-colons /etc/apt/keyrings/mozillateam.gpg | grep -q '" + MOZILLATEAM_FPR + "'; "
     "echo 'deb [signed-by=/etc/apt/keyrings/mozillateam.gpg] https://ppa.launchpadcontent.net/mozillateam/ppa/ubuntu noble main' > /etc/apt/sources.list.d/mozillateam.list; "
     r"""printf 'Package: *\nPin: release o=LP-PPA-mozillateam\nPin-Priority: 1001\n' > /etc/apt/preferences.d/mozilla-firefox; """
