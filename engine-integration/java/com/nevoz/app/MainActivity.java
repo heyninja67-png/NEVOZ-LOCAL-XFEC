@@ -114,6 +114,16 @@ public final class MainActivity extends FlutterFragmentActivity {
                 .commit();
     }
 
+    @Override
+    protected void onDestroy() {
+        if (isFinishing() && flutterEngine != null) {
+            FlutterEngineCache.getInstance().remove(FLUTTER_ENGINE_ID);
+            flutterEngine.destroy();
+            flutterEngine = null;
+        }
+        super.onDestroy();
+    }
+
     /** Grava exceções Java não tratadas em files/nevoz-java-crash.log. */
     private void installCrashRecorder() {
         final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
